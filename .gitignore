@@ -32,3 +32,4 @@ vite.config.ts.timestamp-*
 
 # AI logs
 AI_Logs/*
+*.swp
