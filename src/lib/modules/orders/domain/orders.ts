@@ -1,3 +1,5 @@
+import type { Actor } from '#shared';
+
 export type OrderStatus =
 	'pending' | 'paid' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
 
@@ -79,12 +81,22 @@ export interface Shipment {
 export interface Payment {
 	id: string;
 	orderId: string;
+	/** `manual` (cash / bank transfer, settled by an admin) or a gateway such as `ipaymu`. */
 	provider: string;
+	/** Manual reference (bank transfer ref) or the gateway transaction id. */
 	providerRef: string | null;
 	amountCents: number;
 	status: PaymentStatus;
 	paidAt: Date | null;
 	failureReason: string | null;
+	/** How the buyer chose to pay: `cash`, `bank_transfer`, `other`, or a gateway channel. */
+	method: string | null;
+	/** Gateway session id, set when a redirect session is created. */
+	providerSessionId: string | null;
+	/** Gateway page the buyer is sent to. */
+	checkoutUrl: string | null;
+	/** Internal note, usually the admin's remark when settling. */
+	note: string | null;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -226,12 +238,53 @@ export interface CreateOrderInput {
 	billingAddress: Record<string, unknown>;
 	notes: string | null;
 	items: NewOrderItem[];
-	payment: { provider: string; status: PaymentStatus };
+	payment: {
+		/** Optional caller-chosen id, so a gateway can reference the payment before it is read back. */
+		id?: string | undefined;
+		provider: string;
+		status: PaymentStatus;
+		method?: string | null | undefined;
+	};
 }
 
 export interface CreatedOrder {
 	orderId: string;
 	orderNumber: string;
+}
+
+export interface SettlePaymentInput {
+	/** Manual reference, or the gateway transaction id. Kept when omitted. */
+	providerRef?: string | null | undefined;
+	/** Overrides the method recorded at checkout. Kept when omitted. */
+	method?: string | null | undefined;
+	note?: string | null | undefined;
+	/** Defaults to now. */
+	paidAt?: Date | undefined;
+	actor: Actor | null;
+}
+
+export interface FailPaymentInput {
+	reason: string;
+	actor: Actor | null;
+}
+
+export interface PaymentSession {
+	sessionId: string;
+	checkoutUrl: string;
+}
+
+export interface OrderStockLine {
+	variantId: string;
+	quantity: number;
+}
+
+/**
+ * Port over stock, which the orders module does not own. Cancelling an order whose
+ * payment failed releases the stock its checkout reserved. The runtime supplies the
+ * adapter over catalog inventory (`src/lib/server/adapters/order-stock.ts`).
+ */
+export interface OrderStock {
+	releaseForOrder(orderId: string, lines: OrderStockLine[]): Promise<void>;
 }
 
 /**
@@ -318,6 +371,7 @@ export interface OrdersRepository {
 	listEvents(orderId: string): Promise<OrderEvent[]>;
 	listShipments(orderId: string): Promise<Shipment[]>;
 	listPayments(orderId: string): Promise<Payment[]>;
+	findPayment(id: string): Promise<Payment | null>;
 
 	/** Inserts the order, its items, its events and its payment atomically. */
 	insertOrder(bundle: OrderBundle): Promise<void>;
@@ -332,8 +386,27 @@ export interface OrdersRepository {
 	countForUser(userId: string): Promise<number>;
 	totalsForUsers(userIds: string[]): Promise<UserOrderTotals[]>;
 	listAllForUser(userId: string): Promise<Order[]>;
-	/** Marks the order's payments failed (used when an order is cancelled after a failed checkout). */
-	updatePayments(orderId: string, patch: Partial<Payment>): Promise<void>;
+	/** Patches one payment row (used to store a gateway session). */
+	updatePayment(id: string, patch: Partial<Payment>): Promise<void>;
+	/**
+	 * Settles a payment atomically: the payment moves to succeeded only while it is still
+	 * pending, and only then are the order patch and events written. Returns false when the
+	 * payment was not pending (already settled by a concurrent call).
+	 */
+	settlePayment(
+		paymentId: string,
+		orderId: string,
+		paymentPatch: Partial<Payment>,
+		orderPatch: Partial<Order>,
+		events: OrderEvent[]
+	): Promise<boolean>;
+	/** Cancels an order and patches its payments atomically. */
+	cancelOrderRecord(
+		orderId: string,
+		orderPatch: Partial<Order>,
+		events: OrderEvent[],
+		paymentPatches: Array<{ id: string; patch: Partial<Payment> }>
+	): Promise<void>;
 }
 
 export function assertTransitionAllowed(from: string, to: string): boolean {

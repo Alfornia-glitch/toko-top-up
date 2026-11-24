@@ -29,7 +29,9 @@ export const POST: RequestHandler = async ({ locals, request, cookies }) => {
 		if (!cartId) throw new ConflictError('Your cart is empty');
 
 		const data = unwrap(
-			await locals.services.checkout.checkout.placeOrder(cartId, parsed.data, locals.actor)
+			await locals.services.checkout.checkout.placeOrder(cartId, parsed.data, locals.actor, {
+				buyerEmail: locals.user!.email
+			})
 		);
 
 		return Response.json({ data }, { status: 201 });

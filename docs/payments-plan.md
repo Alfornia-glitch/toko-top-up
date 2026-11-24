@@ -1,20 +1,21 @@
 # Payments plan: manual settlement + iPaymu
 
 ## Today
+
 `placeOrder` (`src/lib/modules/checkout/application/checkout-service.ts`) records every order as
 `status: 'paid'` with a `mock` payment. The `payment` field of the checkout payload is validated, then
 dropped. The card form is client-side only. This plan replaces that path.
 
 ## Two pipelines
 
-| | Manual ("cash / custom settlement") | iPaymu |
-|---|---|---|
-| `payment.method` in checkout payload | `manual` | `ipaymu` |
-| `orders_payments.provider` | `manual` | `ipaymu` |
-| Order on placement | `status=pending`, `payment_status=pending`, stock reserved, coupon redeemed, cart converted | same |
-| Then | Admin settles in admin order page (reference + note) | Server creates iPaymu redirect session, client goes to `Data.Url` |
-| Paid by | `POST /api/admin/orders/[id]/settle` | `POST /api/payments/ipaymu/notify` with `status_code=1` |
-| Failure | Admin cancels (existing cancel path releases stock) | `status_code=-2` (expired): payment `failed`, order cancelled, stock released |
+|                                      | Manual ("cash / custom settlement")                                                         | iPaymu                                                                        |
+| ------------------------------------ | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `payment.method` in checkout payload | `manual`                                                                                    | `ipaymu`                                                                      |
+| `orders_payments.provider`           | `manual`                                                                                    | `ipaymu`                                                                      |
+| Order on placement                   | `status=pending`, `payment_status=pending`, stock reserved, coupon redeemed, cart converted | same                                                                          |
+| Then                                 | Admin settles in admin order page (reference + note)                                        | Server creates iPaymu redirect session, client goes to `Data.Url`             |
+| Paid by                              | `POST /api/admin/orders/[id]/settle`                                                        | `POST /api/payments/ipaymu/notify` with `status_code=1`                       |
+| Failure                              | Admin cancels (existing cancel path releases stock)                                         | `status_code=-2` (expired): payment `failed`, order cancelled, stock released |
 
 Both settle through one idempotent orders-service function `settlePayment(paymentId, {providerRef, paidAt, actor})`:
 payment `succeeded` + `paid_at`, order `pending→paid`, `payment_status=paid`, an `orders_events` row.
@@ -22,11 +23,13 @@ A second call on an already-succeeded payment is a no-op. Admin `updateOrder(sta
 routes through it so the payment row never drifts from the order header.
 
 ## Schema (both pg and sqlite trees, keep `check:schema` green)
+
 `orders_payments` gains: `method` text (nullable; e.g. `cash`, `bank_transfer`, iPaymu `via`/`channel`),
 `provider_session_id` text, `checkout_url` text, `note` text. `provider_ref` holds the iPaymu `trx_id`
 or the manual reference. Generate a migration for each dialect.
 
 ## iPaymu client (`src/lib/server/platform/payments/ipaymu.ts`)
+
 - Env (`src/env.ts`, both example env files): `IPAYMU_VA`, `IPAYMU_API_KEY`, `IPAYMU_SANDBOX` (default true),
   `PUBLIC_BASE_URL` fallback to `ORIGIN` / `BETTER_AUTH_URL` for building callback URLs.
 - Base: `https://sandbox.ipaymu.com/api/v2` or `https://my.ipaymu.com/api/v2`.
@@ -43,6 +46,7 @@ or the manual reference. Generate a migration for each dialect.
   (same pattern as `checkout-settings.ts`), so contract tests use a fake.
 
 ## Notify callback (`src/routes/api/payments/ipaymu/notify/+server.ts`)
+
 - **Set the iPaymu dashboard callback content type to `application/json`.** SvelteKit 3 rejects
   form-encoded cross-site POSTs with no `Origin` (CSRF, `csrf.js`) before `handle` runs; JSON bodies
   are not checked.
@@ -55,6 +59,7 @@ or the manual reference. Generate a migration for each dialect.
   handled-or-duplicate callbacks (iPaymu retries until 200).
 
 ## UI
+
 - `/checkout/payment`: replace card/COD/gift tabs with "Cash / manual settlement" and "iPaymu
   (VA, QRIS, e-wallet)" (latter hidden when not available). Response `{orderNumber, redirectUrl?}`:
   go to `redirectUrl` for iPaymu, else order tracking.
@@ -64,12 +69,14 @@ or the manual reference. Generate a migration for each dialect.
   reference + note.
 
 ## Tests
+
 - Unit: request signing and callback signature verification against fixed vectors.
 - Contracts (sqlite + pg): manual checkout leaves order pending; settle marks paid once (idempotent);
   iPaymu checkout with fake gateway stores session/url; gateway failure undoes order and stock;
   expired callback cancels and releases stock.
 
 ## Open items
+
 - Store currency is seeded as `USD`; switch to `IDR` before enabling iPaymu.
 - iPaymu production needs a static IP + registered domain; Netlify functions have no static egress IP.
   Sandbox works; production may need a proxy with a fixed IP.

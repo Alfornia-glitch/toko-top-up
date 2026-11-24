@@ -39,6 +39,13 @@ export const orderUpdateSchema = z.object({
 	note: z.string().trim().min(1).max(2000).optional()
 });
 
+export const orderSettleSchema = z.object({
+	paymentId: z.string().min(1).max(100).optional(),
+	reference: z.string().trim().max(200).optional().nullable(),
+	method: z.enum(['cash', 'bank_transfer', 'other']).optional(),
+	note: z.string().trim().max(2000).optional().nullable()
+});
+
 export const shipmentCreateSchema = z.object({
 	carrier: z.string().trim().min(1).max(150),
 	trackingNumber: z.string().trim().min(1).max(200)
@@ -63,6 +70,7 @@ export const customerListSchema = paginationSchema;
 export type OrderListQuery = z.infer<typeof orderListSchema>;
 export type OrderUpdateInput = z.infer<typeof orderUpdateSchema>;
 export type ShipmentCreateInput = z.infer<typeof shipmentCreateSchema>;
+export type OrderSettleInput = z.infer<typeof orderSettleSchema>;
 export type ReturnListQuery = z.infer<typeof returnListSchema>;
 export type ReturnUpdateInput = z.infer<typeof returnUpdateSchema>;
 export type CustomerListQuery = z.infer<typeof customerListSchema>;

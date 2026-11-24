@@ -22,7 +22,10 @@ import type {
 	CheckoutInput,
 	CheckoutSettings,
 	OrderLine,
-	PlacedOrder
+	PaymentGateway,
+	PaymentOptions,
+	PlacedOrder,
+	PlaceOrderOptions
 } from '../domain/checkout.ts';
 
 export interface CheckoutDependencies {
@@ -32,26 +35,34 @@ export interface CheckoutDependencies {
 	marketing: Pick<MarketingServices, 'marketing'>;
 	orders: Pick<OrdersServices, 'orders'>;
 	settings: CheckoutSettings;
+	gateway: PaymentGateway;
+	/** Public origin the gateway redirects to and calls back, e.g. `https://shop.example`. */
+	publicBaseUrl: string;
 }
 
 export interface CheckoutService {
 	/**
-	 * Turns the cart into a paid order:
+	 * Turns the cart into an order:
 	 *
-	 * 1. validate the cart, address and shipping method;
+	 * 1. validate the cart, address, shipping method and payment method;
 	 * 2. reserve stock (guarded, so it cannot oversell);
-	 * 3. create the order, its items and payment;
-	 * 4. redeem the coupon, when one applies;
-	 * 5. mark the cart converted.
+	 * 3. create the order (pending) with its items and a pending payment;
+	 * 4. for a gateway payment, open the gateway session and store it on the payment;
+	 * 5. redeem the coupon, when one applies;
+	 * 6. mark the cart converted.
 	 *
-	 * A failure in step 3 or 4 releases the reserved stock and cancels the
-	 * order, so no step is left half-done.
+	 * Steps 3 to 5 undo what came before on failure: the order is cancelled, the
+	 * stock released, and the cart and coupon are left untouched.
 	 */
 	placeOrder(
 		cartId: string,
 		input: CheckoutInput,
-		actor: Actor | null
+		actor: Actor | null,
+		options?: PlaceOrderOptions
 	): Promise<Result<PlacedOrder, AppError>>;
+
+	/** Which payment methods the storefront can offer right now. */
+	getPaymentOptions(): Promise<Result<PaymentOptions, AppError>>;
 }
 
 interface Snapshot {
@@ -108,10 +119,29 @@ function addressSnapshot(address: Address): Record<string, unknown> {
 }
 
 export function createCheckoutService(dependencies: CheckoutDependencies): CheckoutService {
-	const { cart, catalog, customers, marketing, orders, settings } = dependencies;
+	const { cart, catalog, customers, marketing, orders, settings, gateway } = dependencies;
+	const publicBaseUrl = dependencies.publicBaseUrl.replace(/\/$/, '');
+
+	function callbackUrls(orderNumber: string) {
+		const order = encodeURIComponent(orderNumber);
+		return {
+			returnUrl: `${publicBaseUrl}/checkout/return?order=${order}`,
+			cancelUrl: `${publicBaseUrl}/checkout/return?order=${order}&status=cancelled`,
+			notifyUrl: `${publicBaseUrl}/api/payments/ipaymu/notify`
+		};
+	}
 
 	return {
-		async placeOrder(cartId, input, actor) {
+		async getPaymentOptions() {
+			try {
+				const currency = await settings.getCurrency();
+				return ok({ ipaymuAvailable: gateway.isAvailable(currency) });
+			} catch (error) {
+				return err(toAppError(error));
+			}
+		},
+
+		async placeOrder(cartId, input, actor, options = {}) {
 			try {
 				const buyer = assertActor(actor);
 				const current = unwrap(await cart.cart.getCart(cartId));
@@ -143,6 +173,12 @@ export function createCheckoutService(dependencies: CheckoutDependencies): Check
 				const discountCents = Math.max(0, Math.min(current.discountCents, subtotalCents));
 				const shippingCents = shipping.priceCents;
 				const grandTotalCents = subtotalCents - discountCents + shippingCents;
+				const currency = current.currency ?? (await settings.getCurrency());
+
+				const method = input.payment.method;
+				if (method === 'ipaymu' && !gateway.isAvailable(currency)) {
+					throw new UnprocessableError('iPaymu is not available for this store');
+				}
 
 				let couponId: string | null = null;
 				if (discountCents > 0 && current.coupon) {
@@ -151,6 +187,7 @@ export function createCheckoutService(dependencies: CheckoutDependencies): Check
 				}
 
 				const orderId = newId();
+				const paymentId = newId();
 				const stockLines = lines.map((line) => ({
 					variantId: line.variantId,
 					quantity: line.quantity
@@ -169,30 +206,63 @@ export function createCheckoutService(dependencies: CheckoutDependencies): Check
 					throw cause;
 				}
 
-				let placed: PlacedOrder;
+				let created: { orderId: string; orderNumber: string };
 				try {
-					placed = unwrap(
+					created = unwrap(
 						await orders.orders.createOrder({
 							orderId,
 							userId: buyer.id,
-							status: 'paid',
-							paymentStatus: 'paid',
+							status: 'pending',
+							paymentStatus: 'pending',
 							subtotalCents,
 							discountCents,
 							shippingCents,
 							taxCents: 0,
 							grandTotalCents,
-							currency: current.currency ?? (await settings.getCurrency()),
+							currency,
 							couponId,
 							shippingAddress: addressSnapshot(address),
 							billingAddress: addressSnapshot(address),
 							notes: input.note ?? null,
 							items: lines,
-							payment: { provider: 'mock', status: 'succeeded' }
+							payment: {
+								id: paymentId,
+								provider: method === 'ipaymu' ? 'ipaymu' : 'manual',
+								status: 'pending',
+								method: method === 'manual' ? (input.payment.manualMethod ?? null) : null
+							}
 						})
 					);
 				} catch (error) {
 					return await undo(error, false);
+				}
+
+				// Outside any sqlite transaction: this is a network call to the gateway.
+				let redirectUrl: string | undefined;
+				if (method === 'ipaymu') {
+					try {
+						const redirect = await gateway.createRedirect({
+							paymentId,
+							orderNumber: created.orderNumber,
+							amountCents: grandTotalCents,
+							currency,
+							buyer: {
+								name: address.recipientName,
+								email: options.buyerEmail ?? '',
+								phone: address.phone ?? undefined
+							},
+							...callbackUrls(created.orderNumber)
+						});
+						unwrap(
+							await orders.orders.attachPaymentSession(paymentId, {
+								sessionId: redirect.sessionId,
+								checkoutUrl: redirect.url
+							})
+						);
+						redirectUrl = redirect.url;
+					} catch (error) {
+						return await undo(error, true);
+					}
 				}
 
 				if (couponId) {
@@ -211,7 +281,11 @@ export function createCheckoutService(dependencies: CheckoutDependencies): Check
 				}
 
 				unwrap(await cart.cart.markConverted(cartId));
-				return ok(placed);
+				return ok({
+					orderId: created.orderId,
+					orderNumber: created.orderNumber,
+					...(redirectUrl ? { redirectUrl } : {})
+				});
 			} catch (error) {
 				return err(toAppError(error));
 			}

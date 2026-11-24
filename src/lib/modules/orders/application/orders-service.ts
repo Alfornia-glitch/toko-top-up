@@ -1,4 +1,5 @@
 import {
+	ConflictError,
 	NotFoundError,
 	UnprocessableError,
 	assertActor,
@@ -24,14 +25,19 @@ import {
 	type DateRange,
 	type CustomerOrderDetail,
 	type CustomerOrderSummary,
+	type FailPaymentInput,
 	type Order,
 	type OrderEvent,
+	type OrderStock,
 	type OrderTotals,
 	type OrderListQuery,
 	type OrdersRepository,
 	type OrdersUserDirectory,
 	type OrderUpdateInput,
+	type Payment,
+	type PaymentSession,
 	type SalesData,
+	type SettlePaymentInput,
 	type Shipment,
 	type UserOrderTotals,
 	type ShipmentCreateInput
@@ -71,16 +77,34 @@ export interface OrdersService {
 	/** Which of these products appear on at least one order item. */
 	getProductIdsWithItems(productIds: string[], actor: Actor | null): Outcome<string[]>;
 
+	/** Payments of one order, newest first (admin). */
+	listPaymentsForOrder(orderId: string, actor: Actor | null): Outcome<Payment[]>;
+	getPaymentById(paymentId: string, actor: Actor | null): Outcome<Payment>;
+	/**
+	 * Marks a pending payment as received: the payment succeeds, the order moves
+	 * pending -> paid and the payment status becomes paid. Settling an already
+	 * succeeded payment changes nothing and returns the current order (admin).
+	 */
+	settlePayment(paymentId: string, input: SettlePaymentInput): Outcome<AdminOrderDetail>;
+	/**
+	 * Marks a pending payment failed and cancels its pending order, releasing the stock
+	 * the order holds. A cancelled order is returned unchanged (admin).
+	 */
+	failPayment(paymentId: string, input: FailPaymentInput): Outcome<AdminOrderDetail>;
+
 	/** Service-to-service, used by checkout. Creates the order, items, placed event and payment atomically. */
 	createOrder(input: CreateOrderInput): Outcome<CreatedOrder>;
-	/** Service-to-service compensation: cancels an order and refunds its payment record. Idempotent. */
+	/** Service-to-service, used by checkout: stores the gateway session on a pending payment. */
+	attachPaymentSession(paymentId: string, session: PaymentSession): Outcome<void>;
+	/** Service-to-service compensation: cancels an order and records why on its payments. Idempotent. Stock is not touched; checkout releases it. */
 	cancelOrder(orderId: string, reason: string): Outcome<void>;
 }
 
 export function createOrdersService(
 	repository: OrdersRepository,
 	users: OrdersUserDirectory,
-	clock: Clock = systemClock
+	clock: Clock = systemClock,
+	stock?: OrderStock
 ): OrdersService {
 	async function run<T>(action: () => Promise<T>): Outcome<T> {
 		try {
@@ -130,6 +154,107 @@ export function createOrdersService(
 		return order;
 	}
 
+	async function requirePayment(id: string): Promise<Payment> {
+		const payment = await repository.findPayment(id);
+		if (!payment) throw new NotFoundError('Payment not found');
+		return payment;
+	}
+
+	/**
+	 * Settles a payment that is still pending. Returns false when a concurrent call
+	 * settled it first, in which case nothing was written.
+	 */
+	async function settleLoaded(
+		order: Order,
+		payment: Payment,
+		input: SettlePaymentInput
+	): Promise<boolean> {
+		if (order.status === 'cancelled' || order.status === 'refunded') {
+			throw new UnprocessableError(`Cannot settle a payment on a ${order.status} order`);
+		}
+
+		const now = clock.now();
+		const actorUserId = input.actor?.id ?? null;
+		const method = input.method ?? payment.method;
+		const reference = input.providerRef ?? payment.providerRef;
+		const movesToPaid = order.status === 'pending';
+
+		const events: OrderEvent[] = [];
+		if (movesToPaid) {
+			events.push(
+				event(order.id, 'status_change', 'Status changed from pending to paid', actorUserId, now)
+			);
+		}
+		events.push(
+			event(
+				order.id,
+				'payment',
+				[
+					'Payment settled',
+					method ? `via ${method}` : null,
+					reference ? `(ref ${reference})` : null
+				]
+					.filter(Boolean)
+					.join(' '),
+				actorUserId,
+				now
+			)
+		);
+
+		return repository.settlePayment(
+			payment.id,
+			order.id,
+			{
+				status: 'succeeded',
+				paidAt: input.paidAt ?? now,
+				providerRef: reference,
+				method,
+				note: input.note ?? payment.note,
+				failureReason: null,
+				updatedAt: now
+			},
+			{
+				...(movesToPaid ? { status: 'paid' as const } : {}),
+				paymentStatus: 'paid',
+				updatedAt: now
+			},
+			events
+		);
+	}
+
+	/** Cancels the order and records the reason on its payments: paid money is refunded, unpaid attempts fail. */
+	async function cancelRecord(order: Order, reason: string, actorUserId: string | null) {
+		const now = clock.now();
+		const payments = await repository.listPayments(order.id);
+		const paidMoney = payments.some((payment) => payment.status === 'succeeded');
+
+		const paymentPatches: Array<{ id: string; patch: Partial<Payment> }> = [];
+		for (const payment of payments) {
+			if (payment.status === 'succeeded') {
+				paymentPatches.push({
+					id: payment.id,
+					patch: { status: 'refunded', failureReason: reason, updatedAt: now }
+				});
+			} else if (payment.status === 'pending') {
+				paymentPatches.push({
+					id: payment.id,
+					patch: { status: 'failed', failureReason: reason, updatedAt: now }
+				});
+			}
+		}
+
+		await repository.cancelOrderRecord(
+			order.id,
+			{
+				status: 'cancelled',
+				paymentStatus: paidMoney ? 'refunded' : 'failed',
+				updatedAt: now
+			},
+			[event(order.id, 'status_change', `Order cancelled: ${reason}`, actorUserId, now)],
+			paymentPatches
+		);
+	}
+
 	return {
 		listOrders: (query, actor) =>
 			run(async () => {
@@ -177,9 +302,25 @@ export function createOrdersService(
 					);
 				}
 
+				// pending -> paid settles the order's pending payment, so the payment row and the
+				// order header cannot drift apart. settlePayment writes the status change itself.
+				const settles = input.status === 'paid' && existing.status === 'pending';
+				if (settles) {
+					const pending = (await repository.listPayments(id)).find(
+						(payment) => payment.status === 'pending'
+					);
+					if (!pending) {
+						throw new UnprocessableError('Order has no pending payment to settle');
+					}
+					const settled = await settleLoaded(existing, pending, { actor: admin });
+					if (!settled) {
+						throw new ConflictError('The payment was settled by someone else; reload the order');
+					}
+				}
+
 				const now = clock.now();
 				const patch: Partial<Order> = { updatedAt: now };
-				if (input.status) patch.status = input.status;
+				if (input.status && !settles) patch.status = input.status;
 				if (input.paymentStatus) patch.paymentStatus = input.paymentStatus;
 				if (input.fulfillmentStatus) patch.fulfillmentStatus = input.fulfillmentStatus;
 				if (input.trackingNumber !== undefined) patch.trackingNumber = input.trackingNumber;
@@ -189,11 +330,10 @@ export function createOrdersService(
 						? new Date(input.estimatedDeliveryAt)
 						: null;
 				}
-				if (input.status === 'paid' && !input.paymentStatus) patch.paymentStatus = 'paid';
 				if (input.status === 'refunded' && !input.paymentStatus) patch.paymentStatus = 'refunded';
 
 				const events: OrderEvent[] = [];
-				if (input.status && input.status !== existing.status) {
+				if (input.status && input.status !== existing.status && !settles) {
 					events.push(
 						event(
 							id,
@@ -206,7 +346,9 @@ export function createOrdersService(
 				}
 				if (input.note) events.push(event(id, 'note', input.note, admin.id, now));
 
-				await repository.updateOrder(id, patch, events);
+				if (events.length || Object.keys(patch).length > 1) {
+					await repository.updateOrder(id, patch, events);
+				}
 				return adminDetail(await requireOrder(id));
 			}),
 
@@ -419,7 +561,7 @@ export function createOrdersService(
 					})),
 					events: [event(orderId, 'placed', 'Order placed', input.userId, now)],
 					payment: {
-						id: newId(),
+						id: input.payment.id ?? newId(),
 						orderId,
 						provider: input.payment.provider,
 						providerRef: null,
@@ -427,6 +569,10 @@ export function createOrdersService(
 						status: input.payment.status,
 						paidAt: input.payment.status === 'succeeded' ? now : null,
 						failureReason: null,
+						method: input.payment.method ?? null,
+						providerSessionId: null,
+						checkoutUrl: null,
+						note: null,
 						createdAt: now,
 						updatedAt: now
 					}
@@ -435,22 +581,83 @@ export function createOrdersService(
 				return { orderId, orderNumber };
 			}),
 
+		attachPaymentSession: (paymentId, session) =>
+			run(async () => {
+				await requirePayment(paymentId);
+				await repository.updatePayment(paymentId, {
+					providerSessionId: session.sessionId,
+					checkoutUrl: session.checkoutUrl,
+					updatedAt: clock.now()
+				});
+			}),
+
 		cancelOrder: (orderId, reason) =>
 			run(async () => {
 				const order = await requireOrder(orderId);
 				if (order.status === 'cancelled') return;
+				await cancelRecord(order, reason, null);
+			}),
 
-				const now = clock.now();
-				await repository.updateOrder(
-					orderId,
-					{ status: 'cancelled', paymentStatus: 'refunded', updatedAt: now },
-					[event(orderId, 'status_change', `Order cancelled: ${reason}`, null, now)]
-				);
-				await repository.updatePayments(orderId, {
-					status: 'refunded',
-					failureReason: reason,
-					updatedAt: now
-				});
+		listPaymentsForOrder: (orderId, actor) =>
+			run(async () => {
+				assertPermission(actor, 'admin:access');
+				await requireOrder(orderId);
+				return repository.listPayments(orderId);
+			}),
+
+		getPaymentById: (paymentId, actor) =>
+			run(async () => {
+				assertPermission(actor, 'admin:access');
+				return requirePayment(paymentId);
+			}),
+
+		settlePayment: (paymentId, input) =>
+			run(async () => {
+				assertPermission(input.actor, 'admin:access');
+				const payment = await requirePayment(paymentId);
+				const order = await requireOrder(payment.orderId);
+
+				if (payment.status === 'succeeded') return adminDetail(order);
+				if (payment.status !== 'pending') {
+					throw new UnprocessableError(`Cannot settle a payment that is ${payment.status}`);
+				}
+
+				await settleLoaded(order, payment, input);
+				return adminDetail(await requireOrder(order.id));
+			}),
+
+		failPayment: (paymentId, input) =>
+			run(async () => {
+				assertPermission(input.actor, 'admin:access');
+				const payment = await requirePayment(paymentId);
+				if (payment.status === 'succeeded') {
+					throw new UnprocessableError('Cannot fail a payment that already succeeded');
+				}
+
+				const order = await requireOrder(payment.orderId);
+				if (order.status === 'cancelled') return adminDetail(order);
+				if (order.status !== 'pending') {
+					throw new UnprocessableError(`Cannot fail a payment on a ${order.status} order`);
+				}
+
+				await cancelRecord(order, input.reason, input.actor?.id ?? null);
+
+				if (stock) {
+					const items = await repository.listItems(order.id);
+					const lines: Array<{ variantId: string; quantity: number }> = [];
+					for (const item of items) {
+						if (item.variantId) lines.push({ variantId: item.variantId, quantity: item.quantity });
+					}
+					try {
+						await stock.releaseForOrder(order.id, lines);
+					} catch (error) {
+						// The order is already cancelled and the payment failed; a stock mismatch
+						// is recorded for reconciliation rather than undoing the cancellation.
+						console.error('[orders] stock release failed after payment failure', error);
+					}
+				}
+
+				return adminDetail(await requireOrder(order.id));
 			})
 	};
 }

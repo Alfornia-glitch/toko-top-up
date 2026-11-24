@@ -4,7 +4,7 @@ import { createPostgresDb } from '#db/core.ts';
 import { createCartServices } from '#modules/cart/server.ts';
 import { cartItems, carts } from '#modules/cart/infra/pg/schema.ts';
 import { createCatalogServices } from '#modules/catalog/server.ts';
-import { createCheckoutServices } from '#modules/checkout/server.ts';
+import { createCheckoutServices, type PaymentGateway } from '#modules/checkout/server.ts';
 import { createCustomersServices } from '#modules/customers/server.ts';
 import { addresses } from '#modules/customers/infra/pg/schema.ts';
 import { createMarketingServices, type MarketingService } from '#modules/marketing/server.ts';
@@ -21,6 +21,7 @@ import {
 } from '#modules/orders/infra/pg/schema.ts';
 import { runCheckoutContract } from './checkout.contract.ts';
 import { createFakeCheckoutSettings } from './settings.ts';
+import { createFakePaymentGateway } from './gateway.ts';
 import { createFakeOrdersUsers } from '../orders/users.ts';
 import { createTestClock } from '../support/clock.ts';
 import { createPostgresCatalogTestContext } from '../support/database.ts';
@@ -51,7 +52,11 @@ if (testDatabaseUrl) {
 
 		runCheckoutContract({
 			createCheckout: (
-				overrides: { orders?: Partial<OrdersService>; marketing?: Partial<MarketingService> } = {}
+				overrides: {
+					orders?: Partial<OrdersService>;
+					marketing?: Partial<MarketingService>;
+					gateway?: PaymentGateway;
+				} = {}
 			) =>
 				createCheckoutServices({
 					cart,
@@ -59,7 +64,9 @@ if (testDatabaseUrl) {
 					customers,
 					marketing: { marketing: { ...marketing.marketing, ...overrides.marketing } },
 					orders: { orders: { ...orders.orders, ...overrides.orders } },
-					settings: createFakeCheckoutSettings()
+					settings: createFakeCheckoutSettings(),
+					gateway: overrides.gateway ?? createFakePaymentGateway(),
+					publicBaseUrl: 'https://shop.test'
 				}).checkout,
 			cart: cart.cart,
 			catalog,

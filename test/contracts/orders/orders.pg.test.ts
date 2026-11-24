@@ -12,6 +12,7 @@ import {
 	shipments
 } from '#modules/orders/infra/pg/schema.ts';
 import { runOrdersContract } from './orders.contract.ts';
+import { createFakeOrderStock } from './stock.ts';
 import { runReturnsContract } from './returns.contract.ts';
 import { createFakeOrdersUsers } from './users.ts';
 import { createTestClock } from '../support/clock.ts';
@@ -23,11 +24,13 @@ if (testDatabaseUrl) {
 		const clock = createTestClock(new Date('2026-01-01T00:00:00.000Z'));
 		const { db } = createPostgresDb(testDatabaseUrl);
 
+		const stock = createFakeOrderStock();
 		const services = createOrdersServices({
 			provider: 'postgres',
 			db,
 			clock,
-			users: createFakeOrdersUsers()
+			users: createFakeOrdersUsers(),
+			stock
 		});
 
 		async function reset() {
@@ -47,6 +50,7 @@ if (testDatabaseUrl) {
 		runOrdersContract({
 			service: services.orders,
 			clock,
+			stock,
 			reset
 		});
 

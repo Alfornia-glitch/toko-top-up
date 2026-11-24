@@ -127,6 +127,11 @@ export function createPostgresOrdersRepository(db: PostgresDb): OrdersRepository
 				.orderBy(desc(payments.createdAt));
 		},
 
+		async findPayment(id) {
+			const [row] = await db.select().from(payments).where(eq(payments.id, id)).limit(1);
+			return row ?? null;
+		},
+
 		async insertOrder(bundle) {
 			await db.transaction(async (tx) => {
 				await tx.insert(orders).values(bundle.order);
@@ -151,8 +156,34 @@ export function createPostgresOrdersRepository(db: PostgresDb): OrdersRepository
 			});
 		},
 
-		async updatePayments(orderId, patch) {
-			await db.update(payments).set(patch).where(eq(payments.orderId, orderId));
+		async updatePayment(id, patch) {
+			await db.update(payments).set(patch).where(eq(payments.id, id));
+		},
+
+		async settlePayment(paymentId, orderId, paymentPatch, orderPatch, events) {
+			return db.transaction(async (tx) => {
+				// Compare-and-set: only a still-pending payment can be claimed.
+				const claimed = await tx
+					.update(payments)
+					.set(paymentPatch)
+					.where(and(eq(payments.id, paymentId), eq(payments.status, 'pending')))
+					.returning({ id: payments.id });
+				if (claimed.length === 0) return false;
+
+				await tx.update(orders).set(orderPatch).where(eq(orders.id, orderId));
+				if (events.length) await tx.insert(orderEvents).values(events);
+				return true;
+			});
+		},
+
+		async cancelOrderRecord(orderId, orderPatch, events, paymentPatches) {
+			await db.transaction(async (tx) => {
+				await tx.update(orders).set(orderPatch).where(eq(orders.id, orderId));
+				if (events.length) await tx.insert(orderEvents).values(events);
+				for (const { id, patch } of paymentPatches) {
+					await tx.update(payments).set(patch).where(eq(payments.id, id));
+				}
+			});
 		},
 
 		async listSalesOrders(range) {

@@ -50,6 +50,8 @@
 		status: string;
 		paidAt: string | null;
 		failureReason: string | null;
+		method: string | null;
+		note: string | null;
 	};
 
 	type Customer = {
@@ -131,6 +133,10 @@
 
 	let note = $state('');
 	let savingNote = $state(false);
+
+	let settleReference = $state('');
+	let settleNote = $state('');
+	let settling = $state(false);
 
 	let shipOpen = $state(false);
 	let shipCarrier = $state('');
@@ -276,6 +282,41 @@
 			actionError = err instanceof Error ? err.message : 'Could not add note';
 		} finally {
 			savingNote = false;
+		}
+	}
+
+	const pendingPayment = $derived(
+		order?.payments.find((payment) => payment.status === 'pending') ?? null
+	);
+
+	async function settlePayment(event: SubmitEvent) {
+		event.preventDefault();
+		if (!order || !pendingPayment) return;
+
+		actionError = '';
+		settling = true;
+
+		try {
+			const response = await fetch(`/api/admin/orders/${order.id}/settle`, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({
+					paymentId: pendingPayment.id,
+					reference: settleReference.trim() || null,
+					note: settleNote.trim() || null
+				})
+			});
+			const payload = await response.json().catch(() => ({}));
+
+			if (!response.ok) throw new Error(payload.error ?? 'Could not settle payment');
+
+			settleReference = '';
+			settleNote = '';
+			await load(order.id);
+		} catch (err) {
+			actionError = err instanceof Error ? err.message : 'Could not settle payment';
+		} finally {
+			settling = false;
 		}
 	}
 
@@ -685,6 +726,47 @@
 			</Card.Root>
 		</div>
 
+		{#if pendingPayment}
+			<Card.Root>
+				<Card.Header>
+					<Card.Title>Settle payment</Card.Title>
+					<Card.Description>
+						Confirm that the buyer has paid. The order moves to paid and can then be shipped.
+					</Card.Description>
+				</Card.Header>
+				<Card.Content>
+					<form class="grid gap-4 sm:grid-cols-2" onsubmit={settlePayment}>
+						<Field.Field>
+							<Field.Label for="settle-reference">Reference</Field.Label>
+							<Input
+								id="settle-reference"
+								bind:value={settleReference}
+								placeholder="Bank transfer ref or receipt no."
+							/>
+							<Field.Description>
+								Buyer chose {pendingPayment.method
+									? pendingPayment.method.replace('_', ' ')
+									: 'no method'}.
+							</Field.Description>
+						</Field.Field>
+						<Field.Field>
+							<Field.Label for="settle-note">Note</Field.Label>
+							<Input
+								id="settle-note"
+								bind:value={settleNote}
+								placeholder="Internal note (optional)"
+							/>
+						</Field.Field>
+						<div class="flex justify-end sm:col-span-2">
+							<Button type="submit" disabled={settling}>
+								{settling ? 'Settling…' : 'Settle payment'}
+							</Button>
+						</div>
+					</form>
+				</Card.Content>
+			</Card.Root>
+		{/if}
+
 		<div class="grid gap-4 lg:grid-cols-2">
 			<Card.Root>
 				<Card.Header>
@@ -733,9 +815,13 @@
 								<li class="space-y-1 py-3 first:pt-0 last:pb-0">
 									<div class="flex flex-wrap items-center justify-between gap-2">
 										<div>
-											<p class="text-sm font-medium capitalize">{payment.provider}</p>
+											<p class="text-sm font-medium capitalize">
+												{payment.provider}{payment.method
+													? ` · ${payment.method.replace('_', ' ')}`
+													: ''}
+											</p>
 											{#if payment.providerRef}
-												<p class="text-xs text-muted-foreground">{payment.providerRef}</p>
+												<p class="text-xs text-muted-foreground">Ref {payment.providerRef}</p>
 											{/if}
 										</div>
 										<div class="flex items-center gap-2">
@@ -748,6 +834,9 @@
 									<p class="text-xs text-muted-foreground">
 										Paid {formatDateOnly(payment.paidAt)}
 									</p>
+									{#if payment.note}
+										<p class="text-xs text-muted-foreground">Note: {payment.note}</p>
+									{/if}
 									{#if payment.failureReason}
 										<p class="text-xs text-destructive">{payment.failureReason}</p>
 									{/if}

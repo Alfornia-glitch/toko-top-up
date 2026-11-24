@@ -1,3 +1,4 @@
+import { BETTER_AUTH_URL } from '$app/env/private';
 import { createEventBus, systemClock, type Clock, type EventBus } from '#shared';
 import { db as sharedDb, dbProvider } from '#db/index.ts';
 import type { Db, PostgresDb, SqliteDb } from '#db/core.ts';
@@ -13,6 +14,8 @@ import { createSupportServices, type SupportServices } from '#modules/support/se
 import { createOrdersServices, type OrdersServices } from '#modules/orders/server.ts';
 import { createReportingServices, type ReportingServices } from '#modules/reporting/server.ts';
 import { createCheckoutSettings } from './adapters/checkout-settings.ts';
+import { createOrderStock } from './adapters/order-stock.ts';
+import { createPaymentGateway } from './adapters/payment-gateway.ts';
 import { createCustomerDirectory } from './adapters/customer-directory.ts';
 import { createReviewDirectory } from './adapters/review-directory.ts';
 import { createOrdersUserDirectory } from './adapters/orders-users.ts';
@@ -156,8 +159,14 @@ export function createRuntime(
 
 	registry.register({
 		name: 'orders',
+		dependencies: ['catalog'],
 		initialize() {
-			orders = createOrdersServices({ ...serviceOptions(), users: createOrdersUserDirectory() });
+			if (!catalog) throw new Error('Catalog services are required by orders');
+			orders = createOrdersServices({
+				...serviceOptions(),
+				users: createOrdersUserDirectory(),
+				stock: createOrderStock(catalog)
+			});
 		}
 	});
 
@@ -189,7 +198,9 @@ export function createRuntime(
 				customers,
 				marketing,
 				orders,
-				settings: createCheckoutSettings(storefront.storefront)
+				settings: createCheckoutSettings(storefront.storefront),
+				gateway: createPaymentGateway(),
+				publicBaseUrl: BETTER_AUTH_URL
 			});
 		}
 	});
