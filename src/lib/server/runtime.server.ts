@@ -1,4 +1,11 @@
-import { BETTER_AUTH_URL } from '$app/env/private';
+import {
+	BETTER_AUTH_URL,
+	IPAYMU_API_KEY,
+	IPAYMU_SANDBOX,
+	IPAYMU_VA,
+	ORIGIN,
+	PUBLIC_BASE_URL
+} from '$app/env/private';
 import { createEventBus, systemClock, type Clock, type EventBus } from '#shared';
 import { db as sharedDb, dbProvider } from '#db/index.ts';
 import type { Db, PostgresDb, SqliteDb } from '#db/core.ts';
@@ -199,8 +206,12 @@ export function createRuntime(
 				marketing,
 				orders,
 				settings: createCheckoutSettings(storefront.storefront),
-				gateway: createPaymentGateway(),
-				publicBaseUrl: BETTER_AUTH_URL
+				gateway: createPaymentGateway({
+					va: IPAYMU_VA,
+					apiKey: IPAYMU_API_KEY,
+					sandbox: IPAYMU_SANDBOX
+				}),
+				publicBaseUrl: PUBLIC_BASE_URL || ORIGIN || BETTER_AUTH_URL
 			});
 		}
 	});

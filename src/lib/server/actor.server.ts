@@ -13,10 +13,12 @@ const SUPERADMIN_PERMISSIONS = [
 	...ADMIN_PERMISSIONS
 ] as const satisfies readonly Permission[];
 
+// `system` is never assigned to a user; the payment webhook uses PAYMENT_WEBHOOK_ACTOR instead.
 const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
 	customer: [],
 	admin: ADMIN_PERMISSIONS,
-	superadmin: SUPERADMIN_PERMISSIONS
+	superadmin: SUPERADMIN_PERMISSIONS,
+	system: []
 };
 
 export interface ActorUser {

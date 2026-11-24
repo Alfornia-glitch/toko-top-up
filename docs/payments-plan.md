@@ -82,3 +82,8 @@ or the manual reference. Generate a migration for each dialect.
   Sandbox works; production may need a proxy with a fixed IP.
 - Check-transaction API (`POST /transaction`) response format is not documented publicly; not used
   as a second verification step yet.
+- `paid_at` in the callback is parsed as `YYYY-MM-DD HH:mm:ss` in Asia/Jakarta time, and the
+  `via`/`channel` value is stored as the method. Both are assumptions to confirm against a live
+  sandbox callback.
+- Return and cancel URLs keep the `&status=cancelled` marker that checkout already sends and tests
+  assert; the return page reads the order state either way.

@@ -1,10 +1,12 @@
 import {
 	ConflictError,
+	ForbiddenError,
 	NotFoundError,
 	UnprocessableError,
 	assertActor,
 	assertPermission,
 	err,
+	hasPermission,
 	newId,
 	ok,
 	systemClock,
@@ -45,6 +47,18 @@ import {
 
 type Outcome<T> = Promise<Result<T, AppError>>;
 
+/**
+ * Settling and failing payments is for admins (manual settlement) and for the payment callback,
+ * whose system actor holds only `payments:settle`. Admin checks stay as they are for everything else.
+ */
+function assertPaymentOperator(actor: Actor | null): Actor {
+	const current = assertActor(actor);
+	if (!hasPermission(current, 'admin:access') && !hasPermission(current, 'payments:settle')) {
+		throw new ForbiddenError('Forbidden');
+	}
+	return current;
+}
+
 export interface OrdersService {
 	listOrders(
 		query: OrderListQuery,
@@ -79,16 +93,17 @@ export interface OrdersService {
 
 	/** Payments of one order, newest first (admin). */
 	listPaymentsForOrder(orderId: string, actor: Actor | null): Outcome<Payment[]>;
+	/** Admins, and the payment callback's system actor. */
 	getPaymentById(paymentId: string, actor: Actor | null): Outcome<Payment>;
 	/**
 	 * Marks a pending payment as received: the payment succeeds, the order moves
 	 * pending -> paid and the payment status becomes paid. Settling an already
-	 * succeeded payment changes nothing and returns the current order (admin).
+	 * succeeded payment changes nothing and returns the current order (admin, or the payment callback).
 	 */
 	settlePayment(paymentId: string, input: SettlePaymentInput): Outcome<AdminOrderDetail>;
 	/**
 	 * Marks a pending payment failed and cancels its pending order, releasing the stock
-	 * the order holds. A cancelled order is returned unchanged (admin).
+	 * the order holds. A cancelled order is returned unchanged (admin, or the payment callback).
 	 */
 	failPayment(paymentId: string, input: FailPaymentInput): Outcome<AdminOrderDetail>;
 
@@ -607,13 +622,13 @@ export function createOrdersService(
 
 		getPaymentById: (paymentId, actor) =>
 			run(async () => {
-				assertPermission(actor, 'admin:access');
+				assertPaymentOperator(actor);
 				return requirePayment(paymentId);
 			}),
 
 		settlePayment: (paymentId, input) =>
 			run(async () => {
-				assertPermission(input.actor, 'admin:access');
+				assertPaymentOperator(input.actor);
 				const payment = await requirePayment(paymentId);
 				const order = await requireOrder(payment.orderId);
 
@@ -628,7 +643,7 @@ export function createOrdersService(
 
 		failPayment: (paymentId, input) =>
 			run(async () => {
-				assertPermission(input.actor, 'admin:access');
+				assertPaymentOperator(input.actor);
 				const payment = await requirePayment(paymentId);
 				if (payment.status === 'succeeded') {
 					throw new UnprocessableError('Cannot fail a payment that already succeeded');

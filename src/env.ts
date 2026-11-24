@@ -72,5 +72,26 @@ export const variables = defineEnvVars({
 	RUSTFS_PUBLIC_URL: {
 		description: 'Public base URL used to build permanent media URLs (no trailing slash)',
 		schema: (value) => value
+	},
+	IPAYMU_VA: {
+		description: 'iPaymu virtual account number; also the key that signs callbacks',
+		schema: (value) => value
+	},
+	IPAYMU_API_KEY: {
+		description: 'iPaymu API key used to sign requests. Server-only.',
+		schema: (value) => value
+	},
+	IPAYMU_SANDBOX: {
+		description: 'Use the iPaymu sandbox (default true). Set to "false" for production.',
+		schema: (value) => (value ?? 'true').trim().toLowerCase() !== 'false'
+	},
+	PUBLIC_BASE_URL: {
+		description:
+			'Public origin used to build iPaymu return, cancel and notify URLs (no trailing slash). Falls back to ORIGIN, then BETTER_AUTH_URL.',
+		schema: (value) => value
+	},
+	ORIGIN: {
+		description: 'Public origin read by adapter-node for the built server over plain HTTP',
+		schema: (value) => value
 	}
 });
