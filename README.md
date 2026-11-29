@@ -33,6 +33,24 @@ Run `pnpm run db:push` once against the Supabase database from a local machine. 
 
 The VPS profile (SQLite + RustFS) is not supported on Netlify, but runs on any Node host.
 
+## Payments
+
+Orders start `pending`. Three ways to pay:
+
+- **Manual settlement** (always available): the buyer picks cash, bank transfer or other, and an admin marks the payment received on the order page.
+- **iPaymu** (virtual account, QRIS, e-wallet): the buyer is redirected to the iPaymu page and the order is settled by iPaymu's callback.
+- **Manual QRIS** (static merchant QR, shown when the store has `QRIS_IMAGE_URL`): the buyer uploads a transfer proof and an admin verifies it in the payments queue. Described below.
+
+Setup for iPaymu:
+
+1. Set the store currency to `IDR` (the gateway is offered only for IDR stores). The seed uses `USD`.
+2. Set `IPAYMU_VA` and `IPAYMU_API_KEY` (from the iPaymu dashboard). Until both are set, iPaymu is hidden at checkout and the super admin integrations page shows it as not configured.
+3. Keep `IPAYMU_SANDBOX=true` for the sandbox. Set it to `false` for production.
+4. Set `PUBLIC_BASE_URL` to the public origin if it differs from `BETTER_AUTH_URL` or `ORIGIN`. Return and notify URLs are built from it.
+5. In the iPaymu dashboard, set the callback URL to `<public origin>/api/payments/ipaymu/notify` and the callback content type to **`application/json`**. Form-encoded callbacks are rejected by SvelteKit's CSRF check before they reach the app.
+
+The callback is verified with the `X-Signature` header (HMAC keyed by the VA), so the route is not behind the login. An iPaymu payment is settled only by its callback; the return page (`/checkout/return`) only reads the state. Admins still settle manual payments by hand.
+
 ## Manual QRIS payments
 
 Customers pay a static merchant QRIS in their banking/e-wallet app, upload a screenshot, and an admin

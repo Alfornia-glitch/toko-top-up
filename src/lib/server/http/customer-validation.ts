@@ -49,16 +49,8 @@ export const checkoutSchema = z.object({
 	couponCode: z.string().trim().max(64).optional().nullable(),
 	note: z.string().max(500).optional().nullable(),
 	payment: z.object({
-		mode: z.enum(['card', 'cod', 'gift', 'qris']),
-		paymentMethodId: z.string().optional().nullable(),
-		brand: z.string().max(40).optional().nullable(),
-		last4: z
-			.string()
-			.regex(/^\d{4}$/)
-			.optional()
-			.nullable(),
-		expMonth: z.number().int().min(1).max(12).optional().nullable(),
-		expYear: z.number().int().min(2000).max(2100).optional().nullable()
+		method: z.enum(['manual', 'ipaymu', 'qris']),
+		manualMethod: z.enum(['cash', 'bank_transfer', 'other']).optional()
 	})
 });
 

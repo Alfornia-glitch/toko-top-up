@@ -2,7 +2,7 @@ import { systemClock, type Clock } from '#shared';
 import type { PostgresDb, SqliteDb } from '#db/core.ts';
 import { createOrdersService, type OrdersService } from './application/orders-service.ts';
 import { createReturnsService, type ReturnsService } from './application/returns-service.ts';
-import type { OrdersUserDirectory, ShipmentProvider } from './domain/orders.ts';
+import type { OrderStock, OrdersUserDirectory, ShipmentProvider } from './domain/orders.ts';
 import { createPostgresOrdersRepository } from './infra/pg/orders-repository.ts';
 import { createPostgresReturnsRepository } from './infra/pg/returns-repository.ts';
 import { createSqliteOrdersRepository } from './infra/sqlite/orders-repository.ts';
@@ -18,6 +18,8 @@ interface OrdersServiceCommon {
 	clock?: Clock;
 	/** Courier integration; without it the live shipping actions report "not configured". */
 	shipping?: ShipmentProvider;
+	/** Releases reserved stock when a payment fails. Optional for callers that never fail payments. */
+	stock?: OrderStock;
 }
 
 type OrdersServiceOptions =
@@ -37,7 +39,7 @@ export function createOrdersServices(options: OrdersServiceOptions): OrdersServi
 			: createSqliteReturnsRepository(options.db);
 
 	return {
-		orders: createOrdersService(repository, options.users, clock, options.shipping),
+		orders: createOrdersService(repository, options.users, clock, options.shipping, options.stock),
 		returns: createReturnsService(returnsRepository, options.users, clock)
 	};
 }

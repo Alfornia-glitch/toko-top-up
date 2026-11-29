@@ -3,7 +3,11 @@ import { createSqliteDb } from '#db/sqlite.ts';
 import { createCartServices } from '#modules/cart/server.ts';
 import { cartItems, carts } from '#modules/cart/infra/sqlite/schema.ts';
 import { createCatalogServices } from '#modules/catalog/server.ts';
-import { createCheckoutServices, type AccountFormField } from '#modules/checkout/server.ts';
+import {
+	createCheckoutServices,
+	type AccountFormField,
+	type PaymentGateway
+} from '#modules/checkout/server.ts';
 import { createCustomersServices } from '#modules/customers/server.ts';
 import { addresses } from '#modules/customers/infra/sqlite/schema.ts';
 import { createMarketingServices, type MarketingService } from '#modules/marketing/server.ts';
@@ -20,6 +24,7 @@ import {
 } from '#modules/orders/infra/sqlite/schema.ts';
 import { runCheckoutContract } from './checkout.contract.ts';
 import { createFakeCheckoutSettings } from './settings.ts';
+import { createFakePaymentGateway } from './gateway.ts';
 import { createFakeOrdersUsers } from '../orders/users.ts';
 import { createTestClock } from '../support/clock.ts';
 import { createSqliteCatalogTestContext } from '../support/database.ts';
@@ -56,6 +61,7 @@ runCheckoutContract({
 			orders?: Partial<OrdersService>;
 			marketing?: Partial<MarketingService>;
 			accountForm?: AccountFormField[] | null;
+			gateway?: PaymentGateway;
 		} = {}
 	) =>
 		createCheckoutServices({
@@ -64,7 +70,9 @@ runCheckoutContract({
 			customers,
 			marketing: { marketing: { ...marketing.marketing, ...overrides.marketing } },
 			orders: { orders: { ...orders.orders, ...overrides.orders } },
-			settings: createFakeCheckoutSettings(overrides.accountForm ?? null)
+			settings: createFakeCheckoutSettings(overrides.accountForm ?? null),
+			gateway: overrides.gateway ?? createFakePaymentGateway(),
+			publicBaseUrl: 'https://shop.test'
 		}).checkout,
 	cart: cart.cart,
 	catalog,

@@ -5,6 +5,9 @@ export type { CheckoutDependencies, CheckoutService } from './application/checko
 export type {
 	AccountFormField,
 	CheckoutSettings,
+	PaymentGateway,
+	PaymentRedirect,
+	PaymentRedirectInput,
 	ShippingDestination,
 	ShippingQuotes,
 	ShippingRate

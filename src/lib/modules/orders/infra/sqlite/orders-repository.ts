@@ -127,6 +127,11 @@ export function createSqliteOrdersRepository(db: SqliteDb): OrdersRepository {
 				.orderBy(desc(payments.createdAt));
 		},
 
+		async findPayment(id) {
+			const [row] = await db.select().from(payments).where(eq(payments.id, id)).limit(1);
+			return row ?? null;
+		},
+
 		// better-sqlite3 transactions are synchronous: no async callback, no await.
 		async insertOrder(bundle) {
 			db.transaction((tx) => {
@@ -180,8 +185,35 @@ export function createSqliteOrdersRepository(db: SqliteDb): OrdersRepository {
 			return row ?? null;
 		},
 
-		async updatePayments(orderId, patch) {
-			await db.update(payments).set(patch).where(eq(payments.orderId, orderId));
+		async updatePayment(id, patch) {
+			await db.update(payments).set(patch).where(eq(payments.id, id));
+		},
+
+		// Synchronous, like every sqlite transaction here: the conditional update is the
+		// compare-and-set that keeps a double settle from writing the order twice.
+		async settlePayment(paymentId, orderId, paymentPatch, orderPatch, events) {
+			return db.transaction((tx) => {
+				const claimed = tx
+					.update(payments)
+					.set(paymentPatch)
+					.where(and(eq(payments.id, paymentId), eq(payments.status, 'pending')))
+					.run();
+				if (claimed.changes === 0) return false;
+
+				tx.update(orders).set(orderPatch).where(eq(orders.id, orderId)).run();
+				if (events.length) tx.insert(orderEvents).values(events).run();
+				return true;
+			});
+		},
+
+		async cancelOrderRecord(orderId, orderPatch, events, paymentPatches) {
+			db.transaction((tx) => {
+				tx.update(orders).set(orderPatch).where(eq(orders.id, orderId)).run();
+				if (events.length) tx.insert(orderEvents).values(events).run();
+				for (const { id, patch } of paymentPatches) {
+					tx.update(payments).set(patch).where(eq(payments.id, id)).run();
+				}
+			});
 		},
 
 		async listSalesOrders(range) {

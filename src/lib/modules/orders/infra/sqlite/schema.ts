@@ -121,6 +121,10 @@ export const payments = sqliteTable(
 			.default('pending'),
 		paidAt: integer('paid_at', { mode: 'timestamp_ms' }),
 		failureReason: text('failure_reason'),
+		method: text('method'),
+		providerSessionId: text('provider_session_id'),
+		checkoutUrl: text('checkout_url'),
+		note: text('note'),
 		...timestamps
 	},
 	(table) => [index('orders_payments_order_idx').on(table.orderId)]

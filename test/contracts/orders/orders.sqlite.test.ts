@@ -11,6 +11,7 @@ import {
 	shipments
 } from '#modules/orders/infra/sqlite/schema.ts';
 import { runOrdersContract } from './orders.contract.ts';
+import { createFakeOrderStock } from './stock.ts';
 import { runReturnsContract } from './returns.contract.ts';
 import { createFakeOrdersUsers } from './users.ts';
 import { createTestClock } from '../support/clock.ts';
@@ -24,11 +25,13 @@ if (!sqlitePath) {
 const clock = createTestClock(new Date('2026-01-01T00:00:00.000Z'));
 const { db } = createSqliteDb(sqlitePath);
 
+const stock = createFakeOrderStock();
 const services = createOrdersServices({
 	provider: 'sqlite',
 	db,
 	clock,
-	users: createFakeOrdersUsers()
+	users: createFakeOrdersUsers(),
+	stock
 });
 
 async function reset() {
@@ -48,6 +51,7 @@ async function reset() {
 runOrdersContract({
 	service: services.orders,
 	clock,
+	stock,
 	reset
 });
 

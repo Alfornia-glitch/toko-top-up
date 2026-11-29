@@ -1,3 +1,11 @@
+import {
+	BETTER_AUTH_URL,
+	IPAYMU_API_KEY,
+	IPAYMU_SANDBOX,
+	IPAYMU_VA,
+	ORIGIN,
+	PUBLIC_BASE_URL
+} from '$app/env/private';
 import { createEventBus, systemClock, type Clock, type EventBus } from '#shared';
 import { db as sharedDb, dbProvider } from '#db/index.ts';
 import type { Db, PostgresDb, SqliteDb } from '#db/core.ts';
@@ -18,6 +26,8 @@ import {
 } from '#modules/payments/server.ts';
 import { createReportingServices, type ReportingServices } from '#modules/reporting/server.ts';
 import { createCheckoutSettings } from './adapters/checkout-settings.ts';
+import { createOrderStock } from './adapters/order-stock.ts';
+import { createPaymentGateway } from './adapters/payment-gateway.ts';
 import { createCustomerDirectory } from './adapters/customer-directory.ts';
 import { createReviewDirectory } from './adapters/review-directory.ts';
 import { createCheckoutShippingQuotes } from './adapters/checkout-shipping.ts';
@@ -170,11 +180,14 @@ export function createRuntime(
 
 	registry.register({
 		name: 'orders',
+		dependencies: ['catalog'],
 		initialize() {
+			if (!catalog) throw new Error('Catalog services are required by orders');
 			orders = createOrdersServices({
 				...serviceOptions(),
 				users: createOrdersUserDirectory(),
-				shipping: kiriminaja ? createKiriminAjaShipmentProvider(kiriminaja) : undefined
+				shipping: kiriminaja ? createKiriminAjaShipmentProvider(kiriminaja) : undefined,
+				stock: createOrderStock(catalog)
 			});
 		}
 	});
@@ -208,7 +221,13 @@ export function createRuntime(
 				marketing,
 				orders,
 				settings: createCheckoutSettings(storefront.storefront),
-				shipping: kiriminaja ? createCheckoutShippingQuotes(kiriminaja) : undefined
+				shipping: kiriminaja ? createCheckoutShippingQuotes(kiriminaja) : undefined,
+				gateway: createPaymentGateway({
+					va: IPAYMU_VA,
+					apiKey: IPAYMU_API_KEY,
+					sandbox: IPAYMU_SANDBOX
+				}),
+				publicBaseUrl: PUBLIC_BASE_URL || ORIGIN || BETTER_AUTH_URL
 			});
 		}
 	});

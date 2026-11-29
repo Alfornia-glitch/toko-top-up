@@ -136,6 +136,13 @@ function build(fixture: Fixture, shipping?: ShippingQuotes) {
 			getCurrency: async () => 'IDR',
 			getAccountForm: async () => null
 		},
+		gateway: {
+			isAvailable: () => false,
+			createRedirect: async () => {
+				throw new Error('no gateway in shipping tests');
+			}
+		},
+		publicBaseUrl: 'https://shop.test',
 		shipping
 	} as unknown as CheckoutDependencies;
 

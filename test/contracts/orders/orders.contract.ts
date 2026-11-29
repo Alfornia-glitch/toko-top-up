@@ -4,12 +4,14 @@ import type { OrdersService } from '#modules/orders/server.ts';
 import type { CreateOrderInput } from '#modules/orders/index.ts';
 import type { TestClock } from '../support/clock.ts';
 import { createAdminActor, createForbiddenActor } from '../support/actor.ts';
+import type { FakeOrderStock } from './stock.ts';
 
 const START = new Date('2026-01-01T00:00:00.000Z');
 
 export interface OrdersContractContext {
 	service: OrdersService;
 	clock: TestClock;
+	stock: FakeOrderStock;
 	reset(): Promise<void>;
 }
 
@@ -45,13 +47,14 @@ function input(userId: string, overrides: Partial<CreateOrderInput> = {}): Creat
 	};
 }
 
-export function runOrdersContract({ service, clock, reset }: OrdersContractContext): void {
+export function runOrdersContract({ service, clock, stock, reset }: OrdersContractContext): void {
 	const ada: Actor = createForbiddenActor('user-ada');
 	const bob: Actor = createForbiddenActor('user-bob');
 	const admin = createAdminActor('user-admin');
 
 	beforeEach(async () => {
 		await reset();
+		stock.releases.length = 0;
 		clock.set(START);
 	});
 
@@ -81,7 +84,11 @@ export function runOrdersContract({ service, clock, reset }: OrdersContractConte
 				provider: 'mock',
 				status: 'succeeded',
 				amount: 3500,
-				paidAt: START
+				paidAt: START,
+				method: null,
+				providerSessionId: null,
+				checkoutUrl: null,
+				note: null
 			});
 		});
 
@@ -249,6 +256,137 @@ export function runOrdersContract({ service, clock, reset }: OrdersContractConte
 			]) {
 				expect(result.ok).toBe(false);
 			}
+		});
+	});
+
+	describe('payments', () => {
+		const pendingOrder = (userId = 'user-ada', overrides: Partial<CreateOrderInput> = {}) =>
+			place(userId, {
+				status: 'pending',
+				paymentStatus: 'pending',
+				payment: { provider: 'manual', status: 'pending', method: 'bank_transfer' },
+				...overrides
+			});
+
+		test('settling a pending payment marks it paid once and is idempotent', async () => {
+			const created = await pendingOrder();
+			const [payment] = unwrap(await service.listPaymentsForOrder(created.orderId, admin));
+
+			clock.set(new Date('2026-01-02T00:00:00.000Z'));
+			const settled = unwrap(
+				await service.settlePayment(payment!.id, {
+					providerRef: 'TRF-123',
+					note: 'Matched bank statement',
+					actor: admin
+				})
+			);
+			expect(settled).toMatchObject({ status: 'paid', paymentStatus: 'paid' });
+			expect(settled.payments[0]).toMatchObject({
+				status: 'succeeded',
+				providerRef: 'TRF-123',
+				method: 'bank_transfer',
+				note: 'Matched bank statement',
+				paidAt: new Date('2026-01-02T00:00:00.000Z')
+			});
+			expect(settled.events.map((e) => e.type).sort()).toEqual([
+				'payment',
+				'placed',
+				'status_change'
+			]);
+
+			clock.set(new Date('2026-01-03T00:00:00.000Z'));
+			const again = unwrap(
+				await service.settlePayment(payment!.id, { providerRef: 'OTHER', actor: admin })
+			);
+			expect(again).toMatchObject({ status: 'paid', paymentStatus: 'paid' });
+			expect(again.payments[0]).toMatchObject({
+				providerRef: 'TRF-123',
+				paidAt: new Date('2026-01-02T00:00:00.000Z')
+			});
+			expect(again.events.filter((e) => e.type === 'payment')).toHaveLength(1);
+		});
+
+		test('settling needs an admin and refuses payments that cannot be settled', async () => {
+			const created = await pendingOrder();
+			const [payment] = unwrap(await service.listPaymentsForOrder(created.orderId, admin));
+
+			const denied = await service.settlePayment(payment!.id, { actor: ada });
+			expect(denied.ok).toBe(false);
+			if (!denied.ok) expect(denied.error.status).toBe(403);
+
+			unwrap(await service.cancelOrder(created.orderId, 'Changed mind'));
+			const cancelled = await service.settlePayment(payment!.id, { actor: admin });
+			expect(cancelled.ok).toBe(false);
+			if (!cancelled.ok) expect(cancelled.error.status).toBe(422);
+		});
+
+		test('moving a pending order to paid settles its pending payment', async () => {
+			const created = await pendingOrder('user-bob');
+
+			const detail = unwrap(await service.updateOrder(created.orderId, { status: 'paid' }, admin));
+			expect(detail).toMatchObject({ status: 'paid', paymentStatus: 'paid' });
+			expect(detail.payments[0]).toMatchObject({ status: 'succeeded', method: 'bank_transfer' });
+			expect(detail.events.map((e) => e.type)).toEqual(
+				expect.arrayContaining(['payment', 'status_change'])
+			);
+		});
+
+		test('failing a pending payment cancels the order and releases its stock, once', async () => {
+			const created = await pendingOrder();
+			const [payment] = unwrap(await service.listPaymentsForOrder(created.orderId, admin));
+
+			const failed = unwrap(
+				await service.failPayment(payment!.id, { reason: 'Transfer window expired', actor: admin })
+			);
+			expect(failed).toMatchObject({ status: 'cancelled', paymentStatus: 'failed' });
+			expect(failed.payments[0]).toMatchObject({
+				status: 'failed',
+				failureReason: 'Transfer window expired'
+			});
+			expect(stock.releases).toEqual([
+				{ orderId: created.orderId, lines: [{ variantId: 'v1', quantity: 2 }] }
+			]);
+
+			unwrap(await service.failPayment(payment!.id, { reason: 'Again', actor: admin }));
+			expect(stock.releases).toHaveLength(1);
+		});
+
+		test('a succeeded payment cannot be failed', async () => {
+			const created = await place();
+			const [payment] = unwrap(await service.listPaymentsForOrder(created.orderId, admin));
+
+			const result = await service.failPayment(payment!.id, { reason: 'Oops', actor: admin });
+			expect(result.ok).toBe(false);
+			if (!result.ok) expect(result.error.status).toBe(422);
+			expect(stock.releases).toHaveLength(0);
+		});
+
+		test('a gateway session is stored on its payment and read back', async () => {
+			const created = await place('user-ada', {
+				status: 'pending',
+				paymentStatus: 'pending',
+				payment: { id: 'pay-fixed', provider: 'ipaymu', status: 'pending' }
+			});
+
+			unwrap(
+				await service.attachPaymentSession('pay-fixed', {
+					sessionId: 'SESSION-9',
+					checkoutUrl: 'https://pay.test/9'
+				})
+			);
+
+			const payment = unwrap(await service.getPaymentById('pay-fixed', admin));
+			expect(payment).toMatchObject({
+				orderId: created.orderId,
+				provider: 'ipaymu',
+				status: 'pending',
+				providerSessionId: 'SESSION-9',
+				checkoutUrl: 'https://pay.test/9'
+			});
+
+			const missing = await service.getPaymentById('nope', admin);
+			expect(missing.ok).toBe(false);
+			if (!missing.ok) expect(missing.error.status).toBe(404);
 		});
 	});
 

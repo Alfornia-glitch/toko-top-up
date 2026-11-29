@@ -16,6 +16,7 @@ export {
 export type { AppErrorOptions, ErrorBody, ErrorCode, ErrorParams } from './errors.ts';
 
 export { assertActor, assertPermission, hasPermission } from './authz.ts';
+export { PAYMENT_WEBHOOK_ACTOR } from './actor.ts';
 export type { Actor, Permission, Role } from './actor.ts';
 
 export {

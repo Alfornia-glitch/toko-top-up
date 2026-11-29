@@ -1,5 +1,17 @@
 import { UnprocessableError } from '#shared';
 
+/** How a manual order is settled offline. The admin confirms it on the order page. */
+export type ManualPaymentMethod = 'cash' | 'bank_transfer' | 'other';
+
+/**
+ * `manual` settles offline (an admin marks it paid), `ipaymu` redirects the buyer to the
+ * iPaymu checkout page, and `qris` shows the merchant QR and waits for a transfer proof.
+ */
+export interface CheckoutPaymentInput {
+	method: 'manual' | 'ipaymu' | 'qris';
+	manualMethod?: ManualPaymentMethod | undefined;
+}
+
 export interface CheckoutInput {
 	/** Required for the address flow; ignored when the store asks for account details. */
 	addressId?: string | null | undefined;
@@ -7,13 +19,27 @@ export interface CheckoutInput {
 	/** Values for the admin-configured account form, keyed by field id (top-up flow). */
 	accountDetails?: Record<string, string> | null | undefined;
 	note?: string | null | undefined;
-	/** 'qris' leaves the order pending until a verified payment marks it paid; anything else is the legacy instant path. */
-	paymentMode?: string | undefined;
+	/** Omitted by internal callers means a manual (cash) order; the route always sends it. */
+	payment?: CheckoutPaymentInput | undefined;
 }
 
 export interface PlacedOrder {
 	orderId: string;
 	orderNumber: string;
+	/** Gateway page to send the buyer to. Present only for gateway payments. */
+	redirectUrl?: string | undefined;
+}
+
+export interface PlaceOrderOptions {
+	/** Buyer email for the gateway. Taken from the signed-in account by the route. */
+	buyerEmail?: string | undefined;
+	/** Buyer name for the gateway when the order has no delivery address (top-up stores). */
+	buyerName?: string | undefined;
+}
+
+export interface PaymentOptions {
+	/** Whether the iPaymu gateway can take this store's orders. */
+	ipaymuAvailable: boolean;
 }
 
 export interface ShippingMethod {
@@ -135,6 +161,35 @@ export function validateAccountDetails(
 	}
 
 	return details;
+}
+
+/** Whole rupiah for IDR stores, matching the order grand total. */
+export interface PaymentRedirectInput {
+	/** The payment row the gateway reports back on (its `reference_id`). */
+	paymentId: string;
+	orderNumber: string;
+	amount: number;
+	currency: string;
+	buyer: { name: string; email: string; phone?: string | undefined };
+	returnUrl: string;
+	cancelUrl: string;
+	notifyUrl: string;
+}
+
+export interface PaymentRedirect {
+	sessionId: string;
+	url: string;
+}
+
+/**
+ * Port over an online payment gateway. The iPaymu client implements it; the runtime
+ * supplies an adapter that reports unavailable until the gateway is configured.
+ */
+export interface PaymentGateway {
+	/** Whether the gateway can take orders in this currency. */
+	isAvailable(currency: string): boolean;
+	/** Opens a payment session. Throws when the gateway refuses or cannot be reached. */
+	createRedirect(input: PaymentRedirectInput): Promise<PaymentRedirect>;
 }
 
 export interface OrderLine {

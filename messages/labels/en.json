@@ -79,6 +79,8 @@
 	"labels_payment_type_gift": "Gift card",
 	"labels_payment_type_qris": "QRIS",
 	"labels_payment_type_bank_transfer": "Bank transfer",
+	"labels_payment_type_manual": "Manual settlement",
+	"labels_payment_type_ipaymu": "iPaymu",
 	"labels_reject_reason_wrong_amount": "Wrong amount",
 	"labels_reject_reason_unreadable": "Unreadable proof",
 	"labels_reject_reason_no_matching_mutation": "No matching bank transaction",

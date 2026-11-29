@@ -35,16 +35,16 @@ export const POST: RequestHandler = async ({ locals, request, cookies }) => {
 		const cartId = await resolveCartId(cookies, locals.user!.id);
 		if (!cartId) throw new ConflictError('Your cart is empty', { messageKey: 'cart_empty' });
 
+		// Every order starts pending. The response carries `redirectUrl` only for iPaymu.
 		const placed = unwrap(
-			await locals.services.checkout.checkout.placeOrder(
-				cartId,
-				{ ...parsed.data, paymentMode: parsed.data.payment.mode },
-				locals.actor
-			)
+			await locals.services.checkout.checkout.placeOrder(cartId, parsed.data, locals.actor, {
+				buyerEmail: locals.user!.email,
+				buyerName: locals.user!.name
+			})
 		);
 
 		// QRIS orders stay pending: open the payment so the client can show the QR and exact total.
-		if (parsed.data.payment.mode === 'qris') {
+		if (parsed.data.payment.method === 'qris') {
 			const payment = unwrap(
 				await locals.services.payments.payments.createPayment(placed.orderId, locals.actor)
 			);

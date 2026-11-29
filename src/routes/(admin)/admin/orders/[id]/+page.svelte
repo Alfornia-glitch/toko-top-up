@@ -61,6 +61,8 @@
 		status: string;
 		paidAt: string | null;
 		failureReason: string | null;
+		method: string | null;
+		note: string | null;
 	};
 
 	type Customer = {
@@ -160,6 +162,10 @@
 
 	let note = $state('');
 	let savingNote = $state(false);
+
+	let settleReference = $state('');
+	let settleNote = $state('');
+	let settling = $state(false);
 
 	let shipOpen = $state(false);
 	let shipCarrier = $state('');
@@ -440,6 +446,46 @@
 			actionError = errorMessage(err, 'admin_ops_order_note_failed');
 		} finally {
 			savingNote = false;
+		}
+	}
+
+	/** Manual and iPaymu payments can be settled here. QRIS is verified from the payments queue. */
+	const pendingPayment = $derived(
+		order?.payments.find(
+			(payment) =>
+				payment.status === 'pending' &&
+				(payment.provider === 'manual' || payment.provider === 'ipaymu')
+		) ?? null
+	);
+
+	async function settlePayment(event: SubmitEvent) {
+		event.preventDefault();
+		if (!order || !pendingPayment) return;
+
+		actionError = '';
+		settling = true;
+
+		try {
+			const response = await fetch(`/api/admin/orders/${order.id}/settle`, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({
+					paymentId: pendingPayment.id,
+					reference: settleReference.trim() || null,
+					note: settleNote.trim() || null
+				})
+			});
+			const payload = await response.json().catch(() => ({}));
+
+			if (!response.ok) throw new Error(payload.error ?? 'Could not settle payment');
+
+			settleReference = '';
+			settleNote = '';
+			await load(order.id);
+		} catch (err) {
+			actionError = err instanceof Error ? err.message : 'Could not settle payment';
+		} finally {
+			settling = false;
 		}
 	}
 
@@ -954,6 +1000,47 @@
 			</Card.Root>
 		{/if}
 
+		{#if pendingPayment}
+			<Card.Root>
+				<Card.Header>
+					<Card.Title>{m.admin_ops_settle_title()}</Card.Title>
+					<Card.Description>{m.admin_ops_settle_desc()}</Card.Description>
+				</Card.Header>
+				<Card.Content>
+					<form class="grid gap-4 sm:grid-cols-2" onsubmit={settlePayment}>
+						<Field.Field>
+							<Field.Label for="settle-reference">{m.admin_ops_settle_reference()}</Field.Label>
+							<Input
+								id="settle-reference"
+								bind:value={settleReference}
+								placeholder={m.admin_ops_settle_reference_placeholder()}
+							/>
+							<Field.Description>
+								{m.admin_ops_settle_chosen({
+									method: pendingPayment.method
+										? pendingPayment.method.replace('_', ' ')
+										: m.admin_ops_settle_no_method()
+								})}
+							</Field.Description>
+						</Field.Field>
+						<Field.Field>
+							<Field.Label for="settle-note">{m.admin_ops_settle_note()}</Field.Label>
+							<Input
+								id="settle-note"
+								bind:value={settleNote}
+								placeholder={m.admin_ops_settle_note_placeholder()}
+							/>
+						</Field.Field>
+						<div class="flex justify-end sm:col-span-2">
+							<Button type="submit" disabled={settling}>
+								{settling ? m.admin_ops_settle_submitting() : m.admin_ops_settle_submit()}
+							</Button>
+						</div>
+					</form>
+				</Card.Content>
+			</Card.Root>
+		{/if}
+
 		<div class="grid gap-4 lg:grid-cols-2">
 			<Card.Root>
 				<Card.Header>
@@ -1014,9 +1101,10 @@
 										<div>
 											<p class="text-sm font-medium">
 												{enumLabel('payment_type', payment.provider)}
+												{payment.method ? ` · ${payment.method.replace('_', ' ')}` : ''}
 											</p>
 											{#if payment.providerRef}
-												<p class="text-xs text-muted-foreground">{payment.providerRef}</p>
+												<p class="text-xs text-muted-foreground">Ref {payment.providerRef}</p>
 											{/if}
 										</div>
 										<div class="flex items-center gap-2">
@@ -1029,6 +1117,9 @@
 									<p class="text-xs text-muted-foreground">
 										{m.admin_ops_order_paid_on({ date: formatDateOnly(payment.paidAt) })}
 									</p>
+									{#if payment.note}
+										<p class="text-xs text-muted-foreground">Note: {payment.note}</p>
+									{/if}
 									{#if payment.failureReason}
 										<p class="text-xs text-destructive">{payment.failureReason}</p>
 									{/if}

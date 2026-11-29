@@ -2,13 +2,18 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import { err, unwrap, ConflictError, type Actor } from '#shared';
 import type { CartService } from '#modules/cart/server.ts';
 import type { CatalogServices } from '#modules/catalog/server.ts';
-import type { AccountFormField, CheckoutService } from '#modules/checkout/server.ts';
+import type {
+	AccountFormField,
+	CheckoutService,
+	PaymentGateway
+} from '#modules/checkout/server.ts';
 import type { CustomersServices } from '#modules/customers/server.ts';
 import type { MarketingService } from '#modules/marketing/server.ts';
 import type { OrdersService } from '#modules/orders/server.ts';
 import type { ProductVariantFixture, ProductVariantFixtureOptions } from '../support/database.ts';
 import type { TestClock } from '../support/clock.ts';
 import { createAdminActor, createForbiddenActor } from '../support/actor.ts';
+import { createFakePaymentGateway, type FakePaymentGateway } from './gateway.ts';
 
 const START = new Date('2026-01-01T00:00:00.000Z');
 
@@ -18,6 +23,7 @@ export interface CheckoutContractContext {
 		orders?: Partial<OrdersService>;
 		marketing?: Partial<MarketingService>;
 		accountForm?: AccountFormField[] | null;
+		gateway?: PaymentGateway;
 	}): CheckoutService;
 	cart: CartService;
 	catalog: CatalogServices;
@@ -77,7 +83,12 @@ export function runCheckoutContract(context: CheckoutContractContext): void {
 		return cartId;
 	}
 
-	const input = (addressId: string, shippingId = 'standard') => ({ addressId, shippingId });
+	const manual = { method: 'manual' as const, manualMethod: 'cash' as const };
+	const input = (addressId: string, shippingId = 'standard') => ({
+		addressId,
+		shippingId,
+		payment: manual
+	});
 
 	describe('placing an order', () => {
 		test('creates the order, takes stock, converts the cart and snapshots the address', async () => {
@@ -94,11 +105,12 @@ export function runCheckoutContract(context: CheckoutContractContext): void {
 			);
 
 			const order = unwrap(await orders.getOrder(placed.orderId, admin));
+			expect(placed.redirectUrl).toBeUndefined();
 			expect(order).toMatchObject({
 				orderNumber: placed.orderNumber,
 				userId: 'user-ada',
-				status: 'paid',
-				paymentStatus: 'paid',
+				status: 'pending',
+				paymentStatus: 'pending',
 				subtotal: 3000,
 				discount: 0,
 				shipping: 500,
@@ -113,7 +125,12 @@ export function runCheckoutContract(context: CheckoutContractContext): void {
 				unitPrice: 1500,
 				total: 3000
 			});
-			expect(order.payments[0]).toMatchObject({ provider: 'mock', status: 'succeeded' });
+			expect(order.payments[0]).toMatchObject({
+				provider: 'manual',
+				status: 'pending',
+				method: 'cash',
+				paidAt: null
+			});
 
 			expect(await stockOf(p.variantId)).toBe(3);
 			const movements = await catalog.inventory.listMovements(
@@ -268,6 +285,127 @@ export function runCheckoutContract(context: CheckoutContractContext): void {
 		});
 	});
 
+	describe('payment methods', () => {
+		test('a manual order is placed pending and keeps its stock until it is settled', async () => {
+			const p = await product('CHK-M', 4, 1000);
+			const addressId = await addressFor(ada);
+			const cartId = await cartWith(ada, p.variantId, 1);
+
+			const placed = unwrap(
+				await createCheckout().placeOrder(
+					cartId,
+					{ ...input(addressId), payment: { method: 'manual', manualMethod: 'bank_transfer' } },
+					ada
+				)
+			);
+
+			const order = unwrap(await orders.getOrder(placed.orderId, admin));
+			expect(order).toMatchObject({ status: 'pending', paymentStatus: 'pending' });
+			expect(order.payments[0]).toMatchObject({
+				provider: 'manual',
+				status: 'pending',
+				method: 'bank_transfer'
+			});
+			expect(await stockOf(p.variantId)).toBe(3);
+		});
+
+		test('an iPaymu order stores the gateway session and returns the redirect', async () => {
+			const p = await product('CHK-I', 5, 1500);
+			const addressId = await addressFor(ada);
+			const cartId = await cartWith(ada, p.variantId, 2);
+			const gateway: FakePaymentGateway = createFakePaymentGateway();
+
+			const placed = unwrap(
+				await createCheckout({ gateway }).placeOrder(
+					cartId,
+					{ ...input(addressId), payment: { method: 'ipaymu' } },
+					ada,
+					{ buyerEmail: 'ada@example.test' }
+				)
+			);
+
+			const order = unwrap(await orders.getOrder(placed.orderId, admin));
+			const [payment] = order.payments;
+			expect(order).toMatchObject({
+				status: 'pending',
+				paymentStatus: 'pending',
+				grandTotal: 3500
+			});
+			expect(payment).toMatchObject({
+				provider: 'ipaymu',
+				status: 'pending',
+				providerSessionId: `SESSION-${payment?.id}`,
+				checkoutUrl: `https://pay.test/${payment?.id}`
+			});
+
+			expect(placed.redirectUrl).toBe(`https://pay.test/${payment?.id}`);
+			expect(gateway.requests).toEqual([
+				{
+					paymentId: payment?.id,
+					orderNumber: placed.orderNumber,
+					amount: 3500,
+					currency: 'USD',
+					buyer: { name: 'Ada', email: 'ada@example.test', phone: undefined },
+					returnUrl: `https://shop.test/checkout/return?order=${encodeURIComponent(placed.orderNumber)}`,
+					cancelUrl: `https://shop.test/checkout/return?order=${encodeURIComponent(placed.orderNumber)}&status=cancelled`,
+					notifyUrl: 'https://shop.test/api/payments/ipaymu/notify'
+				}
+			]);
+
+			expect(unwrap(await cart.resolveCart({ userId: 'user-ada', cookieCartId: cartId }))).not.toBe(
+				cartId
+			);
+		});
+
+		test('iPaymu is refused before anything is reserved when the gateway is unavailable', async () => {
+			const p = await product('CHK-N', 5);
+			const addressId = await addressFor(ada);
+			const cartId = await cartWith(ada, p.variantId, 1);
+
+			const result = await createCheckout({
+				gateway: createFakePaymentGateway({ available: false })
+			}).placeOrder(cartId, { ...input(addressId), payment: { method: 'ipaymu' } }, ada);
+
+			expect(result.ok).toBe(false);
+			if (!result.ok) expect(result.error).toMatchObject({ status: 422 });
+			expect(await stockOf(p.variantId)).toBe(5);
+			expect(unwrap(await orders.listOrders({ page: 1, pageSize: 10 }, admin)).total).toBe(0);
+		});
+
+		test('a gateway failure cancels the order, releases stock, and leaves the cart and coupon alone', async () => {
+			const p = await product('CHK-O', 10, 2000);
+			const couponId = unwrap(
+				await marketing.createCoupon(
+					{ code: 'GATEWAY', type: 'fixed', value: 500, minSubtotal: 0, status: 'active' },
+					admin
+				)
+			);
+			const addressId = await addressFor(ada);
+			const cartId = await cartWith(ada, p.variantId, 2);
+			unwrap(await cart.applyCoupon(cartId, 'GATEWAY'));
+
+			const result = await createCheckout({
+				gateway: createFakePaymentGateway({ failure: new Error('gateway unreachable') })
+			}).placeOrder(cartId, { ...input(addressId), payment: { method: 'ipaymu' } }, ada);
+
+			expect(result.ok).toBe(false);
+			expect(await stockOf(p.variantId)).toBe(10);
+			expect(unwrap(await marketing.getCouponById(couponId))?.usedCount).toBe(0);
+
+			const mine = unwrap(await orders.listMyOrders({ page: 1, pageSize: 10 }, ada));
+			expect(mine.data).toHaveLength(1);
+			expect(mine.data[0]).toMatchObject({ status: 'cancelled', paymentStatus: 'failed' });
+
+			const cancelled = unwrap(await orders.getOrder(mine.data[0]!.id, admin));
+			expect(cancelled.payments[0]).toMatchObject({ status: 'failed' });
+
+			expect(unwrap(await cart.getCart(cartId)).items).toHaveLength(1);
+			expect(unwrap(await cart.resolveCart({ userId: 'user-ada', cookieCartId: cartId }))).toBe(
+				cartId
+			);
+		});
+	});
+
 	describe('compensation', () => {
 		test('releases the reserved stock when the order cannot be created', async () => {
 			const p = await product('CHK-E', 5);
@@ -322,7 +460,7 @@ export function runCheckoutContract(context: CheckoutContractContext): void {
 
 			const mine = unwrap(await orders.listMyOrders({ page: 1, pageSize: 10 }, bob));
 			expect(mine.data).toHaveLength(1);
-			expect(mine.data[0]).toMatchObject({ status: 'cancelled', paymentStatus: 'refunded' });
+			expect(mine.data[0]).toMatchObject({ status: 'cancelled', paymentStatus: 'failed' });
 			expect(unwrap(await cart.getCart(cartId)).items).toHaveLength(1);
 			expect(unwrap(await cart.resolveCart({ userId: 'user-bob', cookieCartId: cartId }))).toBe(
 				cartId

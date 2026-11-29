@@ -79,6 +79,8 @@
 	"labels_payment_type_gift": "Kartu hadiah",
 	"labels_payment_type_qris": "QRIS",
 	"labels_payment_type_bank_transfer": "Transfer bank",
+	"labels_payment_type_manual": "Pembayaran manual",
+	"labels_payment_type_ipaymu": "iPaymu",
 	"labels_reject_reason_wrong_amount": "Nominal tidak sesuai",
 	"labels_reject_reason_unreadable": "Bukti tidak terbaca",
 	"labels_reject_reason_no_matching_mutation": "Tidak ada mutasi yang cocok",

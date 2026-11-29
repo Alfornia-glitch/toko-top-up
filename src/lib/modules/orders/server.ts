@@ -4,7 +4,12 @@ export { createOrdersService } from './application/orders-service.ts';
 export type { OrdersService } from './application/orders-service.ts';
 export { createReturnsService } from './application/returns-service.ts';
 export type { ReturnsService } from './application/returns-service.ts';
-export type { OrdersRepository, OrdersUserDirectory } from './domain/orders.ts';
+export type {
+	OrderStock,
+	OrderStockLine,
+	OrdersRepository,
+	OrdersUserDirectory
+} from './domain/orders.ts';
 export type {
 	PickupScheduleSlot,
 	ShipmentDestination,

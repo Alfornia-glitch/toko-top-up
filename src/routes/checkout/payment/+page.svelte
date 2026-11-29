@@ -3,30 +3,16 @@
 	import { errorMessage } from '#lib/frontend/i18n/index.ts';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import {
-		Banknote,
-		CreditCard,
-		Gift,
-		Lock,
-		MapPin,
-		QrCode,
-		Truck,
-		UserRound
-	} from '@lucide/svelte';
+	import { Banknote, Lock, MapPin, QrCode, Smartphone, Truck, UserRound } from '@lucide/svelte';
 	import SiteHeader from '#lib/frontend/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/frontend/components/SiteFooter.svelte';
 	import ImagePlaceholder from '#lib/frontend/components/ui/ImagePlaceholder.svelte';
-	import { Badge } from '#lib/frontend/components/ui/badge/index.ts';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
 	import * as Card from '#lib/frontend/components/ui/card/index.ts';
-	import { Checkbox } from '#lib/frontend/components/ui/checkbox/index.ts';
-	import * as Field from '#lib/frontend/components/ui/field/index.ts';
-	import { Input } from '#lib/frontend/components/ui/input/index.ts';
 	import * as RadioGroup from '#lib/frontend/components/ui/radio-group/index.ts';
 	import { Separator } from '#lib/frontend/components/ui/separator/index.ts';
 	import { Skeleton } from '#lib/frontend/components/ui/skeleton/index.ts';
 	import { Spinner } from '#lib/frontend/components/ui/spinner/index.ts';
-	import * as Tabs from '#lib/frontend/components/ui/tabs/index.ts';
 	import { api, ApiError, unwrap } from '#lib/frontend/modules/shared/http.ts';
 	import CheckoutSteps from '#lib/frontend/modules/commerce/components/CheckoutSteps.svelte';
 	import {
@@ -37,35 +23,40 @@
 	import { site } from '#lib/frontend/modules/commerce/site.svelte.ts';
 	import { checkout } from '#lib/frontend/modules/commerce/checkout.svelte.ts';
 	import { formatMoney } from '#lib/frontend/modules/commerce/format.ts';
-	import type { Address, PaymentMethod } from '#lib/frontend/modules/commerce/models.ts';
+	import type { Address } from '#lib/frontend/modules/commerce/models.ts';
+	import type { PageData } from './$types';
 
-	type PaymentMode = 'card' | 'cod' | 'gift' | 'qris';
-	type CardType = 'debit' | 'credit';
+	/** `manual` is settled by an admin, `ipaymu` redirects to the gateway, `qris` shows the merchant QR. */
+	type PaymentMode = 'manual' | 'ipaymu' | 'qris';
+	type ManualMethod = 'cash' | 'bank_transfer' | 'other';
 
-	interface PaymentPayload {
-		mode: PaymentMode;
-		paymentMethodId?: string;
-		brand?: string;
-		last4?: string;
-		expMonth?: number;
-		expYear?: number;
-	}
+	let { data }: { data: PageData } = $props();
 
-	let mode = $state<PaymentMode>('card');
-	let cardType = $state<CardType>('debit');
-	let cardNumber = $state('');
-	let cardName = $state('');
-	let expDate = $state('');
-	let cvv = $state('');
-	let paymentMethodId = $state('');
-	let saveCard = $state(false);
+	let mode = $state<PaymentMode>('manual');
+	let manualMethod = $state<ManualMethod>('cash');
 	let addresses = $state<Address[]>([]);
-	let methods = $state<PaymentMethod[]>([]);
 	let loading = $state(false);
 	let placing = $state(false);
 	let ready = $state(false);
 	let error = $state('');
-	let notice = $state('');
+
+	const manualOptions: Array<{ value: ManualMethod; label: () => string; hint: () => string }> = [
+		{
+			value: 'cash',
+			label: () => m.checkout_payment_manual_cash(),
+			hint: () => m.checkout_payment_manual_cash_hint()
+		},
+		{
+			value: 'bank_transfer',
+			label: () => m.checkout_payment_manual_bank_transfer(),
+			hint: () => m.checkout_payment_manual_bank_transfer_hint()
+		},
+		{
+			value: 'other',
+			label: () => m.checkout_payment_manual_other(),
+			hint: () => m.checkout_payment_manual_other_hint()
+		}
+	];
 
 	const isTopup = $derived(site.storefrontLayout === 'topup');
 	const accountDetails = $derived(
@@ -78,8 +69,6 @@
 			.filter((detail) => detail.value)
 	);
 	const detailsStep = $derived(isTopup ? '/checkout/account' : '/checkout/address');
-	const activeTab = $derived(mode === 'card' ? cardType : mode);
-	const isCard = $derived(mode === 'card');
 	const selectedAddress = $derived(
 		addresses.find((address) => address.id === checkout.addressId) ?? null
 	);
@@ -94,174 +83,26 @@
 	);
 	const shipping = $derived(isTopup ? 0 : (liveRate?.price ?? selectedShipping?.price ?? 0));
 	const total = $derived(cart.total + shipping);
-	const selectedMethod = $derived(methods.find((method) => method.id === paymentMethodId) ?? null);
+	const ipaymuAvailable = $derived(data.ipaymuAvailable);
 
-	function handleTabChange(value: string) {
-		if (value === 'debit' || value === 'credit') {
-			mode = 'card';
-			cardType = value;
-		} else if (value === 'cod' || value === 'gift' || value === 'qris') {
-			mode = value;
-		}
-
+	function selectMode(value: string) {
+		if (value === 'ipaymu' && !ipaymuAvailable) return;
+		if (value === 'manual' || value === 'ipaymu' || value === 'qris') mode = value;
 		error = '';
-		notice = '';
 	}
 
-	function cardBrand(digits: string): string {
-		if (/^4/.test(digits)) return 'Visa';
-		if (/^3[47]/.test(digits)) return 'Amex';
-		if (/^(5[1-5]|2[2-7])/.test(digits)) return 'Mastercard';
-		return 'Card';
-	}
-
-	function parseExpiry(value: string): { month: number; year: number } | null {
-		const match = value.replace(/\s/g, '').match(/^(\d{1,2})\/?(\d{2}|\d{4})$/);
-		if (!match) return null;
-
-		const month = Number(match[1]);
-		const yearPart = Number(match[2]);
-		const year = match[2].length === 2 ? 2000 + yearPart : yearPart;
-
-		if (month < 1 || month > 12) return null;
-		if (year < 2000 || year > 2100) return null;
-
-		const now = new Date();
-		const currentYear = now.getFullYear();
-		const currentMonth = now.getMonth() + 1;
-
-		if (year < currentYear || (year === currentYear && month < currentMonth)) return null;
-
-		return { month, year };
-	}
-
-	function selectSavedMethod(id: string) {
-		paymentMethodId = id;
-		mode = 'card';
-		error = '';
-		notice = '';
-	}
-
-	function useNewCard() {
-		paymentMethodId = '';
-		notice = '';
-	}
-
-	function resetForm() {
-		cardNumber = '';
-		cardName = '';
-		expDate = '';
-		cvv = '';
-		saveCard = false;
-		paymentMethodId = '';
-		error = '';
-		notice = '';
-	}
-
-	function readCard(): PaymentPayload | null {
-		const digits = cardNumber.replace(/\D/g, '');
-		const last4 = digits.slice(-4);
-
-		if (digits.length < 12 || !/^\d{4}$/.test(last4)) {
-			error = m.checkout_payment_card_invalid();
-			return null;
-		}
-
-		const expiry = parseExpiry(expDate);
-		if (!expiry) {
-			error = m.checkout_payment_expiry_invalid();
-			return null;
-		}
-
-		if (!/^\d{3,4}$/.test(cvv.trim())) {
-			error = m.checkout_payment_cvv_invalid();
-			return null;
-		}
-
-		return {
-			mode: 'card',
-			brand: cardBrand(digits),
-			last4,
-			expMonth: expiry.month,
-			expYear: expiry.year
-		};
-	}
-
-	async function saveCardToAccount() {
-		error = '';
-		notice = '';
-
-		const details = readCard();
-		if (!details) return;
-
-		try {
-			const saved = unwrap(
-				await api.post<{ data: PaymentMethod }>('/api/payment-methods', {
-					brand: details.brand,
-					last4: details.last4,
-					expMonth: details.expMonth,
-					expYear: details.expYear
-				})
-			);
-
-			methods = [saved, ...methods];
-			paymentMethodId = saved.id;
-			notice = m.checkout_payment_card_saved();
-		} catch (cause) {
-			if (cause instanceof ApiError && cause.status === 401) {
-				await goto('/login?redirectTo=/checkout/payment');
-				return;
-			}
-
-			error = errorMessage(cause, 'checkout_payment_save_card_failed');
-		}
+	function paymentPayload() {
+		if (mode === 'ipaymu') return { method: 'ipaymu' as const };
+		if (mode === 'qris') return { method: 'qris' as const };
+		return { method: 'manual' as const, manualMethod };
 	}
 
 	async function placeOrder() {
 		error = '';
-		notice = '';
 
 		if (!detailsReady()) {
 			await goto(detailsStep);
 			return;
-		}
-
-		const payment: PaymentPayload = { mode };
-
-		if (mode === 'card') {
-			if (paymentMethodId) {
-				payment.paymentMethodId = paymentMethodId;
-			} else {
-				const details = readCard();
-				if (!details) return;
-
-				if (saveCard) {
-					try {
-						const saved = unwrap(
-							await api.post<{ data: PaymentMethod }>('/api/payment-methods', {
-								brand: details.brand,
-								last4: details.last4,
-								expMonth: details.expMonth,
-								expYear: details.expYear
-							})
-						);
-						payment.paymentMethodId = saved.id;
-					} catch (cause) {
-						if (cause instanceof ApiError && cause.status === 401) {
-							await goto('/login?redirectTo=/checkout/payment');
-							return;
-						}
-
-						error = errorMessage(cause, 'checkout_payment_save_card_failed');
-						return;
-					}
-				} else {
-					payment.brand = details.brand;
-					payment.last4 = details.last4;
-					payment.expMonth = details.expMonth;
-					payment.expYear = details.expYear;
-				}
-			}
 		}
 
 		placing = true;
@@ -269,19 +110,30 @@
 		try {
 			const result = unwrap(
 				await api.post<{
-					data: { orderId: string; orderNumber: string; payment?: { id: string } };
+					data: {
+						orderId: string;
+						orderNumber: string;
+						redirectUrl?: string;
+						payment?: { id: string };
+					};
 				}>('/api/checkout', {
 					...(isTopup
 						? { accountDetails: accountFormPayload(site.accountForm, checkout.accountDetails) }
 						: { addressId: checkout.addressId, shippingId: checkout.shippingId }),
 					couponCode: cart.cart?.coupon?.code ?? null,
 					note: checkout.note || null,
-					payment
+					payment: paymentPayload()
 				})
 			);
 
 			checkout.clear();
 			await cart.refresh();
+
+			// iPaymu: the buyer pays on the gateway page; the order is settled by its callback.
+			if (result.redirectUrl) {
+				window.location.href = result.redirectUrl;
+				return;
+			}
 			if (mode === 'qris') {
 				await goto('/account/payments/' + encodeURIComponent(result.payment?.id ?? result.orderId));
 				return;
@@ -294,7 +146,6 @@
 			}
 
 			error = errorMessage(cause, 'checkout_payment_place_failed');
-		} finally {
 			placing = false;
 		}
 	}
@@ -311,13 +162,8 @@
 		error = '';
 
 		try {
-			const [addressPayload, methodPayload] = await Promise.all([
-				isTopup ? null : api.get<{ data: Address[] }>('/api/addresses'),
-				api.get<{ data: PaymentMethod[] }>('/api/payment-methods')
-			]);
-
+			const addressPayload = isTopup ? null : await api.get<{ data: Address[] }>('/api/addresses');
 			addresses = addressPayload ? unwrap(addressPayload) : [];
-			methods = unwrap(methodPayload);
 		} catch (cause) {
 			if (cause instanceof ApiError && cause.status === 401) {
 				await goto('/login?redirectTo=/checkout/payment');
@@ -463,187 +309,105 @@
 								<Card.Description>{m.checkout_payment_method_description()}</Card.Description>
 							</Card.Header>
 							<Card.Content class="flex flex-col gap-6">
-								<Tabs.Root value={activeTab} onValueChange={handleTabChange} class="w-full">
-									<Tabs.List class="h-auto w-full flex-wrap">
-										<Tabs.Trigger value="debit" class="h-8 flex-1 whitespace-nowrap">
-											{m.checkout_payment_tab_debit()}
-										</Tabs.Trigger>
-										<Tabs.Trigger value="credit" class="h-8 flex-1 whitespace-nowrap">
-											{m.checkout_payment_tab_credit()}
-										</Tabs.Trigger>
-										<Tabs.Trigger value="qris" class="h-8 flex-1 whitespace-nowrap">
-											QRIS
-										</Tabs.Trigger>
-										<Tabs.Trigger value="cod" class="h-8 flex-1 whitespace-nowrap">
-											{m.checkout_payment_cod()}
-										</Tabs.Trigger>
-										<Tabs.Trigger value="gift" class="h-8 flex-1 whitespace-nowrap">
-											{m.checkout_payment_gift()}
-										</Tabs.Trigger>
-									</Tabs.List>
-								</Tabs.Root>
-
-								{#if isCard}
-									{#if methods.length > 0}
-										<div class="flex flex-col gap-3">
-											<p class="text-sm font-medium text-foreground">
-												{m.checkout_payment_saved_cards()}
-											</p>
-											<RadioGroup.Root
-												value={paymentMethodId}
-												onValueChange={(value) => selectSavedMethod(value)}
-												class="flex flex-col gap-3"
-											>
-												{#each methods as method (method.id)}
-													<label
-														class="flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors {paymentMethodId ===
-														method.id
-															? 'border-primary bg-muted/30 ring-1 ring-primary/20'
-															: 'hover:bg-muted/30'}"
-													>
-														<RadioGroup.Item
-															value={method.id}
-															aria-label={m.checkout_payment_card_ending({
-																brand: method.brand,
-																last4: method.last4
-															})}
-														/>
-														<div class="flex min-w-0 flex-1 items-center justify-between gap-3">
-															<div class="flex min-w-0 items-center gap-2">
-																<CreditCard class="size-4 shrink-0 text-muted-foreground" />
-																<span class="truncate text-sm font-medium text-foreground">
-																	{method.brand} •••• {method.last4}
-																</span>
-															</div>
-															<span
-																class="flex shrink-0 items-center gap-2 text-xs text-muted-foreground"
-															>
-																{String(method.expMonth).padStart(2, '0')}/{String(
-																	method.expYear
-																).slice(-2)}
-																{#if method.isDefault}
-																	<Badge variant="secondary">{m.account_payment_default()}</Badge>
-																{/if}
-															</span>
-														</div>
-													</label>
-												{/each}
-											</RadioGroup.Root>
+								<RadioGroup.Root
+									value={mode}
+									onValueChange={selectMode}
+									class="flex flex-col gap-3"
+								>
+									<label
+										class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors {mode ===
+										'manual'
+											? 'border-primary bg-muted/30 ring-1 ring-primary/20'
+											: 'hover:bg-muted/30'}"
+									>
+										<RadioGroup.Item
+											value="manual"
+											aria-label={m.checkout_payment_manual()}
+											class="mt-0.5"
+										/>
+										<div class="flex min-w-0 flex-1 flex-col gap-0.5">
+											<span class="flex items-center gap-2 text-sm font-medium text-foreground">
+												<Banknote class="size-4 text-muted-foreground" />
+												{m.checkout_payment_manual()}
+											</span>
+											<span class="text-sm text-muted-foreground">
+												{m.checkout_payment_manual_description()}
+											</span>
 										</div>
+									</label>
+
+									{#if ipaymuAvailable}
+										<label
+											class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors {mode ===
+											'ipaymu'
+												? 'border-primary bg-muted/30 ring-1 ring-primary/20'
+												: 'hover:bg-muted/30'}"
+										>
+											<RadioGroup.Item
+												value="ipaymu"
+												aria-label={m.checkout_payment_ipaymu()}
+												class="mt-0.5"
+											/>
+											<div class="flex min-w-0 flex-1 flex-col gap-0.5">
+												<span class="flex items-center gap-2 text-sm font-medium text-foreground">
+													<Smartphone class="size-4 text-muted-foreground" />
+													{m.checkout_payment_ipaymu()}
+												</span>
+												<span class="text-sm text-muted-foreground">
+													{m.checkout_payment_ipaymu_description()}
+												</span>
+											</div>
+										</label>
 									{/if}
 
-									{#if paymentMethodId && selectedMethod}
-										<div
-											class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-muted/40 px-4 py-3"
-										>
-											<p class="text-sm text-muted-foreground">
-												{m.checkout_payment_using_card({
-													brand: selectedMethod.brand,
-													last4: selectedMethod.last4
-												})}
-											</p>
-											<Button variant="link" size="sm" class="h-auto p-0" onclick={useNewCard}>
-												{m.checkout_payment_use_new()}
-											</Button>
-										</div>
-									{:else}
-										<div class="flex flex-col gap-4">
-											<Field.Field>
-												<Field.Label for="card-number"
-													>{m.checkout_payment_card_number()}</Field.Label
-												>
-												<Input
-													id="card-number"
-													inputmode="numeric"
-													autocomplete="cc-number"
-													placeholder="4242 4242 4242 4242"
-													bind:value={cardNumber}
-												/>
-											</Field.Field>
-											<div class="grid gap-4 sm:grid-cols-3">
-												<Field.Field>
-													<Field.Label for="card-name">{m.checkout_payment_card_name()}</Field.Label
-													>
-													<Input
-														id="card-name"
-														autocomplete="cc-name"
-														placeholder={m.checkout_payment_card_name_placeholder()}
-														bind:value={cardName}
-													/>
-												</Field.Field>
-												<Field.Field>
-													<Field.Label for="card-exp">{m.checkout_payment_exp()}</Field.Label>
-													<Input
-														id="card-exp"
-														inputmode="numeric"
-														autocomplete="cc-exp"
-														placeholder={m.checkout_payment_exp_placeholder()}
-														bind:value={expDate}
-													/>
-												</Field.Field>
-												<Field.Field>
-													<Field.Label for="card-cvv">{m.checkout_payment_cvv()}</Field.Label>
-													<Input
-														id="card-cvv"
-														type="password"
-														inputmode="numeric"
-														autocomplete="cc-csc"
-														placeholder="CVV"
-														bind:value={cvv}
-													/>
-												</Field.Field>
-											</div>
-											<div class="flex items-center gap-2">
-												<Checkbox id="save-card" bind:checked={saveCard} />
-												<Field.Label for="save-card" class="font-normal">
-													{m.checkout_payment_save_to_account()}
-												</Field.Label>
-											</div>
-										</div>
-									{/if}
-								{:else if mode === 'qris'}
-									<div class="flex items-start gap-3 rounded-xl border bg-muted/40 p-4">
-										<span
-											class="flex size-9 shrink-0 items-center justify-center rounded-full bg-background text-muted-foreground"
-										>
-											<QrCode class="size-4" />
-										</span>
-										<div class="flex flex-col gap-0.5">
-											<p class="text-sm font-medium text-foreground">
+									<label
+										class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors {mode ===
+										'qris'
+											? 'border-primary bg-muted/30 ring-1 ring-primary/20'
+											: 'hover:bg-muted/30'}"
+									>
+										<RadioGroup.Item
+											value="qris"
+											aria-label={m.checkout_payment_qris_title()}
+											class="mt-0.5"
+										/>
+										<div class="flex min-w-0 flex-1 flex-col gap-0.5">
+											<span class="flex items-center gap-2 text-sm font-medium text-foreground">
+												<QrCode class="size-4 text-muted-foreground" />
 												{m.checkout_payment_qris_title()}
-											</p>
-											<p class="text-sm text-muted-foreground">
+											</span>
+											<span class="text-sm text-muted-foreground">
 												{m.checkout_payment_qris_description()}
-											</p>
+											</span>
 										</div>
-									</div>
-								{:else if mode === 'cod'}
-									<div class="flex items-start gap-3 rounded-xl border bg-muted/40 p-4">
-										<span
-											class="flex size-9 shrink-0 items-center justify-center rounded-full bg-background text-muted-foreground"
+									</label>
+								</RadioGroup.Root>
+
+								{#if mode === 'manual'}
+									<div class="flex flex-col gap-3">
+										<p class="text-sm font-medium text-foreground">
+											{m.checkout_payment_manual_how()}
+										</p>
+										<RadioGroup.Root
+											value={manualMethod}
+											onValueChange={(value) => (manualMethod = value as ManualMethod)}
+											class="grid gap-3 sm:grid-cols-3"
 										>
-											<Banknote class="size-4" />
-										</span>
-										<div class="flex flex-col gap-0.5">
-											<p class="text-sm font-medium text-foreground">{m.checkout_payment_cod()}</p>
-											<p class="text-sm text-muted-foreground">
-												{m.checkout_payment_cod_description()}
-											</p>
-										</div>
-									</div>
-								{:else if mode === 'gift'}
-									<div class="flex items-start gap-3 rounded-xl border bg-muted/40 p-4">
-										<span
-											class="flex size-9 shrink-0 items-center justify-center rounded-full bg-background text-muted-foreground"
-										>
-											<Gift class="size-4" />
-										</span>
-										<div class="flex flex-col gap-0.5">
-											<p class="text-sm font-medium text-foreground">{m.checkout_payment_gift()}</p>
-											<p class="text-sm text-muted-foreground">
-												{m.checkout_payment_gift_description()}
-											</p>
-										</div>
+											{#each manualOptions as option (option.value)}
+												<label
+													class="flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors {manualMethod ===
+													option.value
+														? 'border-primary bg-muted/30 ring-1 ring-primary/20'
+														: 'hover:bg-muted/30'}"
+												>
+													<RadioGroup.Item value={option.value} aria-label={option.label()} />
+													<span class="text-sm font-medium text-foreground">{option.label()}</span>
+												</label>
+											{/each}
+										</RadioGroup.Root>
+										<p class="text-sm text-muted-foreground">
+											{manualOptions.find((option) => option.value === manualMethod)?.hint()}
+										</p>
 									</div>
 								{/if}
 
@@ -655,27 +419,6 @@
 										{error}
 									</div>
 								{/if}
-								{#if notice}
-									<div
-										class="rounded-lg border border-success/30 bg-success/10 px-4 py-3 text-sm text-success"
-										role="status"
-									>
-										{notice}
-									</div>
-								{/if}
-
-								<div class="flex flex-wrap items-center gap-3">
-									<Button
-										type="button"
-										disabled={placing || !isCard || Boolean(paymentMethodId)}
-										onclick={saveCardToAccount}
-									>
-										{m.checkout_payment_save_card()}
-									</Button>
-									<Button type="button" variant="outline" onclick={resetForm}
-										>{m.checkout_payment_reset()}</Button
-									>
-								</div>
 							</Card.Content>
 						</Card.Root>
 					</div>

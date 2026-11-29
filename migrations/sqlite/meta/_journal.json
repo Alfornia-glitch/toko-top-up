@@ -22,6 +22,13 @@
 			"when": 1795776085587,
 			"tag": "0002_kiriminaja_shipping",
 			"breakpoints": true
+		},
+		{
+			"idx": 3,
+			"version": "6",
+			"when": 1795936521579,
+			"tag": "0003_payment_method_columns",
+			"breakpoints": true
 		}
 	]
 }
