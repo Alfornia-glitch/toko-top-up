@@ -3,6 +3,7 @@ import type { SqliteDb } from '#db/core.ts';
 import {
 	brands,
 	categories,
+	formTemplates,
 	productImages,
 	productOptions,
 	productOptionValues,
@@ -23,10 +24,12 @@ import type {
 import {
 	toImageRecords,
 	toOptionRecords,
+	toProductFormDetail,
 	toProductValues,
 	toVariantChanges,
 	toVariantRecords
 } from '../../../modules/products/server.ts';
+import { createSqliteProductFormRepository, replaceProductForms } from './product-forms.ts';
 
 const productSelection = {
 	id: products.id,
@@ -55,6 +58,8 @@ const productSelection = {
 };
 
 export function createSqliteProductRepository(db: SqliteDb): ProductRepository {
+	const productForms = createSqliteProductFormRepository(db);
+
 	async function findDetail(id: string): Promise<ProductDetail | null> {
 		const [row] = await db
 			.select(productSelection)
@@ -93,6 +98,8 @@ export function createSqliteProductRepository(db: SqliteDb): ProductRepository {
 			.where(eq(productVariants.productId, id))
 			.orderBy(asc(productVariants.name));
 
+		const forms = (await productForms.listByProductIds([id])).get(id) ?? [];
+
 		return {
 			...toProduct(row),
 			brandName: row.brandName,
@@ -102,7 +109,8 @@ export function createSqliteProductRepository(db: SqliteDb): ProductRepository {
 				...option,
 				values: values.filter((value) => value.optionId === option.id)
 			})),
-			variants
+			variants,
+			forms: forms.map(toProductFormDetail)
 		};
 	}
 
@@ -245,6 +253,8 @@ export function createSqliteProductRepository(db: SqliteDb): ProductRepository {
 
 				const variants = toVariantRecords(input.variants, meta.id, meta.now);
 				if (variants.length) tx.insert(productVariants).values(variants).run();
+
+				if (input.forms) replaceProductForms(tx, meta.id, input.forms, meta.now);
 			});
 		},
 
@@ -308,6 +318,9 @@ export function createSqliteProductRepository(db: SqliteDb): ProductRepository {
 						.where(inArray(productVariants.id, changes.removedIds))
 						.run();
 				}
+
+				// `undefined` leaves the forms as they are; an empty list clears them.
+				if (input.forms !== undefined) replaceProductForms(tx, id, input.forms, meta.now);
 			});
 
 			return findDetail(id);
@@ -367,6 +380,17 @@ export function createSqliteProductRepository(db: SqliteDb): ProductRepository {
 				imageUrl: imageByProduct.get(row.productId) ?? null
 			}));
 		},
+
+		async findExistingTemplateIds(templateIds) {
+			if (!templateIds.length) return new Set();
+			const rows = await db
+				.select({ id: formTemplates.id })
+				.from(formTemplates)
+				.where(inArray(formTemplates.id, templateIds));
+			return new Set(rows.map((row) => row.id));
+		},
+
+		findResolvedForms: (productIds) => productForms.listByProductIds(productIds),
 
 		async findNames(productIds) {
 			if (!productIds.length) return new Map();

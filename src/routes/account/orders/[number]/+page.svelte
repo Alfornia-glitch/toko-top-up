@@ -36,7 +36,10 @@
 		formatMoney
 	} from '#lib/frontend/modules/commerce/format.ts';
 	import type { OrderDetail } from '#lib/frontend/modules/commerce/models.ts';
-	import { readAccountDetails } from '#lib/frontend/modules/commerce/account-form.ts';
+	import {
+		isAccountOnlyDestination,
+		readAccountDetails
+	} from '#lib/frontend/modules/commerce/account-form.ts';
 	import { ApiError } from '#lib/frontend/modules/shared/http.ts';
 
 	const number = $derived((page.params as { number?: string }).number);
@@ -51,7 +54,9 @@
 		order ? (order.itemCount ?? order.items.reduce((total, item) => total + item.quantity, 0)) : 0
 	);
 
-	const accountDetails = $derived(readAccountDetails(order?.shippingAddress ?? null));
+	const accountGroups = $derived(readAccountDetails(order?.shippingAddress ?? null));
+	// Top-up orders have no delivery address; regular orders with forms keep both.
+	const accountOnly = $derived(isAccountOnlyDestination(order?.shippingAddress ?? null));
 	const shippingLines = $derived(addressLines(order?.shippingAddress ?? null));
 	const billingLines = $derived(addressLines(order?.billingAddress ?? null));
 
@@ -391,7 +396,7 @@
 			</Card.Content>
 		</Card.Root>
 
-		{#if accountDetails}
+		{#if accountGroups}
 			<Card.Root>
 				<Card.Header>
 					<Card.Title class="flex items-center gap-2">
@@ -399,20 +404,36 @@
 						{m.checkout_account_card_title()}
 					</Card.Title>
 				</Card.Header>
-				<Card.Content>
-					{#if accountDetails.length > 0}
-						<dl class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
-							{#each accountDetails as detail (detail.id)}
-								<dt class="text-muted-foreground">{detail.label}</dt>
-								<dd class="font-medium break-words text-foreground">{detail.value}</dd>
-							{/each}
-						</dl>
-					{:else}
-						<p class="text-sm text-muted-foreground">{m.account_order_detail_not_provided()}</p>
-					{/if}
+				<Card.Content class="flex flex-col gap-5">
+					{#each accountGroups as group, index (index)}
+						<div class="flex flex-col gap-2">
+							{#if group.productName || group.name}
+								<div class="flex flex-col">
+									{#if group.productName}
+										<p class="text-sm font-medium text-foreground">{group.productName}</p>
+									{/if}
+									{#if group.name}
+										<p class="text-xs text-muted-foreground">{group.name}</p>
+									{/if}
+								</div>
+							{/if}
+							{#if group.details.length > 0}
+								<dl class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+									{#each group.details as detail (detail.id)}
+										<dt class="text-muted-foreground">{detail.label}</dt>
+										<dd class="font-medium break-words text-foreground">{detail.value}</dd>
+									{/each}
+								</dl>
+							{:else}
+								<p class="text-sm text-muted-foreground">{m.account_order_detail_not_provided()}</p>
+							{/if}
+						</div>
+					{/each}
 				</Card.Content>
 			</Card.Root>
-		{:else}
+		{/if}
+
+		{#if !accountOnly}
 			<div class="grid gap-4 sm:grid-cols-2">
 				<Card.Root>
 					<Card.Header>

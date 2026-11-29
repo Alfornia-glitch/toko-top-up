@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { readAccountDetails } from '#lib/frontend/modules/commerce/account-form.ts';
+	import {
+		isAccountOnlyDestination,
+		readAccountDetails
+	} from '#lib/frontend/modules/commerce/account-form.ts';
 	import {
 		formatDate as formatDateOnlyRaw,
 		formatDateTime,
@@ -240,6 +243,10 @@
 	const shipmentDisabled = $derived(
 		!order || ['pending', 'cancelled', 'refunded'].includes(order.status)
 	);
+
+	const accountGroups = $derived(readAccountDetails(order?.shippingAddressJson ?? null));
+	// Top-up orders have no delivery address; regular orders with forms keep both.
+	const accountOnly = $derived(isAccountOnlyDestination(order?.shippingAddressJson ?? null));
 
 	const isKiriminAja = $derived(order ? isKiriminAjaOrder(order) : false);
 	const activeShipment = $derived(order ? activeKiriminAjaShipment(order) : null);
@@ -627,22 +634,37 @@
 				</Card.Content>
 			</Card.Root>
 
-			{#if readAccountDetails(order.shippingAddressJson)}
-				{@const details = readAccountDetails(order.shippingAddressJson) ?? []}
+			{#if accountGroups}
 				<Card.Root>
 					<Card.Header>
 						<Card.Title>{m.admin_ops_order_account_details()}</Card.Title>
 					</Card.Header>
-					<Card.Content>
-						<dl class="grid gap-x-4 gap-y-0.5 text-sm sm:grid-cols-[auto_1fr]">
-							{#each details as detail (detail.id)}
-								<dt class="text-muted-foreground">{detail.label}</dt>
-								<dd class="font-medium break-words text-foreground">{detail.value}</dd>
-							{/each}
-						</dl>
+					<Card.Content class="flex flex-col gap-5">
+						{#each accountGroups as group, index (index)}
+							<div class="flex flex-col gap-2">
+								{#if group.productName || group.name}
+									<div class="flex flex-col">
+										{#if group.productName}
+											<p class="text-sm font-medium text-foreground">{group.productName}</p>
+										{/if}
+										{#if group.name}
+											<p class="text-xs text-muted-foreground">{group.name}</p>
+										{/if}
+									</div>
+								{/if}
+								<dl class="grid gap-x-4 gap-y-0.5 text-sm sm:grid-cols-[auto_1fr]">
+									{#each group.details as detail (detail.id)}
+										<dt class="text-muted-foreground">{detail.label}</dt>
+										<dd class="font-medium break-words text-foreground">{detail.value}</dd>
+									{/each}
+								</dl>
+							</div>
+						{/each}
 					</Card.Content>
 				</Card.Root>
-			{:else}
+			{/if}
+
+			{#if !accountOnly}
 				<Card.Root>
 					<Card.Header>
 						<Card.Title>{m.admin_ops_order_shipping_address()}</Card.Title>

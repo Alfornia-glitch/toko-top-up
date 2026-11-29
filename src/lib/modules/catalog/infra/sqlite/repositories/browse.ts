@@ -16,6 +16,7 @@ import {
 	type SQL
 } from 'drizzle-orm';
 import type { SqliteDb } from '#db/core.ts';
+import { createSqliteProductFormRepository } from './product-forms.ts';
 import {
 	brands,
 	categories,
@@ -254,13 +255,22 @@ export function createSqliteBrowseRepository(db: SqliteDb): BrowseRepository {
 						.orderBy(asc(productOptionValues.position))
 				: [];
 
+			const forms = await createSqliteProductFormRepository(db).listByProductIds([productId]);
+
 			return {
 				images,
 				options: options.map((option) => ({
 					...option,
 					values: values.filter((value) => value.optionId === option.id)
 				})),
-				variants
+				variants,
+				forms: (forms.get(productId) ?? []).map(({ id, name, description, isDefault, fields }) => ({
+					id,
+					name,
+					description,
+					isDefault,
+					fields
+				}))
 			};
 		},
 

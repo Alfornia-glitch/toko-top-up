@@ -29,6 +29,13 @@
 			"when": 1795936521579,
 			"tag": "0003_payment_method_columns",
 			"breakpoints": true
+		},
+		{
+			"idx": 4,
+			"version": "6",
+			"when": 1795938881895,
+			"tag": "0004_product_forms",
+			"breakpoints": true
 		}
 	]
 }

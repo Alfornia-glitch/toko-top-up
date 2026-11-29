@@ -1,9 +1,29 @@
 import { m } from '#lib/paraglide/messages.js';
-import type { AccountDetail, AccountFormField } from './models.ts';
+import type {
+	AccountDetail,
+	AccountFormField,
+	CartProductForms,
+	PublicProductForm
+} from './models.ts';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE = /^\+?[\d\s().-]{4,30}$/;
 const NUMBER = /^-?\d+(\.\d+)?$/;
+
+/** One entry of the `forms` array POST /api/checkout expects: the buyer's chosen form for a product. */
+export interface CheckoutFormEntry {
+	productId: string;
+	productFormId: string;
+	values: Record<string, string>;
+}
+
+/** One product's account details on an order, as shown on the order pages. */
+export interface AccountDetailGroup {
+	/** Form name (`Login via Google`); null for legacy snapshots that had no form. */
+	name: string | null;
+	productName: string | null;
+	details: AccountDetail[];
+}
 
 /**
  * Client-side mirror of the server's account details check, so buyers see
@@ -37,7 +57,7 @@ export function validateAccountForm(
 	return errors;
 }
 
-/** Whether the stored values pass the form (used to guard the payment step). */
+/** Whether the stored values pass one form (used to guard the payment step). */
 export function isAccountFormComplete(
 	fields: AccountFormField[],
 	values: Record<string, string>
@@ -58,12 +78,92 @@ export function accountFormPayload(
 	return payload;
 }
 
+/** The form the default choice points at: the `isDefault` form, else the first one. */
+export function defaultProductForm(forms: PublicProductForm[]): PublicProductForm | null {
+	return forms.find((form) => form.isDefault) ?? forms[0] ?? null;
+}
+
 /**
- * Reads the account details snapshot a top-up order stores in place of its
- * shipping address (`{ type: 'account', accountDetails: [...] }`), or `null`
- * for a regular address.
+ * The form the buyer has selected for a cart product. A missing or stale choice (the form was
+ * removed since it was picked) falls back to the default form.
  */
-export function readAccountDetails(value: unknown): AccountDetail[] | null {
+export function selectedProductForm(
+	group: CartProductForms,
+	chosen: Record<string, string>
+): PublicProductForm | null {
+	const picked = group.forms.find((form) => form.id === chosen[group.productId]);
+	return picked ?? defaultProductForm(group.forms);
+}
+
+/** Whether every cart product's selected form has valid values. */
+export function isCheckoutFormsComplete(
+	groups: CartProductForms[],
+	chosen: Record<string, string>,
+	values: Record<string, Record<string, string>>
+): boolean {
+	return groups.every((group) => {
+		const form = selectedProductForm(group, chosen);
+		return form !== null && isAccountFormComplete(form.fields, values[form.id] ?? {});
+	});
+}
+
+/** The `forms` payload for POST /api/checkout: one entry per cart product, using the selected form. */
+export function buildCheckoutForms(
+	groups: CartProductForms[],
+	chosen: Record<string, string>,
+	values: Record<string, Record<string, string>>
+): CheckoutFormEntry[] {
+	return groups.flatMap((group) => {
+		const form = selectedProductForm(group, chosen);
+		if (!form) return [];
+		return [
+			{
+				productId: group.productId,
+				productFormId: form.id,
+				values: accountFormPayload(form.fields, values[form.id] ?? {})
+			}
+		];
+	});
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readDetails(value: unknown): AccountDetail[] {
+	if (!Array.isArray(value)) return [];
+	return value.flatMap((entry: unknown) => {
+		if (!isRecord(entry)) return [];
+		const { id, label, value: detail } = entry;
+		return typeof label === 'string' && typeof detail === 'string'
+			? [{ id: typeof id === 'string' ? id : label, label, value: detail }]
+			: [];
+	});
+}
+
+function readGroup(entry: unknown): AccountDetailGroup[] {
+	if (!isRecord(entry)) return [];
+	return [
+		{
+			name: typeof entry.name === 'string' ? entry.name : null,
+			productName: typeof entry.productName === 'string' ? entry.productName : null,
+			details: readDetails(entry.details)
+		}
+	];
+}
+
+/** Reads an account snapshot object: v2 (`forms`) or legacy (`accountDetails` array). */
+function readSnapshot(record: Record<string, unknown>): AccountDetailGroup[] | null {
+	if (record.type !== 'account') return null;
+	if (Array.isArray(record.forms)) return record.forms.flatMap(readGroup);
+	if (Array.isArray(record.accountDetails)) {
+		return [{ name: null, productName: null, details: readDetails(record.accountDetails) }];
+	}
+	return null;
+}
+
+/** Parses a stored JSON object (or passes an object through); null for anything else. */
+function parseRecord(value: unknown): Record<string, unknown> | null {
 	let source = value;
 	if (typeof source === 'string') {
 		try {
@@ -72,16 +172,28 @@ export function readAccountDetails(value: unknown): AccountDetail[] | null {
 			return null;
 		}
 	}
-	if (typeof source !== 'object' || source === null) return null;
+	return isRecord(source) ? source : null;
+}
 
-	const record = source as Record<string, unknown>;
-	if (record.type !== 'account' || !Array.isArray(record.accountDetails)) return null;
+/**
+ * Reads the account details an order stores. Accepts:
+ * - the v2 top-level snapshot `{ type: 'account', version: 2, forms: [...] }` (top-up orders),
+ * - the v2 snapshot under an `accountDetails` key beside a regular address,
+ * - the legacy `{ type: 'account', accountDetails: [...] }` (one group without a name).
+ * Returns `null` for a regular address without account details. Accepts a JSON string too.
+ */
+export function readAccountDetails(value: unknown): AccountDetailGroup[] | null {
+	const source = parseRecord(value);
+	if (!source) return null;
 
-	return record.accountDetails.flatMap((entry: unknown) => {
-		if (typeof entry !== 'object' || entry === null) return [];
-		const { id, label, value: detail } = entry as Record<string, unknown>;
-		return typeof label === 'string' && typeof detail === 'string'
-			? [{ id: typeof id === 'string' ? id : label, label, value: detail }]
-			: [];
-	});
+	const groups =
+		readSnapshot(source) ??
+		(isRecord(source.accountDetails) ? readSnapshot(source.accountDetails) : null);
+	// A top-up order for products without forms stores an empty snapshot: nothing to show.
+	return groups?.length ? groups : null;
+}
+
+/** Whether an order's destination is only account details (a top-up order, with no delivery address). */
+export function isAccountOnlyDestination(value: unknown): boolean {
+	return parseRecord(value)?.type === 'account';
 }

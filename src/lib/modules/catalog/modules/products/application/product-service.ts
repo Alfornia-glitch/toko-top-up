@@ -1,6 +1,7 @@
 import {
 	ConflictError,
 	NotFoundError,
+	UnprocessableError,
 	ValidationError,
 	assertPermission,
 	createEvent,
@@ -19,10 +20,12 @@ import {
 import {
 	productWriteSchema,
 	type ProductDetail,
+	type ProductFormWrite,
 	type ProductListQuery,
 	type ProductListResult,
 	type ProductStatus,
 	type ProductWriteInput,
+	type ResolvedProductForm,
 	type VariantSnapshot
 } from '../domain/product.ts';
 import type { ProductRepository } from './product-repository.ts';
@@ -50,6 +53,10 @@ export interface ProductService {
 	deleteArchived(productIds: string[], actor: Actor): Promise<Result<number, AppError>>;
 	/** Service-to-service read of product names by id, in any status; unknown ids are omitted. */
 	getProductNames(productIds: string[]): Promise<Result<Map<string, string>, AppError>>;
+	/** Service-to-service read of each product's account forms (fields resolved); products without forms are omitted. */
+	getProductForms(
+		productIds: string[]
+	): Promise<Result<Map<string, ResolvedProductForm[]>, AppError>>;
 }
 
 export function createProductService(
@@ -75,6 +82,23 @@ export function createProductService(
 			throw new ConflictError(`SKU "${sku}" is already in use`, {
 				messageKey: 'sku_in_use',
 				params: { sku }
+			});
+		}
+	}
+
+	/** Linked forms must point at templates that exist; the database enforces this too, but a clear error is better. */
+	async function ensureTemplatesExist(forms: ProductFormWrite[] | undefined): Promise<void> {
+		const templateIds = [
+			...new Set(forms?.flatMap((form) => (form.templateId ? [form.templateId] : [])) ?? [])
+		];
+		if (!templateIds.length) return;
+
+		const found = await repository.findExistingTemplateIds(templateIds);
+		const missing = templateIds.filter((id) => !found.has(id));
+		if (missing.length) {
+			throw new UnprocessableError('Form template not found', {
+				messageKey: 'product_form_template_not_found',
+				details: { templateIds: missing }
 			});
 		}
 	}
@@ -121,6 +145,7 @@ export function createProductService(
 
 				const data = parsed.data;
 				await ensureSkuAvailable(data.sku);
+				await ensureTemplatesExist(data.forms);
 
 				const id = newId();
 				await repository.create(data, {
@@ -164,6 +189,7 @@ export function createProductService(
 
 				const data = parsed.data;
 				await ensureSkuAvailable(data.sku, id);
+				await ensureTemplatesExist(data.forms);
 
 				const product = await repository.update(id, data, {
 					slug: await nextSlug(data.slug ?? data.name, id),
@@ -227,6 +253,15 @@ export function createProductService(
 			try {
 				if (!productIds.length) return ok(new Map());
 				return ok(await repository.findNames([...new Set(productIds)]));
+			} catch (error) {
+				return err(toAppError(error));
+			}
+		},
+
+		async getProductForms(productIds) {
+			try {
+				if (!productIds.length) return ok(new Map());
+				return ok(await repository.findResolvedForms([...new Set(productIds)]));
 			} catch (error) {
 				return err(toAppError(error));
 			}

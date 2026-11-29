@@ -70,6 +70,7 @@
 		images: ProductImage[];
 		options: ProductOption[];
 		variants: ProductVariant[];
+		forms: Array<{ id: string }>;
 	}
 
 	let product = $state<ProductDetail | null>(null);
@@ -329,6 +330,10 @@
 								</div>
 							{/each}
 						</div>
+					{/if}
+
+					{#if product.forms.length > 0}
+						<p class="text-sm text-muted-foreground">{m.storefront_product_account_hint()}</p>
 					{/if}
 
 					<div class="flex flex-wrap items-center gap-3">

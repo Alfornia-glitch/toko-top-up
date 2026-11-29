@@ -5,12 +5,17 @@ import type { CatalogServices } from '#modules/catalog/server.ts';
 import type {
 	AccountFormField,
 	CheckoutService,
+	CheckoutStorefrontLayout,
 	PaymentGateway
 } from '#modules/checkout/server.ts';
 import type { CustomersServices } from '#modules/customers/server.ts';
 import type { MarketingService } from '#modules/marketing/server.ts';
 import type { OrdersService } from '#modules/orders/server.ts';
-import type { ProductVariantFixture, ProductVariantFixtureOptions } from '../support/database.ts';
+import type {
+	ProductFormFixtureOptions,
+	ProductVariantFixture,
+	ProductVariantFixtureOptions
+} from '../support/database.ts';
 import type { TestClock } from '../support/clock.ts';
 import { createAdminActor, createForbiddenActor } from '../support/actor.ts';
 import { createFakePaymentGateway, type FakePaymentGateway } from './gateway.ts';
@@ -22,7 +27,7 @@ export interface CheckoutContractContext {
 	createCheckout(overrides?: {
 		orders?: Partial<OrdersService>;
 		marketing?: Partial<MarketingService>;
-		accountForm?: AccountFormField[] | null;
+		layout?: CheckoutStorefrontLayout;
 		gateway?: PaymentGateway;
 	}): CheckoutService;
 	cart: CartService;
@@ -33,6 +38,7 @@ export interface CheckoutContractContext {
 	clock: TestClock;
 	reset(): Promise<void>;
 	createProductWithVariant(options?: ProductVariantFixtureOptions): Promise<ProductVariantFixture>;
+	createProductForm(productId: string, options: ProductFormFixtureOptions): Promise<string>;
 }
 
 export function runCheckoutContract(context: CheckoutContractContext): void {
@@ -169,50 +175,306 @@ export function runCheckoutContract(context: CheckoutContractContext): void {
 		});
 	});
 
-	describe('top-up account details', () => {
-		const accountForm: AccountFormField[] = [
-			{ id: 'user_id', label: 'User ID', type: 'number', required: true, options: [] },
-			{ id: 'server', label: 'Server', type: 'select', required: false, options: ['Asia', 'EU'] }
+	describe('product account forms', () => {
+		const userIdFields: AccountFormField[] = [
+			{
+				id: 'user_id',
+				label: 'User ID',
+				type: 'number',
+				required: true,
+				placeholder: '',
+				helpText: '',
+				options: []
+			},
+			{
+				id: 'server',
+				label: 'Server',
+				type: 'select',
+				required: false,
+				placeholder: '',
+				helpText: '',
+				options: ['Asia', 'EU']
+			}
+		];
+		const emailFields: AccountFormField[] = [
+			{
+				id: 'email',
+				label: 'Email',
+				type: 'email',
+				required: true,
+				placeholder: '',
+				helpText: '',
+				options: []
+			}
 		];
 
-		test('stores the account details instead of an address and charges no shipping', async () => {
-			const p = await product('CHK-T', 5, 1500);
+		/** A top-up product with two alternative forms: `userId` (default) and `email`. */
+		async function topupProduct(sku: string) {
+			const p = await product(sku, 5, 1500);
+			const userId = await context.createProductForm(p.productId, {
+				name: 'User ID',
+				fields: userIdFields,
+				isDefault: true,
+				position: 0
+			});
+			const email = await context.createProductForm(p.productId, {
+				name: 'Email login',
+				fields: emailFields,
+				position: 1
+			});
+			return { ...p, userId, email };
+		}
+
+		/** A top-up store cart holding one product that has forms and one that has none. */
+		async function mixedCart(withForm: string, plainVariantId: string): Promise<string> {
+			const cartId = await cartWith(ada, withForm, 1);
+			await cartWith(ada, plainVariantId, 1);
+			return cartId;
+		}
+
+		const userIdChoice = (
+			productId: string,
+			productFormId: string,
+			values: Record<string, string>
+		) => ({
+			productId,
+			productFormId,
+			values
+		});
+
+		test('a top-up cart stores the chosen form as a v2 snapshot and charges no shipping', async () => {
+			const p = await topupProduct('CHK-T');
 			const cartId = await cartWith(ada, p.variantId, 2);
 
 			const placed = unwrap(
-				await createCheckout({ accountForm }).placeOrder(
+				await createCheckout({ layout: 'topup' }).placeOrder(
 					cartId,
-					{ accountDetails: { user_id: ' 12345 ', server: 'Asia', extra: 'ignored' } },
+					{
+						forms: [
+							userIdChoice(p.productId, p.userId, {
+								user_id: ' 12345 ',
+								server: 'Asia',
+								extra: 'ignored'
+							})
+						]
+					},
 					ada
 				)
 			);
 
 			const order = unwrap(await orders.getOrder(placed.orderId, admin));
 			expect(order).toMatchObject({ subtotal: 3000, shipping: 0, grandTotal: 3000 });
-			expect(order.shippingAddressJson).toEqual({
+			const snapshot = {
 				type: 'account',
-				accountDetails: [
-					{ id: 'user_id', label: 'User ID', value: '12345' },
-					{ id: 'server', label: 'Server', value: 'Asia' }
+				version: 2,
+				forms: [
+					{
+						productId: p.productId,
+						productName: 'Product CHK-T',
+						productFormId: p.userId,
+						templateId: null,
+						name: 'User ID',
+						details: [
+							{ id: 'user_id', label: 'User ID', value: '12345' },
+							{ id: 'server', label: 'Server', value: 'Asia' }
+						]
+					}
 				]
-			});
+			};
+			expect(order.shippingAddressJson).toEqual(snapshot);
+			expect(order.billingAddressJson).toEqual(snapshot);
 			expect(await stockOf(p.variantId)).toBe(3);
 		});
 
-		test('rejects missing required and invalid values without side effects', async () => {
-			const p = await product('CHK-U', 5);
+		test('the buyer can choose the other form of the same product', async () => {
+			const p = await topupProduct('CHK-E');
 			const cartId = await cartWith(ada, p.variantId, 1);
-			const checkout = createCheckout({ accountForm });
 
-			const cases: Array<[Record<string, string>, string]> = [
-				[{ server: 'Asia' }, 'User ID is required'],
-				[{ user_id: 'abc' }, 'Invalid value for User ID'],
-				[{ user_id: '1', server: 'Mars' }, 'Invalid value for Server']
+			const placed = unwrap(
+				await createCheckout({ layout: 'topup' }).placeOrder(
+					cartId,
+					{ forms: [userIdChoice(p.productId, p.email, { email: 'ada@example.test' })] },
+					ada
+				)
+			);
+
+			const order = unwrap(await orders.getOrder(placed.orderId, admin));
+			expect(order.shippingAddressJson).toMatchObject({
+				type: 'account',
+				version: 2,
+				forms: [
+					{
+						productFormId: p.email,
+						name: 'Email login',
+						details: [{ id: 'email', label: 'Email', value: 'ada@example.test' }]
+					}
+				]
+			});
+		});
+
+		test('a product without forms needs no entry and the address is kept beside the account details', async () => {
+			const withForm = await topupProduct('CHK-W');
+			const plain = await product('CHK-P', 5, 1000);
+			const addressId = await addressFor(ada);
+			const cartId = await mixedCart(withForm.variantId, plain.variantId);
+
+			const placed = unwrap(
+				await createCheckout().placeOrder(
+					cartId,
+					{
+						...input(addressId),
+						forms: [userIdChoice(withForm.productId, withForm.userId, { user_id: '99' })]
+					},
+					ada
+				)
+			);
+
+			const order = unwrap(await orders.getOrder(placed.orderId, admin));
+			expect(order).toMatchObject({ subtotal: 2500, shipping: 500, grandTotal: 3000 });
+			expect(order.shippingAddressJson).toMatchObject({
+				id: addressId,
+				line1: '1 Main St',
+				accountDetails: {
+					type: 'account',
+					version: 2,
+					forms: [
+						{
+							productId: withForm.productId,
+							productFormId: withForm.userId,
+							details: [{ id: 'user_id', label: 'User ID', value: '99' }]
+						}
+					]
+				}
+			});
+		});
+
+		test('a top-up cart never asks for an address, even with a product that has no form', async () => {
+			const withForm = await topupProduct('CHK-X');
+			const plain = await product('CHK-Y', 5);
+			const cartId = await mixedCart(withForm.variantId, plain.variantId);
+
+			const result = await createCheckout({ layout: 'topup' }).placeOrder(
+				cartId,
+				{ forms: [userIdChoice(withForm.productId, withForm.userId, { user_id: '1' })] },
+				ada
+			);
+
+			expect(result.ok).toBe(true);
+		});
+
+		test('a regular store asks for an address even when products have forms', async () => {
+			const withForm = await topupProduct('CHK-Z');
+			const cartId = await cartWith(ada, withForm.variantId, 1);
+
+			const result = await createCheckout({ layout: 'regular' }).placeOrder(
+				cartId,
+				{ forms: [userIdChoice(withForm.productId, withForm.userId, { user_id: '1' })] },
+				ada
+			);
+
+			expect(result.ok).toBe(false);
+			if (!result.ok)
+				expect(result.error).toMatchObject({ status: 422, messageKey: 'address_required' });
+		});
+
+		test('requires exactly one choice per product that has forms', async () => {
+			const p = await topupProduct('CHK-C1');
+			const cartId = await cartWith(ada, p.variantId, 1);
+			const checkout = createCheckout({ layout: 'topup' });
+
+			const none = await checkout.placeOrder(cartId, {}, ada);
+			expect(none.ok).toBe(false);
+			if (!none.ok) {
+				expect(none.error).toMatchObject({
+					status: 422,
+					messageKey: 'account_form_choice_required',
+					details: { productId: p.productId }
+				});
+			}
+
+			const two = await checkout.placeOrder(
+				cartId,
+				{
+					forms: [
+						userIdChoice(p.productId, p.userId, { user_id: '1' }),
+						userIdChoice(p.productId, p.email, { email: 'ada@example.test' })
+					]
+				},
+				ada
+			);
+			expect(two.ok).toBe(false);
+			if (!two.ok) {
+				expect(two.error).toMatchObject({
+					status: 422,
+					messageKey: 'account_form_choice_multiple',
+					details: { productId: p.productId }
+				});
+			}
+
+			expect(await stockOf(p.variantId)).toBe(5);
+			expect(unwrap(await orders.listOrders({ page: 1, pageSize: 10 }, admin)).total).toBe(0);
+		});
+
+		test('rejects a form that belongs to another product, or an entry for a product without forms', async () => {
+			const p = await topupProduct('CHK-C2');
+			const other = await topupProduct('CHK-C3');
+			const plain = await product('CHK-C4', 5);
+			const cartId = await cartWith(ada, p.variantId, 1);
+			await cartWith(ada, plain.variantId, 1);
+			const checkout = createCheckout({ layout: 'topup' });
+
+			const foreign = await checkout.placeOrder(
+				cartId,
+				{ forms: [userIdChoice(p.productId, other.userId, { user_id: '1' })] },
+				ada
+			);
+			expect(foreign.ok).toBe(false);
+			if (!foreign.ok) {
+				expect(foreign.error).toMatchObject({ status: 422, messageKey: 'account_form_unknown' });
+			}
+
+			const noForms = await checkout.placeOrder(
+				cartId,
+				{
+					forms: [
+						userIdChoice(p.productId, p.userId, { user_id: '1' }),
+						userIdChoice(plain.productId, 'anything', {})
+					]
+				},
+				ada
+			);
+			expect(noForms.ok).toBe(false);
+			if (!noForms.ok) {
+				expect(noForms.error).toMatchObject({ status: 422, messageKey: 'account_form_unknown' });
+			}
+
+			expect(await stockOf(p.variantId)).toBe(5);
+		});
+
+		test('rejects missing required and invalid values without side effects', async () => {
+			const p = await topupProduct('CHK-U');
+			const cartId = await cartWith(ada, p.variantId, 1);
+			const checkout = createCheckout({ layout: 'topup' });
+
+			const cases: Array<[Record<string, string>, string, string]> = [
+				[{ server: 'Asia' }, 'User ID is required', 'account_detail_required'],
+				[{ user_id: 'abc' }, 'Invalid value for User ID', 'account_detail_invalid'],
+				[{ user_id: '1', server: 'Mars' }, 'Invalid value for Server', 'account_detail_invalid']
 			];
-			for (const [accountDetails, message] of cases) {
-				const result = await checkout.placeOrder(cartId, { accountDetails }, ada);
+			for (const [values, message, messageKey] of cases) {
+				const result = await checkout.placeOrder(
+					cartId,
+					{ forms: [userIdChoice(p.productId, p.userId, values)] },
+					ada
+				);
 				expect(result.ok).toBe(false);
-				if (!result.ok) expect(result.error).toMatchObject({ status: 422, message });
+				if (!result.ok)
+					expect(result.error).toMatchObject({
+						status: 422,
+						message,
+						messageKey,
+						details: { productId: p.productId, productFormId: p.userId }
+					});
 			}
 			expect(await stockOf(p.variantId)).toBe(5);
 			expect(unwrap(await orders.listOrders({ page: 1, pageSize: 10 }, admin)).total).toBe(0);

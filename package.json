@@ -37,6 +37,7 @@
 		"verify": "pnpm run format:check && pnpm run lint && pnpm run check && pnpm run arch && pnpm run check:data && pnpm run check:schema && pnpm run test",
 		"db:generate": "tsx --env-file-if-exists=.env scripts/db-tool.ts generate",
 		"db:migrate": "tsx --env-file-if-exists=.env scripts/db-tool.ts migrate",
+		"db:migrate-topup-forms": "tsx --env-file-if-exists=.env scripts/migrate-topup-forms.ts",
 		"check:data": "tsx --env-file-if-exists=.env scripts/check-data-ownership.ts",
 		"check:schema": "tsx --env-file-if-exists=.env scripts/check-schema-parity.ts",
 		"check:colors": "tsx scripts/check-colors.ts"

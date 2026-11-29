@@ -2,7 +2,6 @@
 	import { onMount } from 'svelte';
 	import { ImagePlus, Pencil, Plus, Trash2 } from '@lucide/svelte';
 	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
-	import AccountFormEditor from '#lib/frontend/components/admin/super/AccountFormEditor.svelte';
 	import MediaPicker from '#lib/frontend/components/admin/MediaPicker.svelte';
 	import * as Dialog from '#lib/frontend/components/ui/dialog/index.ts';
 	import * as AlertDialog from '#lib/frontend/components/ui/alert-dialog/index.ts';
@@ -410,9 +409,14 @@
 		</div>
 	</section>
 
-	{#if !loading}
-		<AccountFormEditor active={currentLayout === 'topup'} />
-	{/if}
+	<p class="text-sm text-muted-foreground">
+		{m.admin_super_settings_forms_hint()}
+		<a
+			href="/admin/super/forms"
+			class="font-medium text-foreground underline-offset-4 hover:underline"
+			>{m.admin_super_settings_forms_link()}</a
+		>
+	</p>
 
 	<DataTable
 		{columns}

@@ -45,7 +45,17 @@ export const paymentMethodWriteSchema = z.object({
 export const checkoutSchema = z.object({
 	addressId: z.string().min(1).optional().nullable(),
 	shippingId: z.string().min(1).optional().nullable(),
-	accountDetails: z.record(z.string().max(40), z.string().max(1000)).optional().nullable(),
+	forms: z
+		.array(
+			z.object({
+				productId: z.string().min(1).max(100),
+				productFormId: z.string().min(1).max(100),
+				values: z.record(z.string().max(40), z.string().max(1000))
+			})
+		)
+		.max(50)
+		.optional()
+		.nullable(),
 	couponCode: z.string().trim().max(64).optional().nullable(),
 	note: z.string().max(500).optional().nullable(),
 	payment: z.object({

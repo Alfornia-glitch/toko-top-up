@@ -81,6 +81,7 @@
 	"storefront_product_low_stock": "Only {count} left",
 	"storefront_product_out_of_stock": "Out of stock",
 	"storefront_product_sku": "SKU: {sku}",
+	"storefront_product_account_hint": "Account details are needed at checkout.",
 	"storefront_product_decrease_qty": "Decrease quantity",
 	"storefront_product_increase_qty": "Increase quantity",
 	"storefront_product_add_to_cart": "Add to cart",

@@ -120,6 +120,8 @@ export interface ProductDetail extends StorefrontProduct {
 	reviews: ProductReview[];
 	ratingBuckets: Record<'1' | '2' | '3' | '4' | '5', number>;
 	related: StorefrontProduct[];
+	/** Account forms the buyer picks one of at checkout; empty when the product needs none. */
+	forms: PublicProductForm[];
 }
 
 export interface ProductFacets {
@@ -149,7 +151,7 @@ export interface ShippingOption {
 
 export type AccountFieldType = 'text' | 'number' | 'email' | 'tel' | 'select' | 'textarea';
 
-/** One input on the top-up checkout's account details form. */
+/** One input on an account details form. */
 export interface AccountFormField {
 	id: string;
 	label: string;
@@ -167,6 +169,22 @@ export interface AccountDetail {
 	value: string;
 }
 
+/** One account form a buyer can choose for a product (public fields only). */
+export interface PublicProductForm {
+	id: string;
+	name: string;
+	description: string | null;
+	isDefault: boolean;
+	fields: AccountFormField[];
+}
+
+/** Account forms of one product in the visitor's cart (`GET /api/cart/forms`). */
+export interface CartProductForms {
+	productId: string;
+	productName: string;
+	forms: PublicProductForm[];
+}
+
 export interface SiteSettings {
 	contact: { address1: string; address2: string; phone: string; email: string };
 	social: { instagram: string; facebook: string; twitter: string };
@@ -174,7 +192,6 @@ export interface SiteSettings {
 	shipping: ShippingOption[];
 	currency: string;
 	storefrontLayout: 'regular' | 'topup';
-	topupAccountForm: AccountFormField[];
 	storeName: string;
 	logoUrl: string | null;
 	theme: Theme;

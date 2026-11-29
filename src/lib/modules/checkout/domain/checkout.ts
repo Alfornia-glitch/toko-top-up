@@ -1,4 +1,7 @@
-import { UnprocessableError } from '#shared';
+import type { AccountDetail } from '#shared/account-form.ts';
+
+export { validateAccountDetails } from '#shared/account-form.ts';
+export type { AccountDetail, AccountFieldType, AccountFormField } from '#shared/account-form.ts';
 
 /** How a manual order is settled offline. The admin confirms it on the order page. */
 export type ManualPaymentMethod = 'cash' | 'bank_transfer' | 'other';
@@ -12,12 +15,22 @@ export interface CheckoutPaymentInput {
 	manualMethod?: ManualPaymentMethod | undefined;
 }
 
+/**
+ * The buyer's choice for one product that has account forms: exactly one form per product,
+ * with its values keyed by field id.
+ */
+export interface CheckoutFormInput {
+	productId: string;
+	productFormId: string;
+	values: Record<string, string>;
+}
+
 export interface CheckoutInput {
-	/** Required for the address flow; ignored when the store asks for account details. */
+	/** Required unless every cart product has account forms in a top-up store. */
 	addressId?: string | null | undefined;
 	shippingId?: string | null | undefined;
-	/** Values for the admin-configured account form, keyed by field id (top-up flow). */
-	accountDetails?: Record<string, string> | null | undefined;
+	/** One entry per cart product that has account forms. */
+	forms?: CheckoutFormInput[] | null | undefined;
 	note?: string | null | undefined;
 	/** Omitted by internal callers means a manual (cash) order; the route always sends it. */
 	payment?: CheckoutPaymentInput | undefined;
@@ -85,83 +98,38 @@ export interface ShippingQuotes {
 	quote(destination: ShippingDestination, shippingId: string): Promise<ShippingRate | null>;
 }
 
+export type CheckoutStorefrontLayout = 'regular' | 'topup';
+
 /**
- * Port over the storefront settings checkout depends on (shipping methods and
- * the default currency). Those live in site settings, so the runtime supplies the adapter.
+ * Port over the storefront settings checkout depends on (shipping methods, the default
+ * currency and the storefront layout). Those live in site settings, so the runtime supplies the adapter.
  */
 export interface CheckoutSettings {
 	getShippingMethod(id: string): Promise<ShippingMethod | null>;
 	getCurrency(): Promise<string>;
-	/**
-	 * The account details form when the store sells top-ups (no delivery address
-	 * or shipping), or `null` for the regular address + shipping flow.
-	 */
-	getAccountForm(): Promise<AccountFormField[] | null>;
+	getStorefrontLayout(): Promise<CheckoutStorefrontLayout>;
 }
 
-export type AccountFieldType = 'text' | 'number' | 'email' | 'tel' | 'select' | 'textarea';
-
-export interface AccountFormField {
-	id: string;
-	label: string;
-	type: AccountFieldType;
-	required: boolean;
-	options: string[];
-}
-
-export interface AccountDetail {
-	id: string;
-	label: string;
-	value: string;
-}
-
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE = /^\+?[\d\s().-]{4,30}$/;
-const NUMBER = /^-?\d+(\.\d+)?$/;
-
-function invalid(field: AccountFormField): never {
-	throw new UnprocessableError(`Invalid value for ${field.label}`, {
-		messageKey: 'account_detail_invalid',
-		params: { field: field.label }
-	});
-}
+/** One product's chosen account form, frozen onto the order (snapshot version 2). */
+export type AccountSnapshotForm = {
+	productId: string;
+	productName: string;
+	productFormId: string;
+	templateId: string | null;
+	/** The form's name on the product at placement. */
+	name: string;
+	details: AccountDetail[];
+};
 
 /**
- * Checks submitted values against the configured form and returns the
- * snapshot to store on the order, in form order. Unknown keys are dropped and
- * empty optional fields are left out.
+ * What an order stores for account forms. Without a delivery address it sits in
+ * `shippingAddressJson` / `billingAddressJson`; with one it sits under the `accountDetails` key.
  */
-export function validateAccountDetails(
-	fields: AccountFormField[],
-	values: Record<string, string> | null | undefined
-): AccountDetail[] {
-	const details: AccountDetail[] = [];
-
-	for (const field of fields) {
-		const raw = values?.[field.id];
-		const value = typeof raw === 'string' ? raw.trim() : '';
-
-		if (!value) {
-			if (field.required) {
-				throw new UnprocessableError(`${field.label} is required`, {
-					messageKey: 'account_detail_required',
-					params: { field: field.label }
-				});
-			}
-			continue;
-		}
-
-		if (value.length > (field.type === 'textarea' ? 1000 : 200)) invalid(field);
-		if (field.type === 'email' && !EMAIL.test(value)) invalid(field);
-		if (field.type === 'tel' && !PHONE.test(value)) invalid(field);
-		if (field.type === 'number' && !NUMBER.test(value)) invalid(field);
-		if (field.type === 'select' && !field.options.includes(value)) invalid(field);
-
-		details.push({ id: field.id, label: field.label, value });
-	}
-
-	return details;
-}
+export type AccountSnapshot = {
+	type: 'account';
+	version: 2;
+	forms: AccountSnapshotForm[];
+};
 
 /** Whole rupiah for IDR stores, matching the order grand total. */
 export interface PaymentRedirectInput {

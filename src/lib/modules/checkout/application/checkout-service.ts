@@ -1,4 +1,5 @@
 import {
+	AppError,
 	ConflictError,
 	UnprocessableError,
 	assertActor,
@@ -8,11 +9,11 @@ import {
 	toAppError,
 	unwrap,
 	type Actor,
-	type AppError,
 	type Result
 } from '#shared';
 import type { Cart } from '#modules/cart/index.ts';
 import type { CartServices } from '#modules/cart/server.ts';
+import type { ResolvedProductForm } from '#modules/catalog/index.ts';
 import type { CatalogServices } from '#modules/catalog/server.ts';
 import type { Address } from '#modules/customers/index.ts';
 import type { CustomersServices } from '#modules/customers/server.ts';
@@ -21,6 +22,9 @@ import type { OrdersServices, ShippingSnapshot } from '#modules/orders/server.ts
 import {
 	validateAccountDetails,
 	type AccountDetail,
+	type AccountSnapshot,
+	type AccountSnapshotForm,
+	type CheckoutFormInput,
 	type CheckoutInput,
 	type CheckoutPaymentInput,
 	type CheckoutSettings,
@@ -160,9 +164,85 @@ function parcelOf(cart: Cart, snapshots: Map<string, Snapshot>) {
 	return { weightGrams, itemValue, items };
 }
 
-/** Top-up orders store the account details where a delivery address would go. */
-function accountSnapshot(details: AccountDetail[]): Record<string, unknown> {
-	return { type: 'account', accountDetails: details };
+/**
+ * Checks the buyer's form choices against the cart. Every product with forms needs exactly one
+ * entry naming one of its forms, and that form's values must validate. Returns one group per
+ * product, in cart order.
+ */
+function accountFormsFor(
+	lines: OrderLine[],
+	formsByProduct: Map<string, ResolvedProductForm[]>,
+	submitted: CheckoutFormInput[] | null | undefined
+): AccountSnapshotForm[] {
+	const entries = submitted ?? [];
+	const inCart = new Set(lines.map((line) => line.productId));
+
+	// An entry for a product outside the cart, or one with no forms, has nothing to match.
+	for (const entry of entries) {
+		if (!inCart.has(entry.productId) || !formsByProduct.get(entry.productId)?.length) {
+			throw new UnprocessableError('This product has no account form', {
+				messageKey: 'account_form_unknown',
+				details: { productId: entry.productId }
+			});
+		}
+	}
+
+	const groups: AccountSnapshotForm[] = [];
+	const seen = new Set<string>();
+
+	for (const line of lines) {
+		const { productId } = line;
+		const forms = formsByProduct.get(productId);
+		if (!forms?.length || seen.has(productId)) continue;
+		seen.add(productId);
+
+		const [entry, ...extra] = entries.filter((candidate) => candidate.productId === productId);
+		if (!entry)
+			throw new UnprocessableError('Choose a form for this product', {
+				messageKey: 'account_form_choice_required',
+				details: { productId }
+			});
+		if (extra.length > 0)
+			throw new UnprocessableError('Choose only one form for this product', {
+				messageKey: 'account_form_choice_multiple',
+				details: { productId }
+			});
+
+		const form = forms.find((candidate) => candidate.id === entry.productFormId);
+		if (!form)
+			throw new UnprocessableError('This form does not belong to the product', {
+				messageKey: 'account_form_unknown',
+				details: { productId, productFormId: entry.productFormId }
+			});
+
+		let details: AccountDetail[];
+		try {
+			details = validateAccountDetails(form.fields, entry.values);
+		} catch (error) {
+			if (!(error instanceof AppError)) throw error;
+			throw new UnprocessableError(error.message, {
+				messageKey: error.messageKey,
+				params: error.params,
+				details: { productId, productFormId: form.id }
+			});
+		}
+
+		groups.push({
+			productId,
+			productName: line.productNameSnapshot,
+			productFormId: form.id,
+			templateId: form.templateId,
+			name: form.name,
+			details
+		});
+	}
+
+	return groups;
+}
+
+/** Account forms snapshot (version 2) for the chosen forms. */
+function accountSnapshot(forms: AccountSnapshotForm[]): AccountSnapshot {
+	return { type: 'account', version: 2, forms };
 }
 
 function addressSnapshot(address: Address): Record<string, unknown> {
@@ -244,15 +324,24 @@ export function createCheckoutService(dependencies: CheckoutDependencies): Check
 				if (current.items.length === 0)
 					throw new ConflictError('Your cart is empty', { messageKey: 'cart_empty' });
 
+				const snapshots = await snapshotsFor(current);
+				const { lines, subtotal } = resolveLines(current, snapshots);
+
+				const productIds = [...new Set(lines.map((line) => line.productId))];
+				const formsByProduct = unwrap(await catalog.products.getProductForms(productIds));
+				const accountForms = accountFormsFor(lines, formsByProduct, input.forms);
+				const account = accountForms.length ? accountSnapshot(accountForms) : null;
+				// A top-up store never takes a delivery address (digital goods); a regular store always does.
+				const addressless = (await settings.getStorefrontLayout()) === 'topup';
+
 				let destination: Record<string, unknown>;
 				let flatShipping = 0;
 				let liveAddress: Address | null = null;
 				let buyerName = options.buyerName || 'Customer';
 				let buyerPhone: string | undefined;
-				const accountForm = await settings.getAccountForm();
 
-				if (accountForm) {
-					destination = accountSnapshot(validateAccountDetails(accountForm, input.accountDetails));
+				if (addressless) {
+					destination = account ?? accountSnapshot([]);
 				} else {
 					if (!input.addressId)
 						throw new UnprocessableError('A delivery address is required', {
@@ -275,10 +364,10 @@ export function createCheckoutService(dependencies: CheckoutDependencies): Check
 							});
 						flatShipping = method.price;
 					}
-				}
 
-				const snapshots = await snapshotsFor(current);
-				const { lines, subtotal } = resolveLines(current, snapshots);
+					// Products with forms alongside an address: the snapshot sits beside the address.
+					if (account) destination = { ...destination, accountDetails: account };
+				}
 
 				let shippingCost = flatShipping;
 				if (liveAddress && shipping && isLiveShipping(input.shippingId)) {

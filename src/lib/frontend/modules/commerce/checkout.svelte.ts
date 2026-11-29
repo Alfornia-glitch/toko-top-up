@@ -1,13 +1,15 @@
 import type { ShippingRate } from '#lib/frontend/modules/commerce/models.ts';
 
-const STORAGE_KEY = 'shopix.checkout';
+// v2: the account step stores per-form values and per-product choices (v1 stored one flat map).
+const STORAGE_KEY = 'shopix.checkout.v2';
 
 interface CheckoutSnapshot {
 	addressId: string;
 	shippingId: string;
 	shippingRate: ShippingRate | null;
 	note: string;
-	accountDetails: Record<string, string>;
+	formValues: Record<string, Record<string, string>>;
+	chosenForm: Record<string, string>;
 }
 
 function readRate(value: unknown): ShippingRate | null {
@@ -17,10 +19,17 @@ function readRate(value: unknown): ShippingRate | null {
 	return rate as ShippingRate;
 }
 
-function readDetails(value: unknown): Record<string, string> {
+function readStringMap(value: unknown): Record<string, string> {
 	if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
 	return Object.fromEntries(
 		Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+	);
+}
+
+function readFormValues(value: unknown): Record<string, Record<string, string>> {
+	if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+	return Object.fromEntries(
+		Object.entries(value).map(([formId, values]) => [formId, readStringMap(values)])
 	);
 }
 
@@ -36,7 +45,8 @@ function readSnapshot(): CheckoutSnapshot | null {
 			shippingId: typeof parsed.shippingId === 'string' ? parsed.shippingId : '',
 			shippingRate: readRate(parsed.shippingRate),
 			note: typeof parsed.note === 'string' ? parsed.note : '',
-			accountDetails: readDetails(parsed.accountDetails)
+			formValues: readFormValues(parsed.formValues),
+			chosenForm: readStringMap(parsed.chosenForm)
 		};
 	} catch {
 		return null;
@@ -49,8 +59,10 @@ class CheckoutStore {
 	/** Live courier rate behind `shippingId` (KiriminAja). Null for the flat shipping methods. */
 	shippingRate = $state<ShippingRate | null>(null);
 	note = $state('');
-	/** Top-up flow: values of the admin-configured account form, keyed by field id. */
-	accountDetails = $state<Record<string, string>>({});
+	/** Account form values keyed by product form id, so switching forms keeps each one's input. */
+	formValues = $state<Record<string, Record<string, string>>>({});
+	/** The form the buyer picked for each product, keyed by product id. */
+	chosenForm = $state<Record<string, string>>({});
 
 	load(): void {
 		const snapshot = readSnapshot();
@@ -60,22 +72,28 @@ class CheckoutStore {
 		this.shippingId = snapshot.shippingId;
 		this.shippingRate = snapshot.shippingRate;
 		this.note = snapshot.note;
-		this.accountDetails = snapshot.accountDetails;
+		this.formValues = snapshot.formValues;
+		this.chosenForm = snapshot.chosenForm;
 	}
 
 	persist(): void {
 		if (typeof sessionStorage === 'undefined') return;
 
-		sessionStorage.setItem(
-			STORAGE_KEY,
-			JSON.stringify({
-				addressId: this.addressId,
-				shippingId: this.shippingId,
-				shippingRate: this.shippingRate,
-				note: this.note,
-				accountDetails: this.accountDetails
-			})
-		);
+		try {
+			sessionStorage.setItem(
+				STORAGE_KEY,
+				JSON.stringify({
+					addressId: this.addressId,
+					shippingId: this.shippingId,
+					shippingRate: this.shippingRate,
+					note: this.note,
+					formValues: this.formValues,
+					chosenForm: this.chosenForm
+				})
+			);
+		} catch {
+			// Storage can be full or blocked; the in-memory state still works for this page.
+		}
 	}
 
 	selectAddress(id: string): void {
@@ -96,8 +114,15 @@ class CheckoutStore {
 		this.persist();
 	}
 
-	setAccountDetails(values: Record<string, string>): void {
-		this.accountDetails = { ...values };
+	/** Stores the values of one account form (by product form id). */
+	setFormValues(productFormId: string, values: Record<string, string>): void {
+		this.formValues = { ...this.formValues, [productFormId]: { ...values } };
+		this.persist();
+	}
+
+	/** Records which form the buyer picked for a product. */
+	chooseForm(productId: string, productFormId: string): void {
+		this.chosenForm = { ...this.chosenForm, [productId]: productFormId };
 		this.persist();
 	}
 
@@ -106,7 +131,8 @@ class CheckoutStore {
 		this.shippingId = '';
 		this.shippingRate = null;
 		this.note = '';
-		this.accountDetails = {};
+		this.formValues = {};
+		this.chosenForm = {};
 
 		if (typeof sessionStorage !== 'undefined') {
 			sessionStorage.removeItem(STORAGE_KEY);

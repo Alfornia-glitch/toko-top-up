@@ -16,10 +16,12 @@
 	import { api, ApiError, unwrap } from '#lib/frontend/modules/shared/http.ts';
 	import CheckoutSteps from '#lib/frontend/modules/commerce/components/CheckoutSteps.svelte';
 	import {
-		accountFormPayload,
-		isAccountFormComplete
+		buildCheckoutForms,
+		isCheckoutFormsComplete,
+		selectedProductForm
 	} from '#lib/frontend/modules/commerce/account-form.ts';
 	import { cart } from '#lib/frontend/modules/commerce/cart.svelte.ts';
+	import { cartForms } from '#lib/frontend/modules/commerce/cart-forms.svelte.ts';
 	import { site } from '#lib/frontend/modules/commerce/site.svelte.ts';
 	import { checkout } from '#lib/frontend/modules/commerce/checkout.svelte.ts';
 	import { formatMoney } from '#lib/frontend/modules/commerce/format.ts';
@@ -39,6 +41,8 @@
 	let placing = $state(false);
 	let ready = $state(false);
 	let error = $state('');
+	/** Set when the server rejected the account forms, so the buyer can go back and fix them. */
+	let formsRejected = $state(false);
 
 	const manualOptions: Array<{ value: ManualMethod; label: () => string; hint: () => string }> = [
 		{
@@ -59,16 +63,21 @@
 	];
 
 	const isTopup = $derived(site.storefrontLayout === 'topup');
-	const accountDetails = $derived(
-		site.accountForm
-			.map((field) => ({
-				id: field.id,
-				label: field.label,
-				value: (checkout.accountDetails[field.id] ?? '').trim()
-			}))
-			.filter((detail) => detail.value)
+	/** Account details per cart product, for the summary: the chosen form's non-empty values. */
+	const formSummary = $derived(
+		cartForms.groups.flatMap((group) => {
+			const form = selectedProductForm(group, checkout.chosenForm);
+			if (!form) return [];
+			const formValues = checkout.formValues[form.id] ?? {};
+			const details = form.fields.flatMap((field) => {
+				const value = (formValues[field.id] ?? '').trim();
+				return value ? [{ id: field.id, label: field.label, value }] : [];
+			});
+			return [
+				{ productId: group.productId, productName: group.productName, formName: form.name, details }
+			];
+		})
 	);
-	const detailsStep = $derived(isTopup ? '/checkout/account' : '/checkout/address');
 	const selectedAddress = $derived(
 		addresses.find((address) => address.id === checkout.addressId) ?? null
 	);
@@ -91,6 +100,25 @@
 		error = '';
 	}
 
+	/** The step the buyer must complete before paying, or null when the order can be placed. */
+	function missingStep(): string | null {
+		if (!isCheckoutFormsComplete(cartForms.groups, checkout.chosenForm, checkout.formValues)) {
+			return '/checkout/account';
+		}
+		if (
+			!isTopup &&
+			!(
+				checkout.addressId &&
+				checkout.shippingId &&
+				selectedAddress &&
+				(selectedShipping || liveRate)
+			)
+		) {
+			return '/checkout/address';
+		}
+		return null;
+	}
+
 	function paymentPayload() {
 		if (mode === 'ipaymu') return { method: 'ipaymu' as const };
 		if (mode === 'qris') return { method: 'qris' as const };
@@ -99,9 +127,11 @@
 
 	async function placeOrder() {
 		error = '';
+		formsRejected = false;
 
-		if (!detailsReady()) {
-			await goto(detailsStep);
+		const step = missingStep();
+		if (step) {
+			await goto(step);
 			return;
 		}
 
@@ -117,9 +147,8 @@
 						payment?: { id: string };
 					};
 				}>('/api/checkout', {
-					...(isTopup
-						? { accountDetails: accountFormPayload(site.accountForm, checkout.accountDetails) }
-						: { addressId: checkout.addressId, shippingId: checkout.shippingId }),
+					...(isTopup ? {} : { addressId: checkout.addressId, shippingId: checkout.shippingId }),
+					forms: buildCheckoutForms(cartForms.groups, checkout.chosenForm, checkout.formValues),
 					couponCode: cart.cart?.coupon?.code ?? null,
 					note: checkout.note || null,
 					payment: paymentPayload()
@@ -146,15 +175,14 @@
 			}
 
 			error = errorMessage(cause, 'checkout_payment_place_failed');
+			// 422 with an account form code: the cart or the form changed, so the buyer goes back to fix it.
+			formsRejected =
+				cause instanceof ApiError &&
+				cause.status === 422 &&
+				cartForms.needed &&
+				String(cause.code ?? '').startsWith('account_form');
 			placing = false;
 		}
-	}
-
-	function detailsReady(): boolean {
-		if (isTopup) return isAccountFormComplete(site.accountForm, checkout.accountDetails);
-		return Boolean(
-			checkout.addressId && checkout.shippingId && selectedAddress && (selectedShipping || liveRate)
-		);
 	}
 
 	async function loadData() {
@@ -178,11 +206,12 @@
 
 	async function init() {
 		checkout.load();
-		await Promise.all([cart.refresh(), site.ensure()]);
+		await Promise.all([cart.refresh(), site.ensure(), cartForms.load()]);
 		await loadData();
 		ready = true;
 
-		if (!detailsReady()) await goto(detailsStep);
+		const step = missingStep();
+		if (step) await goto(step);
 	}
 
 	onMount(() => {
@@ -223,7 +252,7 @@
 			{:else}
 				<div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
 					<div class="flex min-w-0 flex-col gap-6">
-						{#if isTopup}
+						{#if formSummary.length > 0}
 							<Card.Root>
 								<Card.Content class="flex flex-col gap-4 py-4 sm:flex-row sm:items-start">
 									<div class="flex min-w-0 flex-1 items-start gap-3">
@@ -232,16 +261,27 @@
 										>
 											<UserRound class="size-4" />
 										</span>
-										<div class="flex min-w-0 flex-col gap-1">
+										<div class="flex min-w-0 flex-1 flex-col gap-3">
 											<p class="text-sm font-medium text-foreground">
 												{m.checkout_account_card_title()}
 											</p>
-											<dl class="grid gap-x-4 gap-y-0.5 text-sm sm:grid-cols-[auto_1fr]">
-												{#each accountDetails as detail (detail.id)}
-													<dt class="text-muted-foreground">{detail.label}</dt>
-													<dd class="font-medium break-words text-foreground">{detail.value}</dd>
-												{/each}
-											</dl>
+											{#each formSummary as group (group.productId)}
+												<div class="flex flex-col gap-1">
+													<p class="text-sm font-medium text-foreground">
+														{group.productName}
+														<span class="font-normal text-muted-foreground">· {group.formName}</span
+														>
+													</p>
+													<dl class="grid gap-x-4 gap-y-0.5 text-sm sm:grid-cols-[auto_1fr]">
+														{#each group.details as detail (detail.id)}
+															<dt class="text-muted-foreground">{detail.label}</dt>
+															<dd class="font-medium break-words text-foreground">
+																{detail.value}
+															</dd>
+														{/each}
+													</dl>
+												</div>
+											{/each}
 										</div>
 									</div>
 									<a
@@ -252,7 +292,9 @@
 									</a>
 								</Card.Content>
 							</Card.Root>
-						{:else if selectedAddress && (selectedShipping || liveRate)}
+						{/if}
+
+						{#if !isTopup && selectedAddress && (selectedShipping || liveRate)}
 							<Card.Root>
 								<Card.Content class="flex flex-col gap-4 py-4 sm:flex-row sm:items-start">
 									<div class="flex min-w-0 flex-1 items-start gap-3">
@@ -413,10 +455,15 @@
 
 								{#if error}
 									<div
-										class="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+										class="flex flex-col gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
 										role="alert"
 									>
-										{error}
+										<p>{error}</p>
+										{#if formsRejected}
+											<a href="/checkout/account" class="font-medium underline underline-offset-4">
+												{m.checkout_account_back()}
+											</a>
+										{/if}
 									</div>
 								{/if}
 							</Card.Content>

@@ -4,6 +4,7 @@ export type {
 	PublicFacets,
 	PublicProduct,
 	PublicProductDetail,
+	PublicProductForm,
 	PublicProductImage,
 	PublicProductList,
 	PublicProductOption,

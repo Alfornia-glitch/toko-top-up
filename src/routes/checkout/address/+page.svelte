@@ -36,6 +36,7 @@
 	import { cart } from '#lib/frontend/modules/commerce/cart.svelte.ts';
 	import { site } from '#lib/frontend/modules/commerce/site.svelte.ts';
 	import { checkout } from '#lib/frontend/modules/commerce/checkout.svelte.ts';
+	import { cartForms } from '#lib/frontend/modules/commerce/cart-forms.svelte.ts';
 	import { formatMoney } from '#lib/frontend/modules/commerce/format.ts';
 	import type { Address, ShippingRate } from '#lib/frontend/modules/commerce/models.ts';
 
@@ -304,7 +305,7 @@
 
 	async function init() {
 		checkout.load();
-		await Promise.all([cart.refresh(), site.ensure()]);
+		await Promise.all([cart.refresh(), site.ensure(), cartForms.load()]);
 		if (site.storefrontLayout === 'topup') {
 			await goto('/checkout/account', { replaceState: true });
 			return;
@@ -335,7 +336,7 @@
 				</p>
 			</div>
 
-			<CheckoutSteps current="details" />
+			<CheckoutSteps current="address" />
 
 			{#if !ready}
 				<div

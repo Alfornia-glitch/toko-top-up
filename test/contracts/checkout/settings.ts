@@ -1,4 +1,4 @@
-import type { AccountFormField, CheckoutSettings } from '#modules/checkout/server.ts';
+import type { CheckoutSettings, CheckoutStorefrontLayout } from '#modules/checkout/server.ts';
 
 const METHODS = new Map([
 	['standard', { id: 'standard', price: 500 }],
@@ -6,11 +6,11 @@ const METHODS = new Map([
 ]);
 
 /**
- * In-memory shipping settings for contract tests. Pass an account form to
- * simulate a top-up store.
+ * In-memory shipping settings for contract tests. Pass `topup` to simulate a
+ * top-up store.
  */
 export function createFakeCheckoutSettings(
-	accountForm: AccountFormField[] | null = null
+	layout: CheckoutStorefrontLayout = 'regular'
 ): CheckoutSettings {
 	return {
 		async getShippingMethod(id) {
@@ -19,8 +19,8 @@ export function createFakeCheckoutSettings(
 		async getCurrency() {
 			return 'USD';
 		},
-		async getAccountForm() {
-			return accountForm;
+		async getStorefrontLayout() {
+			return layout;
 		}
 	};
 }

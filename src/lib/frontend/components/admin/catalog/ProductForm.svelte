@@ -1,4 +1,6 @@
 <script lang="ts" module>
+	import type { AccountFormField } from '#lib/frontend/modules/commerce/models.ts';
+
 	export type AdminProductStatus = 'draft' | 'active' | 'archived';
 
 	export type AdminProductImage = {
@@ -35,6 +37,17 @@
 		optionValuesJson?: Record<string, string> | null;
 	};
 
+	export type AdminProductForm = {
+		id: string;
+		templateId: string | null;
+		templateName: string | null;
+		name: string;
+		description: string | null;
+		isDefault: boolean;
+		position: number;
+		fields: AccountFormField[];
+	};
+
 	export type AdminProductDetail = {
 		id: string;
 		sku: string;
@@ -58,6 +71,7 @@
 		images: AdminProductImage[];
 		options: AdminProductOption[];
 		variants: AdminProductVariant[];
+		forms: AdminProductForm[];
 	};
 
 	export type CatalogCategoryOption = {
@@ -79,6 +93,10 @@
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { LoaderCircle } from '@lucide/svelte';
+	import ProductFormsField, {
+		validateProductForms
+	} from '#lib/frontend/components/admin/catalog/ProductFormsField.svelte';
+	import type { ProductFormRow } from '#lib/frontend/components/admin/catalog/ProductFormsField.svelte';
 	import ProductImagesField from '#lib/frontend/components/admin/catalog/ProductImagesField.svelte';
 	import ProductOptionsEditor from '#lib/frontend/components/admin/catalog/ProductOptionsEditor.svelte';
 	import ProductStockPanel from '#lib/frontend/components/admin/catalog/ProductStockPanel.svelte';
@@ -149,6 +167,16 @@
 					position: value.position ?? valueIndex
 				}))
 			})) as ProductOptionRow[],
+			forms: (current?.forms ?? []).map((form) => ({
+				clientId: crypto.randomUUID(),
+				id: form.id,
+				templateId: form.templateId,
+				templateName: form.templateName,
+				name: form.name,
+				description: form.description ?? '',
+				isDefault: form.isDefault,
+				fields: form.fields.map((field) => ({ ...field, options: [...field.options] }))
+			})) as ProductFormRow[],
 			variants: (current?.variants ?? []).map((variant) => ({
 				clientId: crypto.randomUUID(),
 				id: variant.id,
@@ -187,6 +215,7 @@
 	let images = $state<ProductImageRow[]>(initial.images);
 	let options = $state<ProductOptionRow[]>(initial.options);
 	let variants = $state<ProductVariantRow[]>(initial.variants);
+	let forms = $state<ProductFormRow[]>(initial.forms);
 
 	let saving = $state(false);
 	let error = $state('');
@@ -281,6 +310,16 @@
 						)
 						.filter(([key, value]) => Boolean(key) && Boolean(value))
 				)
+			})),
+			forms: forms.map((form, index) => ({
+				...(form.id ? { id: form.id } : {}),
+				templateId: form.templateId,
+				name: form.name.trim(),
+				description: form.description.trim() || null,
+				isDefault: form.isDefault,
+				position: index,
+				// Linked forms take their fields from the template, so only custom forms send them.
+				...(form.templateId ? {} : { fields: form.fields })
 			}))
 		};
 	}
@@ -316,7 +355,7 @@
 				return m.components_product_form_variant_price_invalid();
 		}
 
-		return '';
+		return validateProductForms(forms);
 	}
 
 	// Stock changes go through inventory adjustments, so keep the form's
@@ -401,6 +440,9 @@
 			</Tabs.Trigger>
 			<Tabs.Trigger value="variants">
 				{m.components_variants_title()}{variants.length ? ` (${variants.length})` : ''}
+			</Tabs.Trigger>
+			<Tabs.Trigger value="forms">
+				{m.components_product_forms_title()}{forms.length ? ` (${forms.length})` : ''}
 			</Tabs.Trigger>
 			{#if editing && product}
 				<Tabs.Trigger value="stock">{m.components_form_stock()}</Tabs.Trigger>
@@ -680,6 +722,14 @@
 			<Card.Root>
 				<Card.Content>
 					<ProductVariantsEditor bind:variants {options} />
+				</Card.Content>
+			</Card.Root>
+		</Tabs.Content>
+
+		<Tabs.Content value="forms" class="mt-4">
+			<Card.Root>
+				<Card.Content>
+					<ProductFormsField bind:forms />
 				</Card.Content>
 			</Card.Root>
 		</Tabs.Content>

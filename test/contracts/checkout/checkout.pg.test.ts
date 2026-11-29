@@ -6,7 +6,7 @@ import { cartItems, carts } from '#modules/cart/infra/pg/schema.ts';
 import { createCatalogServices } from '#modules/catalog/server.ts';
 import {
 	createCheckoutServices,
-	type AccountFormField,
+	type CheckoutStorefrontLayout,
 	type PaymentGateway
 } from '#modules/checkout/server.ts';
 import { createCustomersServices } from '#modules/customers/server.ts';
@@ -59,7 +59,7 @@ if (testDatabaseUrl) {
 				overrides: {
 					orders?: Partial<OrdersService>;
 					marketing?: Partial<MarketingService>;
-					accountForm?: AccountFormField[] | null;
+					layout?: CheckoutStorefrontLayout;
 					gateway?: PaymentGateway;
 				} = {}
 			) =>
@@ -69,7 +69,7 @@ if (testDatabaseUrl) {
 					customers,
 					marketing: { marketing: { ...marketing.marketing, ...overrides.marketing } },
 					orders: { orders: { ...orders.orders, ...overrides.orders } },
-					settings: createFakeCheckoutSettings(overrides.accountForm ?? null),
+					settings: createFakeCheckoutSettings(overrides.layout),
 					gateway: overrides.gateway ?? createFakePaymentGateway(),
 					publicBaseUrl: 'https://shop.test'
 				}).checkout,
@@ -98,7 +98,8 @@ if (testDatabaseUrl) {
 				}
 				await context.reset();
 			},
-			createProductWithVariant: context.createProductWithVariant
+			createProductWithVariant: context.createProductWithVariant,
+			createProductForm: context.createProductForm
 		});
 	});
 } else {

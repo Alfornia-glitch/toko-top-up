@@ -3,7 +3,9 @@ import { createSqliteDb, type SqliteDb } from '#db/sqlite.ts';
 import {
 	brands as postgresBrands,
 	categories as postgresCategories,
+	formTemplates as postgresFormTemplates,
 	inventoryMovements as postgresInventoryMovements,
+	productForms as postgresProductForms,
 	productImages as postgresProductImages,
 	productOptions as postgresProductOptions,
 	productOptionValues as postgresProductOptionValues,
@@ -13,7 +15,9 @@ import {
 import {
 	brands as sqliteBrands,
 	categories as sqliteCategories,
+	formTemplates as sqliteFormTemplates,
 	inventoryMovements as sqliteInventoryMovements,
+	productForms as sqliteProductForms,
 	productImages as sqliteProductImages,
 	productOptions as sqliteProductOptions,
 	productOptionValues as sqliteProductOptionValues,
@@ -23,6 +27,7 @@ import {
 import { user as postgresUser } from '#db/schema/postgres/auth.ts';
 import { user as sqliteUser } from '#db/schema/sqlite/auth.ts';
 import { newId } from '#shared';
+import type { AccountFormField } from '#shared/account-form.ts';
 
 const FIXTURE_DATE = new Date('2026-01-01T00:00:00.000Z');
 const ACTOR_ID = 'contract-actor';
@@ -53,6 +58,13 @@ export interface ProductVariantFixtureOptions {
 	variant?: VariantFixtureOptions;
 }
 
+export interface ProductFormFixtureOptions {
+	name?: string;
+	fields: AccountFormField[];
+	isDefault?: boolean;
+	position?: number;
+}
+
 export interface ProductVariantFixture {
 	productId: string;
 	variantId: string;
@@ -67,6 +79,8 @@ export interface CatalogTestContext {
 	createCategoryProduct(categoryId: string, status?: ProductStatus): Promise<string>;
 	createProductWithVariant(options?: ProductVariantFixtureOptions): Promise<ProductVariantFixture>;
 	createVariant(productId: string, options?: VariantFixtureOptions): Promise<string>;
+	/** Inserts a custom account form (no template) on a product and returns its id. */
+	createProductForm(productId: string, options: ProductFormFixtureOptions): Promise<string>;
 }
 
 export function createSqliteCatalogTestContext(path: string): {
@@ -125,7 +139,9 @@ export function createSqliteCatalogTestContext(path: string): {
 				await db.delete(sqliteProductOptionValues);
 				await db.delete(sqliteProductOptions);
 				await db.delete(sqliteProductImages);
+				await db.delete(sqliteProductForms);
 				await db.delete(sqliteProducts);
+				await db.delete(sqliteFormTemplates);
 				await db.delete(sqliteCategories);
 				await db.delete(sqliteBrands);
 			},
@@ -181,6 +197,21 @@ export function createSqliteCatalogTestContext(path: string): {
 			},
 			async createVariant(productId, options = {}) {
 				return insertVariant(productId, options);
+			},
+			async createProductForm(productId, options) {
+				const id = newId();
+				await db.insert(sqliteProductForms).values({
+					id,
+					productId,
+					templateId: null,
+					name: options.name ?? 'Contract form',
+					isDefault: options.isDefault ?? false,
+					position: options.position ?? 0,
+					fieldsJson: options.fields,
+					createdAt: FIXTURE_DATE,
+					updatedAt: FIXTURE_DATE
+				});
+				return id;
 			}
 		}
 	};
@@ -242,7 +273,9 @@ export function createPostgresCatalogTestContext(url: string): {
 				await db.delete(postgresProductOptionValues);
 				await db.delete(postgresProductOptions);
 				await db.delete(postgresProductImages);
+				await db.delete(postgresProductForms);
 				await db.delete(postgresProducts);
+				await db.delete(postgresFormTemplates);
 				await db.delete(postgresCategories);
 				await db.delete(postgresBrands);
 			},
@@ -298,6 +331,21 @@ export function createPostgresCatalogTestContext(url: string): {
 			},
 			async createVariant(productId, options = {}) {
 				return insertVariant(productId, options);
+			},
+			async createProductForm(productId, options) {
+				const id = newId();
+				await db.insert(postgresProductForms).values({
+					id,
+					productId,
+					templateId: null,
+					name: options.name ?? 'Contract form',
+					isDefault: options.isDefault ?? false,
+					position: options.position ?? 0,
+					fieldsJson: options.fields,
+					createdAt: FIXTURE_DATE,
+					updatedAt: FIXTURE_DATE
+				});
+				return id;
 			}
 		}
 	};

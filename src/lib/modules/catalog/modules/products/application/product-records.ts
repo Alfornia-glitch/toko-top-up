@@ -1,5 +1,13 @@
 import { newId } from '#shared';
-import type { ProductStatus, ProductVariantStatus, ProductWrite } from '../domain/product.ts';
+import type { AccountFormField } from '#shared/account-form.ts';
+import type {
+	ProductFormDetail,
+	ProductFormWrite,
+	ProductStatus,
+	ProductVariantStatus,
+	ProductWrite,
+	ResolvedProductForm
+} from '../domain/product.ts';
 
 export interface ProductValues {
 	sku: string;
@@ -233,4 +241,93 @@ export function toVariantChanges(
 		inserts,
 		removedIds: [...existingIds].filter((id) => !keptIds.has(id))
 	};
+}
+
+export interface ProductFormRecord {
+	id: string;
+	productId: string;
+	templateId: string | null;
+	name: string;
+	description: string | null;
+	isDefault: boolean;
+	position: number;
+	fieldsJson: AccountFormField[] | null;
+	createdAt: Date;
+	updatedAt: Date;
+}
+
+/** One `catalog_product_forms` row joined with its template (null when custom). */
+export interface ProductFormRow {
+	id: string;
+	productId: string;
+	templateId: string | null;
+	templateName: string | null;
+	templateFields: AccountFormField[] | null;
+	name: string;
+	description: string | null;
+	isDefault: boolean;
+	position: number;
+	fieldsJson: AccountFormField[] | null;
+}
+
+export function toProductFormRecords(
+	forms: ProductFormWrite[],
+	productId: string,
+	now: Date,
+	/** Ids of this product's current forms; only these may be kept, so a client id cannot collide. */
+	existingIds: ReadonlySet<string> = new Set()
+): ProductFormRecord[] {
+	const used = new Set<string>();
+	const keep = (id: string | undefined) => {
+		if (!id || !existingIds.has(id) || used.has(id)) return newId();
+		used.add(id);
+		return id;
+	};
+	return forms.map((form) => ({
+		id: keep(form.id),
+		productId,
+		templateId: form.templateId,
+		name: form.name,
+		description: form.description,
+		isDefault: form.isDefault,
+		position: form.position,
+		fieldsJson: form.fields ?? null,
+		createdAt: now,
+		updatedAt: now
+	}));
+}
+
+/**
+ * Resolves form rows into the fields each form shows: a linked form reads its template's fields,
+ * a custom form reads its own. Rows arrive ordered by position, so each product keeps that order.
+ */
+export function groupProductForms(rows: ProductFormRow[]): Map<string, ResolvedProductForm[]> {
+	const byProduct = new Map<string, ResolvedProductForm[]>();
+
+	for (const row of rows) {
+		const form: ResolvedProductForm = {
+			id: row.id,
+			productId: row.productId,
+			templateId: row.templateId,
+			templateName: row.templateName,
+			name: row.name,
+			description: row.description,
+			isDefault: row.isDefault,
+			position: row.position,
+			fields: (row.templateId ? row.templateFields : row.fieldsJson) ?? []
+		};
+		const forms = byProduct.get(row.productId) ?? [];
+		forms.push(form);
+		byProduct.set(row.productId, forms);
+	}
+
+	return byProduct;
+}
+
+/** The admin view of a resolved form: the same fields, without the product id. */
+export function toProductFormDetail({
+	productId: _productId,
+	...form
+}: ResolvedProductForm): ProductFormDetail {
+	return form;
 }

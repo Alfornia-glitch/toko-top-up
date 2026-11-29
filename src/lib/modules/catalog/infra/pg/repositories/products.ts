@@ -3,6 +3,7 @@ import type { PostgresDb } from '#db/core.ts';
 import {
 	brands,
 	categories,
+	formTemplates,
 	productImages,
 	productOptions,
 	productOptionValues,
@@ -23,10 +24,12 @@ import type {
 import {
 	toImageRecords,
 	toOptionRecords,
+	toProductFormDetail,
 	toProductValues,
 	toVariantChanges,
 	toVariantRecords
 } from '../../../modules/products/server.ts';
+import { createPostgresProductFormRepository, replaceProductForms } from './product-forms.ts';
 
 const productSelection = {
 	id: products.id,
@@ -55,6 +58,8 @@ const productSelection = {
 };
 
 export function createPostgresProductRepository(db: PostgresDb): ProductRepository {
+	const productForms = createPostgresProductFormRepository(db);
+
 	async function findDetail(id: string): Promise<ProductDetail | null> {
 		const [row] = await db
 			.select(productSelection)
@@ -93,6 +98,8 @@ export function createPostgresProductRepository(db: PostgresDb): ProductReposito
 			.where(eq(productVariants.productId, id))
 			.orderBy(asc(productVariants.name));
 
+		const forms = (await productForms.listByProductIds([id])).get(id) ?? [];
+
 		return {
 			...toProduct(row),
 			brandName: row.brandName,
@@ -102,7 +109,8 @@ export function createPostgresProductRepository(db: PostgresDb): ProductReposito
 				...option,
 				values: values.filter((value) => value.optionId === option.id)
 			})),
-			variants
+			variants,
+			forms: forms.map(toProductFormDetail)
 		};
 	}
 
@@ -243,6 +251,8 @@ export function createPostgresProductRepository(db: PostgresDb): ProductReposito
 
 				const variants = toVariantRecords(input.variants, meta.id, meta.now);
 				if (variants.length) await tx.insert(productVariants).values(variants);
+
+				if (input.forms) await replaceProductForms(tx, meta.id, input.forms, meta.now);
 			});
 		},
 
@@ -304,6 +314,9 @@ export function createPostgresProductRepository(db: PostgresDb): ProductReposito
 						.set({ status: 'inactive', stock: 0, updatedAt: meta.now })
 						.where(inArray(productVariants.id, changes.removedIds));
 				}
+
+				// `undefined` leaves the forms as they are; an empty list clears them.
+				if (input.forms !== undefined) await replaceProductForms(tx, id, input.forms, meta.now);
 			});
 
 			return findDetail(id);
@@ -363,6 +376,17 @@ export function createPostgresProductRepository(db: PostgresDb): ProductReposito
 				imageUrl: imageByProduct.get(row.productId) ?? null
 			}));
 		},
+
+		async findExistingTemplateIds(templateIds) {
+			if (!templateIds.length) return new Set();
+			const rows = await db
+				.select({ id: formTemplates.id })
+				.from(formTemplates)
+				.where(inArray(formTemplates.id, templateIds));
+			return new Set(rows.map((row) => row.id));
+		},
+
+		findResolvedForms: (productIds) => productForms.listByProductIds(productIds),
 
 		async findNames(productIds) {
 			if (!productIds.length) return new Map();

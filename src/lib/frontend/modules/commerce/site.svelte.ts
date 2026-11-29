@@ -21,7 +21,6 @@ const DEFAULTS: SiteSettings = {
 	shipping: [],
 	currency: 'IDR',
 	storefrontLayout: 'regular',
-	topupAccountForm: [],
 	storeName: DEFAULT_STORE_NAME,
 	logoUrl: null,
 	theme: DEFAULT_THEME
@@ -94,7 +93,6 @@ class SiteStore {
 	readonly storeName = $derived(this.settings?.storeName ?? this.cachedIdentity.storeName);
 	readonly logoUrl = $derived(this.settings ? this.settings.logoUrl : this.cachedIdentity.logoUrl);
 	readonly theme = $derived(this.settings?.theme ?? DEFAULTS.theme);
-	readonly accountForm = $derived(this.settings?.topupAccountForm ?? DEFAULTS.topupAccountForm);
 
 	async ensure(): Promise<void> {
 		if (this.settings) return;

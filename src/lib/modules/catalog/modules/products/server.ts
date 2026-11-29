@@ -7,9 +7,13 @@ export type {
 	ProductUpdateMeta
 } from './application/product-repository.ts';
 export {
+	groupProductForms,
 	toImageRecords,
 	toOptionRecords,
+	toProductFormDetail,
+	toProductFormRecords,
 	toProductValues,
 	toVariantChanges,
 	toVariantRecords
 } from './application/product-records.ts';
+export type { ProductFormRow } from './application/product-records.ts';

@@ -17,17 +17,29 @@
 	import { cart } from '#lib/frontend/modules/commerce/cart.svelte.ts';
 	import { site } from '#lib/frontend/modules/commerce/site.svelte.ts';
 	import { formatMoney } from '#lib/frontend/modules/commerce/format.ts';
+	import { cartForms } from '#lib/frontend/modules/commerce/cart-forms.svelte.ts';
 
 	let couponCode = $state('');
 	let couponError = $state('');
+
+	// Product forms follow the cart lines, so reload them whenever the products change.
+	const productKey = $derived(cart.items.map((item) => item.productId).join('|'));
 
 	onMount(() => {
 		void cart.refresh();
 		void site.ensure();
 	});
 
+	$effect(() => {
+		void productKey;
+		void cartForms.load();
+	});
+
 	const isTopup = $derived(site.storefrontLayout === 'topup');
-	const nextStep = $derived(isTopup ? '/checkout/account' : '/checkout/address');
+	// Top-up always asks for account details; a regular store asks only when a product has forms.
+	const nextStep = $derived(
+		isTopup || cartForms.needed ? '/checkout/account' : '/checkout/address'
+	);
 
 	const discountAmount = $derived(cart.discount > 0 ? -cart.discount : 0);
 	const shipping = $derived(cart.cart?.shipping ?? 0);

@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import {
+	ACCOUNT_FORM_MAX_FIELDS,
+	PRODUCT_FORMS_MAX,
+	sanitizeAccountForm,
+	type AccountFormField
+} from '#shared/account-form.ts';
 
 export const productStatusSchema = z.enum(['draft', 'active', 'archived']);
 
@@ -51,6 +57,48 @@ export const productVariantSchema = z.object({
 	optionValuesJson: z.record(z.string(), z.string()).nullable().optional()
 });
 
+/**
+ * One account form attached to a product. A linked form (`templateId` set) takes its fields from the
+ * template; a custom form carries its own `fields`. Input fields are checked here, then normalised.
+ */
+const productFormInputSchema = z.object({
+	id: z.string().trim().max(100).optional(),
+	templateId: z.string().trim().min(1).max(100).nullable().optional(),
+	name: z.string().trim().min(1).max(80),
+	description: z.string().trim().max(200).nullable().optional(),
+	isDefault: z.boolean().default(false),
+	position: z.number().int().min(0).default(0),
+	fields: z.array(z.unknown()).max(ACCOUNT_FORM_MAX_FIELDS).nullable().optional()
+});
+
+export const productFormSchema = productFormInputSchema
+	.refine((form) => !(form.templateId && form.fields?.length), {
+		message: 'A linked form takes its fields from the template',
+		path: ['fields']
+	})
+	.refine((form) => Boolean(form.templateId) || sanitizeAccountForm(form.fields ?? []).length > 0, {
+		message: 'A custom form needs at least one valid field',
+		path: ['fields']
+	})
+	.transform((form): ProductFormWrite => ({
+		id: form.id,
+		templateId: form.templateId || null,
+		name: form.name,
+		description: form.description || null,
+		isDefault: form.isDefault,
+		position: form.position,
+		fields: form.templateId ? undefined : sanitizeAccountForm(form.fields)
+	}));
+
+/** `forms` is optional: omitting it leaves the product's forms unchanged (unlike `options`/`variants`). */
+const productFormsSchema = z
+	.array(productFormSchema)
+	.max(PRODUCT_FORMS_MAX)
+	.refine((forms) => forms.filter((form) => form.isDefault).length <= 1, {
+		message: 'At most one form can be the default',
+		path: []
+	});
+
 export const productWriteSchema = z.object({
 	sku: z.string().trim().min(1).max(100),
 	name: z.string().trim().min(1).max(250),
@@ -72,7 +120,8 @@ export const productWriteSchema = z.object({
 	returnPolicy: z.string().trim().max(5000).nullable().optional(),
 	images: z.array(productImageSchema).max(30).default([]),
 	options: z.array(productOptionSchema).max(20).default([]),
-	variants: z.array(productVariantSchema).max(500).default([])
+	variants: z.array(productVariantSchema).max(500).default([]),
+	forms: productFormsSchema.optional()
 });
 
 export type ProductStatus = z.infer<typeof productStatusSchema>;
@@ -80,6 +129,17 @@ export type ProductVariantStatus = z.infer<typeof productVariantStatusSchema>;
 export type ProductListQuery = z.infer<typeof productListSchema>;
 export type ProductWriteInput = z.input<typeof productWriteSchema>;
 export type ProductWrite = z.infer<typeof productWriteSchema>;
+
+/** A product form after validation: `fields` is set only for custom forms. */
+export interface ProductFormWrite {
+	id: string | undefined;
+	templateId: string | null;
+	name: string;
+	description: string | null;
+	isDefault: boolean;
+	position: number;
+	fields: AccountFormField[] | undefined;
+}
 
 export interface Product {
 	id: string;
@@ -151,12 +211,30 @@ export interface ProductVariant {
 	updatedAt: Date;
 }
 
+/** An account form as the admin sees it on a product; linked forms carry their template's fields. */
+export interface ProductFormDetail {
+	id: string;
+	templateId: string | null;
+	templateName: string | null;
+	name: string;
+	description: string | null;
+	isDefault: boolean;
+	position: number;
+	fields: AccountFormField[];
+}
+
+/** A product form with its fields resolved, keyed by the product it belongs to (checkout, browse). */
+export interface ResolvedProductForm extends ProductFormDetail {
+	productId: string;
+}
+
 export interface ProductDetail extends Product {
 	brandName: string | null;
 	categoryName: string | null;
 	images: ProductImage[];
 	options: ProductOption[];
 	variants: ProductVariant[];
+	forms: ProductFormDetail[];
 }
 
 export interface ProductSummary {

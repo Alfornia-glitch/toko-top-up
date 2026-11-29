@@ -1,22 +1,19 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { ArrowDown, ArrowUp, Plus, Trash2 } from '@lucide/svelte';
 	import * as Card from '#lib/frontend/components/ui/card/index.ts';
 	import * as Field from '#lib/frontend/components/ui/field/index.ts';
 	import * as Select from '#lib/frontend/components/ui/select/index.ts';
-	import { Badge } from '#lib/frontend/components/ui/badge/index.ts';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
 	import { Input } from '#lib/frontend/components/ui/input/index.ts';
 	import { Switch } from '#lib/frontend/components/ui/switch/index.ts';
 	import { Textarea } from '#lib/frontend/components/ui/textarea/index.ts';
-	import { Skeleton } from '#lib/frontend/components/ui/skeleton/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
-	import { errorMessage } from '#lib/frontend/i18n/index.ts';
 	import type {
 		AccountFieldType,
-		AccountFormField,
-		SiteSettings
+		AccountFormField
 	} from '#lib/frontend/modules/commerce/models.ts';
+	import { ACCOUNT_FORM_MAX_FIELDS, accountFieldId } from '#shared/account-form.ts';
+	import { fieldTypeLabel } from './form-fields.ts';
 
 	/** Editor row: options are edited as one-per-line text; `idTouched` stops auto-ids. */
 	interface Draft {
@@ -31,38 +28,19 @@
 		options: string;
 	}
 
-	const MAX_FIELDS = 20;
+	let {
+		fields = $bindable([]),
+		max = ACCOUNT_FORM_MAX_FIELDS
+	}: { fields?: AccountFormField[]; max?: number } = $props();
 
-	let { active }: { active: boolean } = $props();
-
+	const uid = $props.id();
 	let drafts = $state<Draft[]>([]);
-	let saved = $state('');
-	let loading = $state(true);
-	let saving = $state(false);
-	let error = $state('');
-	let notice = $state('');
 	let nextKey = 0;
+	/** JSON of the fields this editor last saw or wrote, so the two sync effects below do not echo. */
+	let synced = '';
 
-	const typeOptions = $derived<Array<{ value: AccountFieldType; label: string }>>([
-		{ value: 'text', label: m.admin_super_account_form_type_text() },
-		{ value: 'number', label: m.admin_super_account_form_type_number() },
-		{ value: 'email', label: m.admin_super_account_form_type_email() },
-		{ value: 'tel', label: m.admin_super_account_form_type_tel() },
-		{ value: 'select', label: m.admin_super_account_form_type_select() },
-		{ value: 'textarea', label: m.admin_super_account_form_type_textarea() }
-	]);
-
-	const payload = $derived(toFields(drafts));
-	const dirty = $derived(JSON.stringify(payload) !== saved);
-
-	function slug(label: string): string {
-		return label
-			.toLowerCase()
-			.normalize('NFKD')
-			.replace(/[^a-z0-9]+/g, '_')
-			.replace(/^_+|_+$/g, '')
-			.slice(0, 40);
-	}
+	const FIELD_TYPES: AccountFieldType[] = ['text', 'number', 'email', 'tel', 'select', 'textarea'];
+	const typeOptions = FIELD_TYPES.map((value) => ({ value, label: fieldTypeLabel(value) }));
 
 	function toDraft(field: AccountFormField): Draft {
 		return {
@@ -101,26 +79,26 @@
 		}));
 	}
 
-	function validate(fields: AccountFormField[]): string {
-		const ids = new Set<string>();
+	// Parent -> rows: a new `fields` value (one this editor did not just write) replaces the rows.
+	$effect(() => {
+		const json = JSON.stringify(fields);
+		if (json === synced) return;
+		synced = json;
+		drafts = fields.map(toDraft);
+	});
 
-		for (const [index, field] of fields.entries()) {
-			const position = index + 1;
-			if (!field.label) return m.admin_super_account_form_label_required({ position });
-			if (!/^[a-z0-9_]{1,40}$/.test(field.id))
-				return m.admin_super_account_form_id_invalid({ position });
-			if (ids.has(field.id)) return m.admin_super_account_form_id_duplicate({ id: field.id });
-			if (field.type === 'select' && field.options.length === 0)
-				return m.admin_super_account_form_options_required({ label: field.label });
-			ids.add(field.id);
-		}
-
-		return '';
-	}
+	// Rows -> parent: every edit is written back as normalised fields.
+	$effect(() => {
+		const next = toFields(drafts);
+		const json = JSON.stringify(next);
+		if (json === synced) return;
+		synced = json;
+		fields = next;
+	});
 
 	function updateLabel(draft: Draft, value: string) {
 		draft.label = value;
-		if (!draft.idTouched) draft.id = slug(value);
+		if (!draft.idTouched) draft.id = accountFieldId(value);
 	}
 
 	function updateId(draft: Draft, value: string) {
@@ -129,7 +107,7 @@
 	}
 
 	function addField() {
-		if (drafts.length >= MAX_FIELDS) return;
+		if (drafts.length >= max) return;
 		drafts.push({
 			key: nextKey++,
 			id: '',
@@ -141,7 +119,6 @@
 			helpText: '',
 			options: ''
 		});
-		notice = '';
 	}
 
 	function move(index: number, delta: number) {
@@ -153,119 +130,18 @@
 
 	function remove(index: number) {
 		drafts.splice(index, 1);
-		notice = '';
 	}
-
-	function apply(fields: AccountFormField[]) {
-		drafts = fields.map(toDraft);
-		saved = JSON.stringify(toFields(drafts));
-	}
-
-	async function load() {
-		loading = true;
-		error = '';
-
-		try {
-			const response = await fetch('/api/storefront/site');
-			const body = await response.json().catch(() => ({}));
-			if (!response.ok) throw body;
-			apply((body.data as SiteSettings).topupAccountForm ?? []);
-		} catch (cause) {
-			error = errorMessage(cause, 'admin_super_account_form_load_failed');
-		} finally {
-			loading = false;
-		}
-	}
-
-	async function save() {
-		error = '';
-		notice = '';
-
-		const fields = payload;
-		const problem = validate(fields);
-		if (problem) {
-			error = problem;
-			return;
-		}
-
-		saving = true;
-
-		try {
-			const response = await fetch('/api/admin/super/settings', {
-				method: 'PUT',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ topupAccountForm: fields })
-			});
-			const body = await response.json().catch(() => ({}));
-			if (!response.ok) throw body;
-
-			await load();
-			notice = m.admin_super_account_form_saved();
-		} catch (cause) {
-			error = errorMessage(cause, 'admin_super_account_form_save_failed');
-		} finally {
-			saving = false;
-		}
-	}
-
-	onMount(() => {
-		void load();
-	});
 </script>
 
-<section class="space-y-3" aria-labelledby="account-form-heading">
-	<div class="flex flex-wrap items-start justify-between gap-3">
-		<div>
-			<h2 id="account-form-heading" class="flex items-center gap-2 text-base font-medium">
-				{m.admin_super_account_form_title()}
-				{#if !active}
-					<Badge variant="secondary">{m.admin_super_account_form_inactive()}</Badge>
-				{/if}
-			</h2>
-			<p class="text-sm text-muted-foreground">{m.admin_super_account_form_desc()}</p>
-		</div>
-		<div class="flex items-center gap-2">
-			<Button
-				variant="outline"
-				onclick={addField}
-				disabled={loading || saving || drafts.length >= MAX_FIELDS}
-			>
-				<Plus class="size-4" />
-				{m.admin_super_account_form_add()}
-			</Button>
-			<Button onclick={save} disabled={loading || saving || !dirty}>
-				{saving ? m.common_saving() : m.admin_super_account_form_save()}
-			</Button>
-		</div>
-	</div>
-
-	{#if error}
-		<div
-			class="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
-			role="alert"
-		>
-			{error}
-		</div>
-	{/if}
-	{#if notice}
-		<div
-			class="rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success"
-			role="status"
-		>
-			{notice}
-		</div>
-	{/if}
-
-	{#if loading}
-		<Skeleton class="h-40 w-full rounded-lg" />
-	{:else if drafts.length === 0}
+<div class="space-y-3">
+	{#if drafts.length === 0}
 		<div class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-			{m.admin_super_account_form_empty()}
+			{m.components_form_fields_empty()}
 		</div>
 	{:else}
 		<div class="grid gap-3">
 			{#each drafts as draft, index (draft.key)}
-				{@const prefix = `account-field-${draft.key}`}
+				{@const prefix = `${uid}-field-${draft.key}`}
 				<Card.Root class="gap-4 py-4">
 					<Card.Content class="grid gap-4 px-4">
 						<div class="flex items-center justify-between gap-2">
@@ -274,6 +150,7 @@
 							</span>
 							<div class="flex items-center gap-1">
 								<Button
+									type="button"
 									variant="ghost"
 									size="icon-sm"
 									aria-label={m.admin_super_account_form_move_up()}
@@ -283,6 +160,7 @@
 									<ArrowUp class="size-4" />
 								</Button>
 								<Button
+									type="button"
 									variant="ghost"
 									size="icon-sm"
 									aria-label={m.admin_super_account_form_move_down()}
@@ -292,6 +170,7 @@
 									<ArrowDown class="size-4" />
 								</Button>
 								<Button
+									type="button"
 									variant="ghost"
 									size="icon-sm"
 									class="text-destructive hover:bg-destructive/10"
@@ -384,4 +263,14 @@
 			{/each}
 		</div>
 	{/if}
-</section>
+
+	<div class="flex flex-wrap items-center justify-between gap-2">
+		<Button type="button" variant="outline" onclick={addField} disabled={drafts.length >= max}>
+			<Plus class="size-4" />
+			{m.admin_super_account_form_add()}
+		</Button>
+		<span class="text-xs text-muted-foreground">
+			{m.components_form_fields_count({ count: drafts.length, max })}
+		</span>
+	</div>
+</div>

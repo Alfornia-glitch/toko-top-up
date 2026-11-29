@@ -1,4 +1,6 @@
 import { relations } from 'drizzle-orm';
+
+import type { AccountFormField } from '#shared/account-form.ts';
 import { type AnySQLiteColumn, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 const timestamps = {
@@ -153,6 +155,38 @@ export const productVariants = sqliteTable(
 	(table) => [index('catalog_product_variants_product_idx').on(table.productId)]
 );
 
+export const formTemplates = sqliteTable('catalog_form_templates', {
+	id: text('id').primaryKey(),
+	name: text('name').notNull().unique(),
+	description: text('description'),
+	fieldsJson: text('fields_json', { mode: 'json' }).$type<AccountFormField[]>().notNull(),
+	// Logical reference to identity until the identity module owns its schema.
+	createdBy: text('created_by'),
+	...timestamps
+});
+
+export const productForms = sqliteTable(
+	'catalog_product_forms',
+	{
+		id: text('id').primaryKey(),
+		productId: text('product_id')
+			.notNull()
+			.references(() => products.id, { onDelete: 'cascade' }),
+		// Set for linked forms (fields come from the template); null for custom forms.
+		templateId: text('template_id').references(() => formTemplates.id, { onDelete: 'restrict' }),
+		name: text('name').notNull(),
+		description: text('description'),
+		isDefault: integer('is_default', { mode: 'boolean' }).notNull().default(false),
+		position: integer('position').notNull().default(0),
+		// Only for custom forms (templateId null).
+		fieldsJson: text('fields_json', { mode: 'json' }).$type<AccountFormField[]>(),
+		...timestamps
+	},
+	(table) => [
+		index('catalog_product_forms_product_position_idx').on(table.productId, table.position)
+	]
+);
+
 export const inventoryMovements = sqliteTable(
 	'catalog_inventory_movements',
 	{
@@ -189,7 +223,8 @@ export const productsRelations = relations(products, ({ one, many }) => ({
 	category: one(categories, { fields: [products.categoryId], references: [categories.id] }),
 	images: many(productImages),
 	options: many(productOptions),
-	variants: many(productVariants)
+	variants: many(productVariants),
+	forms: many(productForms)
 }));
 
 export const productImagesRelations = relations(productImages, ({ one }) => ({
@@ -217,5 +252,17 @@ export const inventoryMovementsRelations = relations(inventoryMovements, ({ one 
 	variant: one(productVariants, {
 		fields: [inventoryMovements.variantId],
 		references: [productVariants.id]
+	})
+}));
+
+export const formTemplatesRelations = relations(formTemplates, ({ many }) => ({
+	productForms: many(productForms)
+}));
+
+export const productFormsRelations = relations(productForms, ({ one }) => ({
+	product: one(products, { fields: [productForms.productId], references: [products.id] }),
+	template: one(formTemplates, {
+		fields: [productForms.templateId],
+		references: [formTemplates.id]
 	})
 }));

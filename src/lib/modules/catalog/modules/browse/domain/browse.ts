@@ -1,3 +1,5 @@
+import type { AccountFormField } from '#shared/account-form.ts';
+
 export type PublicProductSort = 'recommended' | 'popular' | 'price_asc' | 'price_desc' | 'newest';
 
 export interface PublicProductQuery {
@@ -115,6 +117,15 @@ export interface PublicProductOption {
 	values: PublicProductOptionValue[];
 }
 
+/** One account form a buyer can choose for this product; fields are already resolved. */
+export interface PublicProductForm {
+	id: string;
+	name: string;
+	description: string | null;
+	isDefault: boolean;
+	fields: AccountFormField[];
+}
+
 export interface PublicProductVariant {
 	id: string;
 	productId: string;
@@ -150,6 +161,7 @@ export interface PublicProductDetail {
 	images: PublicProductImage[];
 	options: PublicProductOption[];
 	variants: PublicProductVariant[];
+	forms: PublicProductForm[];
 }
 
 export interface ProductExtras {
@@ -180,10 +192,10 @@ export interface BrowseRepository {
 	loadFacetSource(): Promise<FacetSource>;
 	findProductBySlug(
 		slug: string
-	): Promise<Omit<PublicProductDetail, 'images' | 'options' | 'variants'> | null>;
+	): Promise<Omit<PublicProductDetail, 'images' | 'options' | 'variants' | 'forms'> | null>;
 	loadProductParts(
 		productId: string
-	): Promise<Pick<PublicProductDetail, 'images' | 'options' | 'variants'>>;
+	): Promise<Pick<PublicProductDetail, 'images' | 'options' | 'variants' | 'forms'>>;
 	listCategories(): Promise<Array<Omit<PublicCategory, 'productCount'>>>;
 	countProductsByCategory(): Promise<Map<string, number>>;
 	listBrands(): Promise<PublicBrand[]>;

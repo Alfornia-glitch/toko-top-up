@@ -6,6 +6,7 @@ export type {
 	ProductUpdatedPayload
 } from './contracts.ts';
 export {
+	productFormSchema,
 	productImageSchema,
 	productListSchema,
 	productOptionSchema,
@@ -19,7 +20,10 @@ export type {
 	VariantSnapshot,
 	Product,
 	ProductDetail,
+	ProductFormDetail,
+	ProductFormWrite,
 	ProductImage,
+	ResolvedProductForm,
 	ProductListQuery,
 	ProductListResult,
 	ProductOption,

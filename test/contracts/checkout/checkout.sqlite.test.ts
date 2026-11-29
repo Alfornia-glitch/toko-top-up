@@ -5,7 +5,7 @@ import { cartItems, carts } from '#modules/cart/infra/sqlite/schema.ts';
 import { createCatalogServices } from '#modules/catalog/server.ts';
 import {
 	createCheckoutServices,
-	type AccountFormField,
+	type CheckoutStorefrontLayout,
 	type PaymentGateway
 } from '#modules/checkout/server.ts';
 import { createCustomersServices } from '#modules/customers/server.ts';
@@ -60,7 +60,7 @@ runCheckoutContract({
 		overrides: {
 			orders?: Partial<OrdersService>;
 			marketing?: Partial<MarketingService>;
-			accountForm?: AccountFormField[] | null;
+			layout?: CheckoutStorefrontLayout;
 			gateway?: PaymentGateway;
 		} = {}
 	) =>
@@ -70,7 +70,7 @@ runCheckoutContract({
 			customers,
 			marketing: { marketing: { ...marketing.marketing, ...overrides.marketing } },
 			orders: { orders: { ...orders.orders, ...overrides.orders } },
-			settings: createFakeCheckoutSettings(overrides.accountForm ?? null),
+			settings: createFakeCheckoutSettings(overrides.layout),
 			gateway: overrides.gateway ?? createFakePaymentGateway(),
 			publicBaseUrl: 'https://shop.test'
 		}).checkout,
@@ -99,5 +99,6 @@ runCheckoutContract({
 		}
 		await context.reset();
 	},
-	createProductWithVariant: context.createProductWithVariant
+	createProductWithVariant: context.createProductWithVariant,
+	createProductForm: context.createProductForm
 });

@@ -6,6 +6,7 @@
 		AlertTriangle,
 		BarChart3,
 		Boxes,
+		ClipboardList,
 		Database,
 		FolderTree,
 		Gift,
@@ -75,6 +76,11 @@
 			icon: ScrollText
 		},
 		{ label: () => m.common_settings(), href: '/admin/super/settings', icon: Settings },
+		{
+			label: () => m.components_admin_sidebar_forms(),
+			href: '/admin/super/forms',
+			icon: ClipboardList
+		},
 		{ label: () => m.components_admin_sidebar_theme(), href: '/admin/super/theme', icon: Palette },
 		{
 			label: () => m.components_admin_sidebar_integrations(),

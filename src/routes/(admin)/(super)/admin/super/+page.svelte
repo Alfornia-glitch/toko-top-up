@@ -2,6 +2,7 @@
 	import { onMount, type Component } from 'svelte';
 	import {
 		AlertTriangle,
+		ClipboardList,
 		Database,
 		Package,
 		Plug,
@@ -53,6 +54,12 @@
 			title: m.common_settings(),
 			description: m.admin_super_link_settings_desc(),
 			icon: Settings
+		},
+		{
+			href: '/admin/super/forms',
+			title: m.admin_super_forms_title(),
+			description: m.admin_super_link_forms_desc(),
+			icon: ClipboardList
 		},
 		{
 			href: '/admin/super/integrations',

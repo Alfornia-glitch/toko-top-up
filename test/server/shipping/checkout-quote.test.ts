@@ -91,7 +91,8 @@ function build(fixture: Fixture, shipping?: ShippingQuotes) {
 							brandName: null,
 							imageUrl: null
 						}))
-					)
+					),
+				getProductForms: async () => ok(new Map())
 			},
 			inventory: {
 				reserve: async () => ok(undefined),
@@ -134,7 +135,7 @@ function build(fixture: Fixture, shipping?: ShippingQuotes) {
 		settings: {
 			getShippingMethod: async () => null,
 			getCurrency: async () => 'IDR',
-			getAccountForm: async () => null
+			getStorefrontLayout: async () => 'regular'
 		},
 		gateway: {
 			isAvailable: () => false,
