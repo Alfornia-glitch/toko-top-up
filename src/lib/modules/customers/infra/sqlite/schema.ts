@@ -14,6 +14,8 @@ export const addresses = sqliteTable(
 		region: text('region'),
 		postalCode: text('postal_code'),
 		country: text('country').notNull(),
+		districtId: integer('district_id'),
+		subdistrictId: integer('subdistrict_id'),
 		isDefaultShipping: integer('is_default_shipping', { mode: 'boolean' }).notNull().default(false),
 		isDefaultBilling: integer('is_default_billing', { mode: 'boolean' }).notNull().default(false),
 		createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),

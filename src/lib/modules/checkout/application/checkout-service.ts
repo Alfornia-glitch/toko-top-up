@@ -17,14 +17,16 @@ import type { CatalogServices } from '#modules/catalog/server.ts';
 import type { Address } from '#modules/customers/index.ts';
 import type { CustomersServices } from '#modules/customers/server.ts';
 import type { MarketingServices } from '#modules/marketing/server.ts';
-import type { OrdersServices } from '#modules/orders/server.ts';
+import type { OrdersServices, ShippingSnapshot } from '#modules/orders/server.ts';
 import {
 	validateAccountDetails,
 	type AccountDetail,
 	type CheckoutInput,
 	type CheckoutSettings,
 	type OrderLine,
-	type PlacedOrder
+	type PlacedOrder,
+	type ShippingQuotes,
+	type ShippingRate
 } from '../domain/checkout.ts';
 
 export interface CheckoutDependencies {
@@ -34,6 +36,16 @@ export interface CheckoutDependencies {
 	marketing: Pick<MarketingServices, 'marketing'>;
 	orders: Pick<OrdersServices, 'orders'>;
 	settings: CheckoutSettings;
+	/** Live courier rates. Omitted when the integration is not configured. */
+	shipping?: ShippingQuotes | undefined;
+}
+
+export interface ShippingOptions {
+	/** False when live rates do not apply: no courier integration, or the address has no district. */
+	enabled: boolean;
+	/** Why live rates are off: no courier integration, or the address has no district yet. */
+	reason: 'unconfigured' | 'address_incomplete' | null;
+	rates: ShippingRate[];
 }
 
 export interface CheckoutService {
@@ -49,13 +61,25 @@ export interface CheckoutService {
 	 *
 	 * A failure in step 3 or 4 releases the reserved stock and cancels the
 	 * order, so no step is left half-done.
+	 *
+	 * A live courier id is re-quoted here, so the price always comes from the
+	 * courier and never from the client.
 	 */
 	placeOrder(
 		cartId: string,
 		input: CheckoutInput,
 		actor: Actor | null
 	): Promise<Result<PlacedOrder, AppError>>;
+	/** Live courier rates for the cart delivered to one of the buyer's addresses. */
+	listShippingRates(
+		cartId: string,
+		addressId: string,
+		actor: Actor | null
+	): Promise<Result<ShippingOptions, AppError>>;
 }
+
+/** Used when a variant has no weight set, so couriers still get a sensible parcel weight. */
+export const DEFAULT_WEIGHT_GRAMS = 1000;
 
 interface Snapshot {
 	variantId: string;
@@ -65,6 +89,7 @@ interface Snapshot {
 	stock: number;
 	productName: string;
 	imageUrl: string | null;
+	weightGrams: number | null;
 }
 
 function resolveLines(cart: Cart, snapshots: Map<string, Snapshot>) {
@@ -101,6 +126,29 @@ function resolveLines(cart: Cart, snapshots: Map<string, Snapshot>) {
 	return { lines, subtotal };
 }
 
+/** Parcel weight and goods value for the cart. Unknown variants are skipped; stock is not checked here. */
+function parcelOf(cart: Cart, snapshots: Map<string, Snapshot>) {
+	let weightGrams = 0;
+	let itemValue = 0;
+	const items: ShippingSnapshot['items'] = [];
+
+	for (const item of cart.items) {
+		const variant = snapshots.get(item.variantId);
+		if (!variant) continue;
+		const unitWeight = variant.weightGrams ?? DEFAULT_WEIGHT_GRAMS;
+		weightGrams += unitWeight * item.quantity;
+		itemValue += variant.price * item.quantity;
+		items.push({
+			name: variant.productName,
+			quantity: item.quantity,
+			price: variant.price,
+			weightGrams: unitWeight
+		});
+	}
+
+	return { weightGrams, itemValue, items };
+}
+
 /** Top-up orders store the account details where a delivery address would go. */
 function accountSnapshot(details: AccountDetail[]): Record<string, unknown> {
 	return { type: 'account', accountDetails: details };
@@ -117,12 +165,39 @@ function addressSnapshot(address: Address): Record<string, unknown> {
 		city: address.city,
 		region: address.region,
 		postalCode: address.postalCode,
-		country: address.country
+		country: address.country,
+		districtId: address.districtId,
+		subdistrictId: address.subdistrictId
 	};
 }
 
 export function createCheckoutService(dependencies: CheckoutDependencies): CheckoutService {
-	const { cart, catalog, customers, marketing, orders, settings } = dependencies;
+	const { cart, catalog, customers, marketing, orders, settings, shipping } = dependencies;
+
+	async function snapshotsFor(current: Cart): Promise<Map<string, Snapshot>> {
+		const variantIds = [...new Set(current.items.map((item) => item.variantId))];
+		const rows = unwrap(await catalog.products.getVariantSnapshots(variantIds));
+		return new Map<string, Snapshot>(
+			rows.map((row) => [
+				row.variantId,
+				{
+					variantId: row.variantId,
+					productId: row.productId,
+					sku: row.sku,
+					price: row.price,
+					stock: row.stock,
+					productName: row.productName,
+					imageUrl: row.imageUrl,
+					weightGrams: row.weightGrams
+				}
+			])
+		);
+	}
+
+	/** True when the id was issued by the live courier integration (and it is configured). */
+	function isLiveShipping(shippingId: string | null | undefined): shippingId is string {
+		return !!shippingId && shipping !== undefined && shipping.owns(shippingId);
+	}
 
 	return {
 		async placeOrder(cartId, input, actor) {
@@ -133,51 +208,77 @@ export function createCheckoutService(dependencies: CheckoutDependencies): Check
 					throw new ConflictError('Your cart is empty', { messageKey: 'cart_empty' });
 
 				let destination: Record<string, unknown>;
-				let shipping: number;
+				let flatShipping = 0;
+				let liveAddress: Address | null = null;
 				const accountForm = await settings.getAccountForm();
 
 				if (accountForm) {
 					destination = accountSnapshot(validateAccountDetails(accountForm, input.accountDetails));
-					shipping = 0;
 				} else {
 					if (!input.addressId)
 						throw new UnprocessableError('A delivery address is required', {
 							messageKey: 'address_required'
 						});
 					const address = unwrap(await customers.customers.getAddress(input.addressId, buyer));
-
-					const method = input.shippingId
-						? await settings.getShippingMethod(input.shippingId)
-						: null;
-					if (!method)
-						throw new UnprocessableError('Unknown shipping method', {
-							messageKey: 'shipping_method_unknown'
-						});
-
 					destination = addressSnapshot(address);
-					shipping = method.price;
+
+					if (isLiveShipping(input.shippingId)) {
+						liveAddress = address;
+					} else {
+						const method = input.shippingId
+							? await settings.getShippingMethod(input.shippingId)
+							: null;
+						if (!method)
+							throw new UnprocessableError('Unknown shipping method', {
+								messageKey: 'shipping_method_unknown'
+							});
+						flatShipping = method.price;
+					}
 				}
 
-				const variantIds = [...new Set(current.items.map((item) => item.variantId))];
-				const rows = unwrap(await catalog.products.getVariantSnapshots(variantIds));
-				const snapshots = new Map<string, Snapshot>(
-					rows.map((row) => [
-						row.variantId,
-						{
-							variantId: row.variantId,
-							productId: row.productId,
-							sku: row.sku,
-							price: row.price,
-							stock: row.stock,
-							productName: row.productName,
-							imageUrl: row.imageUrl
-						}
-					])
-				);
+				const snapshots = await snapshotsFor(current);
 				const { lines, subtotal } = resolveLines(current, snapshots);
 
+				let shippingCost = flatShipping;
+				if (liveAddress && shipping && isLiveShipping(input.shippingId)) {
+					if (liveAddress.districtId === null)
+						throw new UnprocessableError(
+							'The delivery address needs a district for courier shipping',
+							{ messageKey: 'shipping_address_incomplete' }
+						);
+
+					const parcel = parcelOf(current, snapshots);
+					const destinationQuery = {
+						districtId: liveAddress.districtId,
+						subdistrictId: liveAddress.subdistrictId,
+						weightGrams: parcel.weightGrams,
+						itemValue: subtotal
+					};
+					const rate = await shipping.quote(destinationQuery, input.shippingId);
+					if (!rate)
+						throw new UnprocessableError('That courier is no longer available for this address', {
+							messageKey: 'shipping_rate_unavailable'
+						});
+
+					const snapshot: ShippingSnapshot = {
+						provider: shipping.provider,
+						rateId: rate.id,
+						service: rate.service,
+						serviceType: rate.serviceType,
+						carrier: rate.carrier,
+						serviceName: rate.serviceName,
+						etd: rate.etd,
+						cost: rate.price,
+						weightGrams: parcel.weightGrams,
+						itemValue: subtotal,
+						items: parcel.items
+					};
+					shippingCost = rate.price;
+					destination = { ...destination, shipping: snapshot };
+				}
+
 				const discount = Math.max(0, Math.min(current.discount, subtotal));
-				const grandTotal = subtotal - discount + shipping;
+				const grandTotal = subtotal - discount + shippingCost;
 
 				let couponId: string | null = null;
 				if (discount > 0 && current.coupon) {
@@ -215,7 +316,7 @@ export function createCheckoutService(dependencies: CheckoutDependencies): Check
 							paymentStatus: manual ? 'pending' : 'paid',
 							subtotal,
 							discount,
-							shipping,
+							shipping: shippingCost,
 							tax: 0,
 							grandTotal,
 							currency: current.currency ?? (await settings.getCurrency()),
@@ -250,6 +351,30 @@ export function createCheckoutService(dependencies: CheckoutDependencies): Check
 
 				unwrap(await cart.cart.markConverted(cartId));
 				return ok(placed);
+			} catch (error) {
+				return err(toAppError(error));
+			}
+		},
+
+		async listShippingRates(cartId, addressId, actor) {
+			try {
+				const buyer = assertActor(actor);
+				const current = unwrap(await cart.cart.getCart(cartId));
+				const address = unwrap(await customers.customers.getAddress(addressId, buyer));
+
+				if (!shipping) return ok({ enabled: false, reason: 'unconfigured', rates: [] });
+				if (address.districtId === null)
+					return ok({ enabled: false, reason: 'address_incomplete', rates: [] });
+				if (current.items.length === 0) return ok({ enabled: true, reason: null, rates: [] });
+
+				const parcel = parcelOf(current, await snapshotsFor(current));
+				const rates = await shipping.listRates({
+					districtId: address.districtId,
+					subdistrictId: address.subdistrictId,
+					weightGrams: parcel.weightGrams,
+					itemValue: parcel.itemValue
+				});
+				return ok({ enabled: true, reason: null, rates });
 			} catch (error) {
 				return err(toAppError(error));
 			}

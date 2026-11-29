@@ -236,8 +236,23 @@ export interface Address {
 	region: string | null;
 	postalCode: string | null;
 	country: string;
+	/** KiriminAja kecamatan and kelurahan ids. Null until the buyer picks an area; live rates need the district. */
+	districtId: number | null;
+	subdistrictId: number | null;
 	isDefaultShipping: boolean;
 	isDefaultBilling: boolean;
+}
+
+/** One live courier service quoted for an address (`GET /api/shipping/rates`). `id` is the shipping id. */
+export interface ShippingRate {
+	id: string;
+	carrier: string;
+	serviceName: string;
+	service: string;
+	serviceType: string;
+	price: number;
+	etd: string | null;
+	group: string | null;
 }
 
 export interface PaymentMethod {
@@ -275,6 +290,9 @@ export interface Shipment {
 	carrier: string;
 	trackingNumber: string;
 	status: string;
+	/** `manual` or the provider name (`kiriminaja`). */
+	provider: string;
+	externalId: string | null;
 	shippedAt: string | null;
 	deliveredAt: string | null;
 }

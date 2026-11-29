@@ -12,6 +12,9 @@ export interface Address {
 	region: string | null;
 	postalCode: string | null;
 	country: string;
+	/** KiriminAja kecamatan and kelurahan ids, needed for live courier rates. */
+	districtId: number | null;
+	subdistrictId: number | null;
 	isDefaultShipping: boolean;
 	isDefaultBilling: boolean;
 	createdAt: Date;
@@ -28,6 +31,8 @@ export interface AddressInput {
 	region?: string | null | undefined;
 	postalCode?: string | null | undefined;
 	country: string;
+	districtId?: number | null | undefined;
+	subdistrictId?: number | null | undefined;
 	isDefaultShipping?: boolean | undefined;
 	isDefaultBilling?: boolean | undefined;
 }
@@ -161,6 +166,8 @@ export function addressPatch(input: AddressInput, now: Date): Partial<Address> {
 	if (input.line2 !== undefined) patch.line2 = input.line2;
 	if (input.region !== undefined) patch.region = input.region;
 	if (input.postalCode !== undefined) patch.postalCode = input.postalCode;
+	if (input.districtId !== undefined) patch.districtId = input.districtId;
+	if (input.subdistrictId !== undefined) patch.subdistrictId = input.subdistrictId;
 	if (input.isDefaultShipping !== undefined) patch.isDefaultShipping = input.isDefaultShipping;
 	if (input.isDefaultBilling !== undefined) patch.isDefaultBilling = input.isDefaultBilling;
 

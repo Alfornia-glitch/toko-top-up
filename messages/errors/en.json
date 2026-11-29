@@ -99,5 +99,14 @@
 	"errors_own_superadmin_forbidden": "You cannot modify your own superadmin access here.",
 	"errors_address_required": "A delivery address is required.",
 	"errors_account_detail_required": "{field} is required.",
-	"errors_account_detail_invalid": "Invalid value for {field}."
+	"errors_account_detail_invalid": "Invalid value for {field}.",
+	"errors_shipping_not_configured": "Live courier shipping is not configured.",
+	"errors_shipping_provider_failed": "The courier service is unavailable right now. Please try again.",
+	"errors_shipping_snapshot_missing": "This order did not choose live courier shipping.",
+	"errors_shipping_address_incomplete": "The delivery address needs a district for courier shipping.",
+	"errors_shipping_rate_unavailable": "That courier is no longer available for this address.",
+	"errors_shipment_exists": "This order already has an active courier shipment.",
+	"errors_shipment_no_schedule": "No pickup slot is available right now.",
+	"errors_shipment_not_found": "No active courier shipment for this order.",
+	"errors_shipment_awb_pending": "The courier has not issued a tracking number (AWB) yet, so the pickup cannot be cancelled."
 }

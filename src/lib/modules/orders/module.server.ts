@@ -2,7 +2,7 @@ import { systemClock, type Clock } from '#shared';
 import type { PostgresDb, SqliteDb } from '#db/core.ts';
 import { createOrdersService, type OrdersService } from './application/orders-service.ts';
 import { createReturnsService, type ReturnsService } from './application/returns-service.ts';
-import type { OrdersUserDirectory } from './domain/orders.ts';
+import type { OrdersUserDirectory, ShipmentProvider } from './domain/orders.ts';
 import { createPostgresOrdersRepository } from './infra/pg/orders-repository.ts';
 import { createPostgresReturnsRepository } from './infra/pg/returns-repository.ts';
 import { createSqliteOrdersRepository } from './infra/sqlite/orders-repository.ts';
@@ -13,9 +13,16 @@ export interface OrdersServices {
 	readonly returns: ReturnsService;
 }
 
+interface OrdersServiceCommon {
+	users: OrdersUserDirectory;
+	clock?: Clock;
+	/** Courier integration; without it the live shipping actions report "not configured". */
+	shipping?: ShipmentProvider;
+}
+
 type OrdersServiceOptions =
-	| { provider: 'postgres'; db: PostgresDb; users: OrdersUserDirectory; clock?: Clock }
-	| { provider: 'sqlite'; db: SqliteDb; users: OrdersUserDirectory; clock?: Clock };
+	| (OrdersServiceCommon & { provider: 'postgres'; db: PostgresDb })
+	| (OrdersServiceCommon & { provider: 'sqlite'; db: SqliteDb });
 
 export function createOrdersServices(options: OrdersServiceOptions): OrdersServices {
 	const clock = options.clock ?? systemClock;
@@ -30,7 +37,7 @@ export function createOrdersServices(options: OrdersServiceOptions): OrdersServi
 			: createSqliteReturnsRepository(options.db);
 
 	return {
-		orders: createOrdersService(repository, options.users, clock),
+		orders: createOrdersService(repository, options.users, clock, options.shipping),
 		returns: createReturnsService(returnsRepository, options.users, clock)
 	};
 }

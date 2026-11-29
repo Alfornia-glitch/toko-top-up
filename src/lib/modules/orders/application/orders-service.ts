@@ -1,4 +1,5 @@
 import {
+	ConflictError,
 	NotFoundError,
 	UnprocessableError,
 	assertActor,
@@ -16,6 +17,9 @@ import {
 import {
 	assertTransitionAllowed,
 	generateOrderNumber,
+	progressedOrderStatus,
+	readShipmentDestination,
+	readShippingSnapshot,
 	toAdminListItem,
 	type AdminOrderDetail,
 	type AdminOrderListItem,
@@ -26,18 +30,73 @@ import {
 	type CustomerOrderSummary,
 	type Order,
 	type OrderEvent,
+	type OrderStatus,
 	type OrderTotals,
 	type OrderListQuery,
 	type OrdersRepository,
 	type OrdersUserDirectory,
 	type OrderUpdateInput,
+	type PickupScheduleSlot,
 	type SalesData,
 	type Shipment,
+	type ShipmentProvider,
+	type ShipmentStatus,
+	type ShipmentTracking,
+	type ShipmentUpdateInput,
 	type UserOrderTotals,
 	type ShipmentCreateInput
 } from '../domain/orders.ts';
 
 type Outcome<T> = Promise<Result<T, AppError>>;
+
+/** Order status each courier-reported shipment status moves the order to (when it moves it at all). */
+const ORDER_STEP_FOR_SHIPMENT: Partial<
+	Record<ShipmentStatus, 'processing' | 'shipped' | 'delivered'>
+> = {
+	processing: 'processing',
+	shipped: 'shipped',
+	delivered: 'delivered'
+};
+
+const SHIPMENT_LABEL: Record<ShipmentStatus, string> = {
+	pending: 'pending',
+	processing: 'processing',
+	shipped: 'shipped',
+	delivered: 'delivered',
+	returned: 'returned',
+	problem: 'reported a problem',
+	cancelled: 'cancelled'
+};
+
+export interface ShipmentUpdateResult {
+	/** False when the update was a repeat or the shipment is unknown. */
+	applied: boolean;
+	orderId: string | null;
+}
+
+export interface KiriminAjaBooking {
+	shipmentId: string;
+	pickupNumber: string | null;
+	order: AdminOrderDetail;
+}
+
+export interface LiveTracking {
+	/** `true` when the courier was queried just now; `false` when the stored shipments are returned. */
+	live: boolean;
+	awb: string | null;
+	courier: string | null;
+	status: string | null;
+	statusCode: string | null;
+	histories: ShipmentTracking['histories'];
+	shipments: Array<{
+		id: string;
+		carrier: string;
+		trackingNumber: string;
+		status: string;
+		shippedAt: Date | null;
+		deliveredAt: Date | null;
+	}>;
+}
 
 export interface OrdersService {
 	listOrders(
@@ -51,6 +110,27 @@ export interface OrdersService {
 		input: ShipmentCreateInput,
 		actor: Actor | null
 	): Outcome<{ shipmentId: string; order: AdminOrderDetail }>;
+	/** Admin: books a pickup with the courier for an order that chose a live rate at checkout. */
+	bookKiriminAjaShipment(
+		id: string,
+		input: { schedule?: string | null | undefined },
+		actor: Actor | null
+	): Outcome<KiriminAjaBooking>;
+	/** Admin: cancels the courier pickup of an active provider shipment that already has an AWB. */
+	cancelKiriminAjaShipment(
+		id: string,
+		reason: string,
+		actor: Actor | null
+	): Outcome<AdminOrderDetail>;
+	/** Admin: pickup slots the courier offers. */
+	listShippingSchedules(actor: Actor | null): Outcome<PickupScheduleSlot[]>;
+	/** Customer: live tracking from the courier when the order has an active provider shipment, otherwise the stored shipments. */
+	getMyTracking(numberOrId: string, actor: Actor | null): Outcome<LiveTracking>;
+	/**
+	 * Service-to-service, used by the courier webhook. Applies a status reported by the courier to
+	 * the matching shipment and moves the order forward. Repeats are no-ops; unknown references are ignored.
+	 */
+	applyShipmentUpdate(input: ShipmentUpdateInput): Outcome<ShipmentUpdateResult>;
 
 	/** Customer operations act on the calling actor's own orders. */
 	listMyOrders(
@@ -85,7 +165,8 @@ export interface OrdersService {
 export function createOrdersService(
 	repository: OrdersRepository,
 	users: OrdersUserDirectory,
-	clock: Clock = systemClock
+	clock: Clock = systemClock,
+	shipping?: ShipmentProvider
 ): OrdersService {
 	async function run<T>(action: () => Promise<T>): Outcome<T> {
 		try {
@@ -133,6 +214,91 @@ export function createOrdersService(
 		const order = await repository.findOrder(id);
 		if (!order) throw new NotFoundError('Order not found', { messageKey: 'order_not_found' });
 		return order;
+	}
+
+	function requireShipping(): ShipmentProvider {
+		if (!shipping)
+			throw new ConflictError('Live shipping is not configured', {
+				messageKey: 'shipping_not_configured'
+			});
+		return shipping;
+	}
+
+	/** Shifts an order out of the statuses that cannot take a shipment. */
+	function assertShippable(order: Order): void {
+		if (['pending', 'cancelled', 'refunded'].includes(order.status)) {
+			throw new UnprocessableError(`Cannot ship an order with status "${order.status}"`, {
+				messageKey: 'order_ship_invalid_status',
+				params: { status: order.status }
+			});
+		}
+	}
+
+	interface ShipmentInsert {
+		carrier: string;
+		trackingNumber: string;
+		status: 'pending' | 'processing' | 'shipped';
+		provider: string;
+		externalId: string | null;
+		eventsJson?: unknown[];
+	}
+
+	/** Creates a shipment row and moves the order along with it. Shared by manual and provider shipments. */
+	async function insertShipment(
+		orderId: string,
+		order: Order,
+		input: ShipmentInsert,
+		actorId: string | null
+	): Promise<string> {
+		const now = clock.now();
+		const shipped = input.status === 'shipped';
+		const shipment: Shipment = {
+			id: newId(),
+			orderId,
+			carrier: input.carrier,
+			trackingNumber: input.trackingNumber,
+			status: input.status,
+			provider: input.provider,
+			externalId: input.externalId,
+			shippedAt: shipped ? now : null,
+			deliveredAt: null,
+			eventsJson: input.eventsJson ?? [],
+			createdAt: now,
+			updatedAt: now
+		};
+
+		const orderPatch: Partial<Order> = shipped
+			? {
+					status: order.status === 'delivered' ? 'delivered' : 'shipped',
+					fulfillmentStatus: 'fulfilled',
+					carrier: input.carrier,
+					trackingNumber: input.trackingNumber,
+					updatedAt: now
+				}
+			: {
+					status: order.status === 'paid' ? 'processing' : order.status,
+					carrier: input.carrier,
+					updatedAt: now
+				};
+
+		const message = shipped
+			? `Shipped with ${input.carrier} (${input.trackingNumber})`
+			: `Pickup requested with ${input.carrier}`;
+
+		await repository.insertShipment(
+			shipment,
+			orderPatch,
+			event(orderId, 'shipment', message, actorId, now)
+		);
+		return shipment.id;
+	}
+
+	function isActiveProviderShipment(shipment: Shipment, providerName: string): boolean {
+		return (
+			shipment.provider === providerName &&
+			shipment.status !== 'cancelled' &&
+			shipment.externalId !== null
+		);
 	}
 
 	return {
@@ -223,47 +389,268 @@ export function createOrdersService(
 			run(async () => {
 				const admin = assertPermission(actor, 'admin:access');
 				const existing = await requireOrder(id);
+				assertShippable(existing);
 
-				if (['pending', 'cancelled', 'refunded'].includes(existing.status)) {
-					throw new UnprocessableError(`Cannot ship an order with status "${existing.status}"`, {
-						messageKey: 'order_ship_invalid_status',
-						params: { status: existing.status }
+				const shipmentId = await insertShipment(
+					id,
+					existing,
+					{
+						carrier: input.carrier,
+						trackingNumber: input.trackingNumber,
+						status: input.status ?? 'shipped',
+						provider: input.provider ?? 'manual',
+						externalId: input.externalId ?? null
+					},
+					admin.id
+				);
+
+				return { shipmentId, order: await adminDetail(await requireOrder(id)) };
+			}),
+
+		bookKiriminAjaShipment: (id, input, actor) =>
+			run(async () => {
+				const admin = assertPermission(actor, 'admin:access');
+				const provider = requireShipping();
+				const order = await requireOrder(id);
+				assertShippable(order);
+
+				const snapshot = readShippingSnapshot(order.shippingAddressJson);
+				if (!snapshot || snapshot.provider !== provider.name) {
+					throw new UnprocessableError('This order did not choose live courier shipping', {
+						messageKey: 'shipping_snapshot_missing'
 					});
 				}
 
-				const now = clock.now();
-				const shipment: Shipment = {
-					id: newId(),
-					orderId: id,
-					carrier: input.carrier,
-					trackingNumber: input.trackingNumber,
-					status: 'shipped',
-					shippedAt: now,
-					deliveredAt: null,
-					eventsJson: [],
-					createdAt: now,
-					updatedAt: now
-				};
+				const shipments = await repository.listShipments(order.id);
+				if (shipments.some((shipment) => isActiveProviderShipment(shipment, provider.name))) {
+					throw new ConflictError('This order already has an active courier shipment', {
+						messageKey: 'shipment_exists'
+					});
+				}
 
-				await repository.insertShipment(
-					shipment,
+				const destination = readShipmentDestination(order.shippingAddressJson);
+				if (!destination) {
+					throw new UnprocessableError(
+						'The delivery address needs a district for courier shipping',
+						{
+							messageKey: 'shipping_address_incomplete'
+						}
+					);
+				}
+
+				let schedule = input.schedule ?? null;
+				if (!schedule) {
+					const slots = await provider.listSchedules();
+					schedule = slots.find((slot) => !slot.expired && !slot.libur)?.clock ?? null;
+				}
+				if (!schedule) {
+					throw new ConflictError('No pickup slot is available right now', {
+						messageKey: 'shipment_no_schedule'
+					});
+				}
+
+				// KiriminAja needs a unique order_id per package, so a re-booking after a cancel gets a suffix.
+				const previous = shipments.filter((shipment) => shipment.provider === provider.name).length;
+				const externalId =
+					previous === 0 ? order.orderNumber : `${order.orderNumber}-${previous + 1}`;
+
+				const pickup = await provider.requestPickup({
+					orderNumber: externalId,
+					schedule,
+					shipping: snapshot,
+					destination,
+					itemValue: snapshot.itemValue,
+					note: order.notes
+				});
+
+				const shipmentId = await insertShipment(
+					order.id,
+					order,
 					{
-						status: existing.status === 'delivered' ? 'delivered' : 'shipped',
-						fulfillmentStatus: 'fulfilled',
-						carrier: input.carrier,
-						trackingNumber: input.trackingNumber,
-						updatedAt: now
+						carrier: snapshot.serviceName,
+						trackingNumber: externalId,
+						status: 'processing',
+						provider: provider.name,
+						externalId,
+						eventsJson: [
+							{
+								at: clock.now(),
+								status: 'pickup_requested',
+								pickupNumber: pickup.pickupNumber,
+								schedule
+							}
+						]
 					},
-					event(
-						id,
-						'shipment',
-						`Shipped with ${input.carrier} (${input.trackingNumber})`,
-						admin.id,
-						now
-					)
+					admin.id
 				);
 
-				return { shipmentId: shipment.id, order: await adminDetail(await requireOrder(id)) };
+				return {
+					shipmentId,
+					pickupNumber: pickup.pickupNumber,
+					order: await adminDetail(await requireOrder(id))
+				};
+			}),
+
+		cancelKiriminAjaShipment: (id, reason, actor) =>
+			run(async () => {
+				const admin = assertPermission(actor, 'admin:access');
+				const provider = requireShipping();
+				const order = await requireOrder(id);
+
+				const shipment = (await repository.listShipments(order.id)).find((candidate) =>
+					isActiveProviderShipment(candidate, provider.name)
+				);
+				if (!shipment) {
+					throw new NotFoundError('No active courier shipment for this order', {
+						messageKey: 'shipment_not_found'
+					});
+				}
+				// Until the courier issues an AWB the placeholder equals the external id, and the
+				// cancel endpoint needs the AWB.
+				if (shipment.trackingNumber === shipment.externalId) {
+					throw new ConflictError(
+						'The courier has not issued an AWB yet, so the pickup cannot be cancelled',
+						{
+							messageKey: 'shipment_awb_pending'
+						}
+					);
+				}
+
+				await provider.cancel(shipment.trackingNumber, reason);
+
+				const now = clock.now();
+				await repository.updateShipment(
+					order.id,
+					shipment.id,
+					{
+						status: 'cancelled',
+						eventsJson: [...(shipment.eventsJson ?? []), { at: now, status: 'cancelled', reason }],
+						updatedAt: now
+					},
+					{ updatedAt: now },
+					[event(order.id, 'shipment', `Shipment cancelled: ${reason}`, admin.id, now)]
+				);
+
+				return adminDetail(await requireOrder(id));
+			}),
+
+		listShippingSchedules: (actor) =>
+			run(async () => {
+				assertPermission(actor, 'admin:access');
+				return requireShipping().listSchedules();
+			}),
+
+		getMyTracking: (numberOrId, actor) =>
+			run(async () => {
+				const userId = assertActor(actor).id;
+				const order = await repository.findOrderForUser(userId, numberOrId);
+				if (!order) throw new NotFoundError('Order not found', { messageKey: 'order_not_found' });
+
+				const shipments = await repository.listShipments(order.id);
+				const stored = shipments.map((shipment) => ({
+					id: shipment.id,
+					carrier: shipment.carrier,
+					trackingNumber: shipment.trackingNumber,
+					status: shipment.status,
+					shippedAt: shipment.shippedAt,
+					deliveredAt: shipment.deliveredAt
+				}));
+
+				const provider = shipping;
+				const active = provider
+					? shipments.find((shipment) => isActiveProviderShipment(shipment, provider.name))
+					: undefined;
+
+				if (provider && active?.externalId) {
+					try {
+						const tracking = await provider.track(active.externalId);
+						return {
+							live: true,
+							awb: tracking.awb,
+							courier: tracking.courier,
+							status: tracking.status,
+							statusCode: tracking.statusCode,
+							histories: tracking.histories,
+							shipments: stored
+						};
+					} catch (cause) {
+						console.error('[orders] live tracking failed, showing stored shipments', cause);
+					}
+				}
+
+				return {
+					live: false,
+					awb: null,
+					courier: null,
+					status: null,
+					statusCode: null,
+					histories: [],
+					shipments: stored
+				};
+			}),
+
+		applyShipmentUpdate: (input) =>
+			run(async () => {
+				let shipment = input.externalId
+					? await repository.findShipmentByExternalId(input.externalId)
+					: null;
+				const awb = input.awb?.trim() || null;
+				if (!shipment && awb) shipment = await repository.findShipmentByTrackingNumber(awb);
+				if (!shipment) return { applied: false, orderId: null };
+
+				const order = await requireOrder(shipment.orderId);
+				const awbChanged = awb !== null && awb !== shipment.trackingNumber;
+				if (shipment.status === input.status && !awbChanged) {
+					return { applied: false, orderId: order.id };
+				}
+
+				const now = clock.now();
+				const at = input.at ?? now;
+				const shipmentPatch: Partial<Shipment> = {
+					status: input.status,
+					eventsJson: [
+						...(shipment.eventsJson ?? []),
+						{ at, status: input.status, awb, note: input.note ?? null }
+					],
+					updatedAt: now
+				};
+				if (awb) shipmentPatch.trackingNumber = awb;
+				if (input.status === 'shipped' && !shipment.shippedAt) shipmentPatch.shippedAt = at;
+				if (input.status === 'delivered') shipmentPatch.deliveredAt = at;
+
+				const orderPatch: Partial<Order> = { updatedAt: now };
+				const step = ORDER_STEP_FOR_SHIPMENT[input.status];
+				const nextStatus: OrderStatus = step
+					? progressedOrderStatus(order.status, step)
+					: order.status;
+				if (nextStatus !== order.status) orderPatch.status = nextStatus;
+				if (step === 'shipped' || step === 'delivered') orderPatch.fulfillmentStatus = 'fulfilled';
+				if (awb) orderPatch.trackingNumber = awb;
+
+				const detail = [awb ? `AWB ${awb}` : null, input.note ?? null].filter(Boolean).join(', ');
+				const events = [
+					event(
+						order.id,
+						'shipment',
+						`Courier update: ${SHIPMENT_LABEL[input.status]}${detail ? ` (${detail})` : ''}`,
+						null,
+						now
+					)
+				];
+				if (nextStatus !== order.status) {
+					events.push(
+						event(
+							order.id,
+							'status_change',
+							`Status changed from ${order.status} to ${nextStatus}`,
+							null,
+							now
+						)
+					);
+				}
+
+				await repository.updateShipment(order.id, shipment.id, shipmentPatch, orderPatch, events);
+				return { applied: true, orderId: order.id };
 			}),
 
 		listMyOrders: (page, actor) =>

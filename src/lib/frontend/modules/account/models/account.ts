@@ -1,5 +1,8 @@
+import type { ShippingRate } from '#lib/frontend/modules/commerce/models.ts';
+
 export type {
 	Address,
+	ShippingRate,
 	GiftCardSummary,
 	NewsletterSubscription,
 	OrderDetail,
@@ -22,6 +25,47 @@ export interface PagedEnvelope<T> extends DataEnvelope<T[]> {
 	total: number;
 }
 
+/** One kecamatan / kelurahan match from `GET /api/shipping/addresses`. */
+export interface ShippingArea {
+	districtId: number;
+	subdistrictId: number | null;
+	label: string;
+	postalCode: string | null;
+}
+
+/** `GET /api/shipping/rates`. `enabled` is false when live shipping is off or the address has no district. */
+export interface ShippingRatesPayload {
+	enabled: boolean;
+	reason: 'unconfigured' | 'address_incomplete' | null;
+	rates: ShippingRate[];
+}
+
+export interface OrderTrackingEntry {
+	at: string | null;
+	status: string;
+	code: string | null;
+}
+
+export interface OrderTrackingShipment {
+	id: string;
+	carrier: string;
+	trackingNumber: string;
+	status: string;
+	shippedAt: string | null;
+	deliveredAt: string | null;
+}
+
+/** `GET /api/orders/[number]/tracking`. Live fields are null when `live` is false. */
+export interface OrderTracking {
+	live: boolean;
+	awb: string | null;
+	courier: string | null;
+	status: string | null;
+	statusCode: string | null;
+	histories: OrderTrackingEntry[];
+	shipments: OrderTrackingShipment[];
+}
+
 export interface AddressInput {
 	label: string | null;
 	recipientName: string;
@@ -32,6 +76,8 @@ export interface AddressInput {
 	region: string | null;
 	postalCode: string | null;
 	country: string;
+	districtId: number | null;
+	subdistrictId: number | null;
 	isDefaultShipping: boolean;
 	isDefaultBilling: boolean;
 }

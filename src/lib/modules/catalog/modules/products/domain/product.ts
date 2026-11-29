@@ -196,6 +196,8 @@ export interface VariantSnapshot {
 	price: number;
 	compareAtPrice: number | null;
 	stock: number;
+	/** Parcel weight in grams; `null` when the merchant has not set it. */
+	weightGrams: number | null;
 	productId: string;
 	productSlug: string;
 	productName: string;

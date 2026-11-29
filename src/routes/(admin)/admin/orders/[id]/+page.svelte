@@ -46,6 +46,8 @@
 		carrier: string;
 		trackingNumber: string;
 		status: string;
+		provider: string;
+		externalId: string | null;
 		shippedAt: string | null;
 		deliveredAt: string | null;
 		createdAt: string;
@@ -105,7 +107,25 @@
 		region?: string;
 		postalCode?: string;
 		country?: string;
+		/** Live courier rate the buyer chose at checkout (see `readShippingSnapshot`). */
+		shipping?: {
+			provider?: string;
+			carrier?: string;
+			serviceName?: string;
+			cost?: number;
+		};
 	};
+
+	/** Pickup slot from `GET .../kiriminaja/schedules`. */
+	type PickupSlot = {
+		clock: string;
+		until: string | null;
+		expired: boolean;
+		libur: boolean;
+	};
+
+	/** A courier shipment in one of these statuses can no longer be cancelled. */
+	const FINAL_SHIPMENT_STATUSES = ['delivered', 'returned'];
 
 	const orderStatuses = [
 		'pending',
@@ -147,6 +167,17 @@
 	let shipping = $state(false);
 	let shipError = $state('');
 
+	let schedules = $state<PickupSlot[]>([]);
+	let schedulesLoading = $state(false);
+	let schedule = $state('');
+	let bookError = $state('');
+	let booking = $state(false);
+
+	let cancelOpen = $state(false);
+	let cancelReason = $state('');
+	let cancelError = $state('');
+	let cancelling = $state(false);
+
 	onMount(() => {
 		void load(page.params.id);
 	});
@@ -169,6 +200,9 @@
 
 			order = payload.data as OrderDetail;
 			syncForm(order);
+			if (isKiriminAjaOrder(order) && !activeKiriminAjaShipment(order)) {
+				void loadSchedules(order.id);
+			}
 		} catch (err) {
 			error = errorMessage(err, 'admin_ops_order_load_failed');
 		} finally {
@@ -201,6 +235,34 @@
 		!order || ['pending', 'cancelled', 'refunded'].includes(order.status)
 	);
 
+	const isKiriminAja = $derived(order ? isKiriminAjaOrder(order) : false);
+	const activeShipment = $derived(order ? activeKiriminAjaShipment(order) : null);
+	const openSlots = $derived(schedules.filter((slot) => !slot.expired && !slot.libur));
+	const chosenService = $derived.by(() => {
+		const shipping = parseAddress(order?.shippingAddressJson)?.shipping;
+		if (!shipping?.serviceName) return null;
+		return {
+			service: [shipping.carrier, shipping.serviceName].filter(Boolean).join(' '),
+			cost: shipping.cost ?? 0
+		};
+	});
+
+	function isKiriminAjaOrder(value: OrderDetail): boolean {
+		return parseAddress(value.shippingAddressJson)?.shipping?.provider === 'kiriminaja';
+	}
+
+	function activeKiriminAjaShipment(value: OrderDetail): Shipment | null {
+		return (
+			value.shipments.find(
+				(shipment) => shipment.provider === 'kiriminaja' && shipment.status !== 'cancelled'
+			) ?? null
+		);
+	}
+
+	function formatSlot(clock: string): string {
+		return formatDateTime(clock.replace(' ', 'T')) || clock;
+	}
+
 	const sortedEvents = $derived(
 		[...(order?.events ?? [])].sort(
 			(a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -224,6 +286,96 @@
 
 	function addressLine(address: AddressShape) {
 		return [address.city, address.region, address.postalCode].filter(Boolean).join(', ');
+	}
+
+	async function loadSchedules(id: string) {
+		schedulesLoading = true;
+
+		try {
+			const response = await fetch(`/api/admin/orders/${id}/shipments/kiriminaja/schedules`);
+			const payload = await response.json().catch(() => ({}));
+
+			if (!response.ok) {
+				throw new Error(errorMessage(payload, 'admin_ops_order_kiriminaja_schedules_failed'));
+			}
+
+			schedules = payload.data as PickupSlot[];
+			const open = schedules.filter((slot) => !slot.expired && !slot.libur);
+			if (!open.some((slot) => slot.clock === schedule)) schedule = open[0]?.clock ?? '';
+		} catch (err) {
+			schedules = [];
+			bookError = errorMessage(err, 'admin_ops_order_kiriminaja_schedules_failed');
+		} finally {
+			schedulesLoading = false;
+		}
+	}
+
+	async function bookPickup(event: SubmitEvent) {
+		event.preventDefault();
+		if (!order) return;
+
+		bookError = '';
+		booking = true;
+
+		try {
+			const response = await fetch(`/api/admin/orders/${order.id}/shipments/kiriminaja`, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(schedule ? { schedule } : {})
+			});
+			const payload = await response.json().catch(() => ({}));
+
+			if (!response.ok) {
+				throw new Error(errorMessage(payload, 'admin_ops_order_kiriminaja_book_failed'));
+			}
+
+			await load(order.id);
+		} catch (err) {
+			bookError = errorMessage(err, 'admin_ops_order_kiriminaja_book_failed');
+		} finally {
+			booking = false;
+		}
+	}
+
+	function openCancel() {
+		cancelReason = '';
+		cancelError = '';
+		cancelOpen = true;
+	}
+
+	async function cancelPickup(event: SubmitEvent) {
+		event.preventDefault();
+		if (!order) return;
+
+		const reason = cancelReason.trim();
+		if (reason.length < 5 || reason.length > 200) {
+			cancelError = m.admin_ops_order_kiriminaja_reason_invalid();
+			return;
+		}
+
+		cancelError = '';
+		cancelling = true;
+
+		try {
+			const response = await fetch(`/api/admin/orders/${order.id}/shipments/kiriminaja/cancel`, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ reason })
+			});
+			const payload = await response.json().catch(() => ({}));
+
+			if (!response.ok) {
+				throw new Error(errorMessage(payload, 'admin_ops_order_kiriminaja_cancel_failed'));
+			}
+
+			cancelOpen = false;
+			cancelReason = '';
+			await load(order.id);
+		} catch (err) {
+			cancelError = errorMessage(err, 'admin_ops_order_kiriminaja_cancel_failed');
+		} finally {
+			cancelling = false;
+		}
 	}
 
 	async function saveFulfillment(event: SubmitEvent) {
@@ -718,6 +870,90 @@
 			</Card.Root>
 		</div>
 
+		{#if isKiriminAja}
+			<Card.Root>
+				<Card.Header>
+					<Card.Title>{m.admin_ops_order_kiriminaja_title()}</Card.Title>
+					<Card.Description>{m.admin_ops_order_kiriminaja_desc()}</Card.Description>
+				</Card.Header>
+				<Card.Content class="space-y-4">
+					{#if chosenService}
+						<p class="text-sm text-muted-foreground">
+							{m.admin_ops_order_kiriminaja_service({
+								service: chosenService.service,
+								cost: formatMoney(chosenService.cost, order.currency)
+							})}
+						</p>
+					{/if}
+
+					{#if activeShipment}
+						<div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+							<div class="space-y-1">
+								<p class="text-sm">{m.admin_ops_order_kiriminaja_booked()}</p>
+								<div class="flex items-center gap-2 text-xs text-muted-foreground">
+									<StatusBadge kind="fulfillment" status={activeShipment.status} />
+									<span>{activeShipment.trackingNumber}</span>
+								</div>
+							</div>
+							<Button
+								variant="outline"
+								onclick={openCancel}
+								disabled={shipmentDisabled ||
+									cancelling ||
+									FINAL_SHIPMENT_STATUSES.includes(activeShipment.status)}
+							>
+								{m.admin_ops_order_kiriminaja_cancel()}
+							</Button>
+						</div>
+					{:else}
+						<form class="grid gap-4 sm:max-w-sm" onsubmit={bookPickup}>
+							<Field.Field>
+								<Field.Label for="kiriminaja-schedule"
+									>{m.admin_ops_order_kiriminaja_schedule()}</Field.Label
+								>
+								<Select.Root type="single" bind:value={schedule}>
+									<Select.Trigger
+										id="kiriminaja-schedule"
+										class="w-full"
+										disabled={schedulesLoading || openSlots.length === 0}
+									>
+										<Select.Value
+											placeholder={schedulesLoading
+												? m.common_loading()
+												: m.admin_ops_order_kiriminaja_no_slots()}
+										/>
+									</Select.Trigger>
+									<Select.Content>
+										{#each openSlots as slot (slot.clock)}
+											<Select.Item value={slot.clock} label={formatSlot(slot.clock)}>
+												{formatSlot(slot.clock)}
+											</Select.Item>
+										{/each}
+									</Select.Content>
+								</Select.Root>
+							</Field.Field>
+
+							{#if bookError}
+								<Field.Error>{bookError}</Field.Error>
+							{/if}
+
+							<div>
+								<Button
+									type="submit"
+									disabled={booking || shipmentDisabled || schedulesLoading || !schedule}
+								>
+									<Truck class="size-4" />
+									{booking
+										? m.admin_ops_order_kiriminaja_booking()
+										: m.admin_ops_order_kiriminaja_book()}
+								</Button>
+							</div>
+						</form>
+					{/if}
+				</Card.Content>
+			</Card.Root>
+		{/if}
+
 		<div class="grid gap-4 lg:grid-cols-2">
 			<Card.Root>
 				<Card.Header>
@@ -735,7 +971,16 @@
 										<div>
 											<p class="text-sm font-medium">{shipment.carrier}</p>
 											<p class="text-xs text-muted-foreground">
-												{shipment.trackingNumber}
+												{shipment.provider === 'kiriminaja'
+													? 'KiriminAja'
+													: m.admin_ops_order_shipment_manual()}
+											</p>
+											<p class="text-xs text-muted-foreground">
+												{#if shipment.externalId && shipment.trackingNumber === shipment.externalId}
+													{m.admin_ops_order_awb_pending()}
+												{:else}
+													{shipment.trackingNumber}
+												{/if}
 											</p>
 										</div>
 										<StatusBadge kind="fulfillment" status={shipment.status} />
@@ -851,6 +1096,53 @@
 					<Button type="submit" disabled={shipping}>
 						<Truck class="size-4" />
 						{shipping ? m.admin_ops_order_creating() : m.admin_ops_order_create_shipment()}
+					</Button>
+				</Dialog.Footer>
+			</form>
+		</Dialog.Content>
+	</Dialog.Root>
+
+	<Dialog.Root bind:open={cancelOpen}>
+		<Dialog.Content class="sm:max-w-md">
+			<Dialog.Header>
+				<Dialog.Title>{m.admin_ops_order_kiriminaja_cancel_title()}</Dialog.Title>
+				<Dialog.Description>{m.admin_ops_order_kiriminaja_cancel_desc()}</Dialog.Description>
+			</Dialog.Header>
+
+			<form class="grid gap-4" onsubmit={cancelPickup}>
+				<Field.Field>
+					<Field.Label for="kiriminaja-cancel-reason"
+						>{m.admin_ops_order_kiriminaja_reason()}</Field.Label
+					>
+					<Textarea
+						id="kiriminaja-cancel-reason"
+						bind:value={cancelReason}
+						rows={3}
+						maxlength={200}
+						required
+					/>
+					<Field.Description>
+						{m.admin_ops_order_kiriminaja_reason_count({ count: cancelReason.trim().length })}
+					</Field.Description>
+				</Field.Field>
+
+				{#if cancelError}
+					<Field.Error>{cancelError}</Field.Error>
+				{/if}
+
+				<Dialog.Footer>
+					<Button
+						type="button"
+						variant="outline"
+						onclick={() => (cancelOpen = false)}
+						disabled={cancelling}
+					>
+						{m.common_cancel()}
+					</Button>
+					<Button type="submit" variant="destructive" disabled={cancelling}>
+						{cancelling
+							? m.admin_ops_order_kiriminaja_cancelling()
+							: m.admin_ops_order_kiriminaja_cancel()}
 					</Button>
 				</Dialog.Footer>
 			</form>

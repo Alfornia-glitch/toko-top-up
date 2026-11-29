@@ -28,6 +28,8 @@ export const addressWriteSchema = z.object({
 	region: z.string().trim().max(120).optional().nullable(),
 	postalCode: z.string().trim().max(32).optional().nullable(),
 	country: z.string().trim().min(1).max(120),
+	districtId: z.number().int().positive().optional().nullable(),
+	subdistrictId: z.number().int().positive().optional().nullable(),
 	isDefaultShipping: z.boolean().optional(),
 	isDefaultBilling: z.boolean().optional()
 });

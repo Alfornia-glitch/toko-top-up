@@ -3,6 +3,7 @@ import type {
 	DataEnvelope,
 	OrderDetail,
 	OrderSummary,
+	OrderTracking,
 	PagedEnvelope
 } from '#lib/frontend/modules/account/models/index.ts';
 
@@ -13,6 +14,14 @@ export function listOrders(page: number, pageSize: number): Promise<PagedEnvelop
 export async function getOrder(orderNumber: string): Promise<OrderDetail> {
 	const payload = await api.get<DataEnvelope<OrderDetail>>(
 		`/api/orders/${encodeURIComponent(orderNumber)}`
+	);
+	return payload.data;
+}
+
+/** Live courier tracking for the buyer's order, or the stored shipments when the courier cannot be reached. */
+export async function getOrderTracking(orderNumber: string): Promise<OrderTracking> {
+	const payload = await api.get<DataEnvelope<OrderTracking>>(
+		`/api/orders/${encodeURIComponent(orderNumber)}/tracking`
 	);
 	return payload.data;
 }

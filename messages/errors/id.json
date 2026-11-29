@@ -99,5 +99,14 @@
 	"errors_own_superadmin_forbidden": "Anda tidak dapat mengubah akses superadmin Anda sendiri di sini.",
 	"errors_address_required": "Alamat pengiriman wajib diisi.",
 	"errors_account_detail_required": "{field} wajib diisi.",
-	"errors_account_detail_invalid": "Nilai {field} tidak valid."
+	"errors_account_detail_invalid": "Nilai {field} tidak valid.",
+	"errors_shipping_not_configured": "Pengiriman kurir langsung belum dikonfigurasi.",
+	"errors_shipping_provider_failed": "Layanan kurir sedang tidak tersedia. Silakan coba lagi.",
+	"errors_shipping_snapshot_missing": "Pesanan ini tidak memilih pengiriman kurir langsung.",
+	"errors_shipping_address_incomplete": "Alamat pengiriman perlu kecamatan untuk pengiriman kurir.",
+	"errors_shipping_rate_unavailable": "Kurir tersebut sudah tidak tersedia untuk alamat ini.",
+	"errors_shipment_exists": "Pesanan ini sudah memiliki pengiriman kurir yang aktif.",
+	"errors_shipment_no_schedule": "Tidak ada jadwal penjemputan yang tersedia saat ini.",
+	"errors_shipment_not_found": "Tidak ada pengiriman kurir yang aktif untuk pesanan ini.",
+	"errors_shipment_awb_pending": "Kurir belum menerbitkan nomor resi (AWB), sehingga penjemputan belum dapat dibatalkan."
 }

@@ -124,5 +124,6 @@
 	"labels_shipping_express": "Express",
 	"labels_shipping_express_desc": "Get your product in 0-1 days",
 	"labels_shipping_basic": "Basic",
-	"labels_shipping_basic_desc": "Get your product in 3-4 days"
+	"labels_shipping_basic_desc": "Get your product in 3-4 days",
+	"labels_fulfillment_problem": "Problem"
 }

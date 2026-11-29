@@ -63,12 +63,24 @@ export interface OrderEvent {
 	createdAt: Date;
 }
 
+/** Shipment statuses. Courier webhooks drive them once a provider booking exists. */
+export type ShipmentStatus =
+	'pending' | 'processing' | 'shipped' | 'delivered' | 'returned' | 'problem' | 'cancelled';
+
 export interface Shipment {
 	id: string;
 	orderId: string;
 	carrier: string;
+	/**
+	 * The courier's AWB once issued. Until then a provider booking stores the order number here,
+	 * the same value as `externalId`, so the column stays non-null and the record is still findable.
+	 */
 	trackingNumber: string;
 	status: string;
+	/** `manual` for shipments entered by hand, or the provider name (`kiriminaja`). */
+	provider: string;
+	/** Reference sent to the provider (the order number for KiriminAja). Used to match webhooks. */
+	externalId: string | null;
 	shippedAt: Date | null;
 	deliveredAt: Date | null;
 	eventsJson: unknown[] | null;
@@ -195,6 +207,191 @@ export interface OrderUpdateInput {
 export interface ShipmentCreateInput {
 	carrier: string;
 	trackingNumber: string;
+	/** Defaults to `shipped`. A provider booking starts as `processing`, without marking the order shipped. */
+	status?: 'pending' | 'processing' | 'shipped' | undefined;
+	/** Defaults to `manual`. */
+	provider?: string | undefined;
+	externalId?: string | null | undefined;
+}
+
+export interface ShipmentUpdateInput {
+	/** Provider reference (our order number for KiriminAja). Preferred lookup. */
+	externalId?: string | null | undefined;
+	/** Fallback lookup when the reference is unknown. */
+	awb?: string | null | undefined;
+	status: ShipmentStatus;
+	/** When the courier reported the change. Defaults to now. */
+	at?: Date | null | undefined;
+	note?: string | null | undefined;
+}
+
+export const KIRIMINAJA_PROVIDER = 'kiriminaja';
+
+/** What checkout froze onto the order when a live courier rate was chosen (stored at `shippingAddressJson.shipping`). */
+export interface ShippingSnapshot {
+	provider: string;
+	rateId: string;
+	service: string;
+	serviceType: string;
+	carrier: string;
+	serviceName: string;
+	etd: string | null;
+	cost: number;
+	weightGrams: number;
+	itemValue: number;
+	items: Array<{ name: string; quantity: number; price: number; weightGrams: number }>;
+}
+
+/** Where a parcel goes, read from the address snapshot on the order. */
+export interface ShipmentDestination {
+	name: string;
+	phone: string;
+	address: string;
+	districtId: number;
+	subdistrictId: number | null;
+	zipcode: string | null;
+}
+
+export interface PickupScheduleSlot {
+	clock: string;
+	until: string | null;
+	expired: boolean;
+	libur: boolean;
+}
+
+export interface ShipmentPickupRequest {
+	orderNumber: string;
+	schedule: string;
+	shipping: ShippingSnapshot;
+	destination: ShipmentDestination;
+	itemValue: number;
+	note: string | null;
+}
+
+export interface ShipmentTrackingEntry {
+	at: string | null;
+	status: string;
+	code: string | null;
+}
+
+export interface ShipmentTracking {
+	awb: string | null;
+	courier: string | null;
+	status: string;
+	statusCode: string | null;
+	histories: ShipmentTrackingEntry[];
+}
+
+/**
+ * Port over a courier integration. The runtime supplies the adapter, so the orders module never
+ * imports the platform client. `name` must match the provider written on shipments.
+ */
+export interface ShipmentProvider {
+	readonly name: string;
+	listSchedules(): Promise<PickupScheduleSlot[]>;
+	requestPickup(request: ShipmentPickupRequest): Promise<{ pickupNumber: string | null }>;
+	track(orderNumber: string): Promise<ShipmentTracking>;
+	cancel(awb: string, reason: string): Promise<void>;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Reads the provider snapshot back from an order's shipping address json, or `null` when absent or malformed. */
+export function readShippingSnapshot(
+	address: Record<string, unknown> | null | undefined
+): ShippingSnapshot | null {
+	const raw = address?.shipping;
+	if (!isRecord(raw)) return null;
+
+	const text = (key: string) => (typeof raw[key] === 'string' ? (raw[key] as string) : null);
+	const number = (key: string) => (typeof raw[key] === 'number' ? (raw[key] as number) : null);
+
+	const provider = text('provider');
+	const rateId = text('rateId');
+	const service = text('service');
+	const serviceType = text('serviceType');
+	const carrier = text('carrier');
+	const serviceName = text('serviceName');
+	const cost = number('cost');
+	const weightGrams = number('weightGrams');
+	const itemValue = number('itemValue');
+	if (
+		!provider ||
+		!rateId ||
+		service === null ||
+		serviceType === null ||
+		!carrier ||
+		!serviceName ||
+		cost === null ||
+		weightGrams === null ||
+		itemValue === null
+	) {
+		return null;
+	}
+
+	const items = Array.isArray(raw.items)
+		? raw.items.filter(isRecord).map((item) => ({
+				name: typeof item.name === 'string' ? item.name : '',
+				quantity: typeof item.quantity === 'number' ? item.quantity : 1,
+				price: typeof item.price === 'number' ? item.price : 0,
+				weightGrams: typeof item.weightGrams === 'number' ? item.weightGrams : 0
+			}))
+		: [];
+
+	return {
+		provider,
+		rateId,
+		service,
+		serviceType,
+		carrier,
+		serviceName,
+		etd: text('etd'),
+		cost,
+		weightGrams,
+		itemValue,
+		items
+	};
+}
+
+/** Reads the delivery destination from the address snapshot; `null` when the district is missing. */
+export function readShipmentDestination(
+	address: Record<string, unknown> | null | undefined
+): ShipmentDestination | null {
+	if (!address) return null;
+	const districtId = address.districtId;
+	if (typeof districtId !== 'number' || !Number.isInteger(districtId)) return null;
+
+	const subdistrictId = typeof address.subdistrictId === 'number' ? address.subdistrictId : null;
+	const line1 = typeof address.line1 === 'string' ? address.line1 : '';
+	const line2 = typeof address.line2 === 'string' ? address.line2 : '';
+
+	return {
+		name: typeof address.recipientName === 'string' ? address.recipientName : '',
+		phone: typeof address.phone === 'string' ? address.phone : '',
+		address: [line1, line2].filter(Boolean).join(', '),
+		districtId,
+		subdistrictId,
+		zipcode: typeof address.postalCode === 'string' ? address.postalCode : null
+	};
+}
+
+/**
+ * Where a courier-reported order goes next. The courier is the source of truth for progress, so a
+ * report may jump ahead (a parcel can be reported shipped before anyone saw it processing) and the
+ * order is set straight to the target. Reports never move an order backwards, and orders that are
+ * pending, cancelled or refunded are left alone.
+ */
+export function progressedOrderStatus(
+	current: OrderStatus,
+	target: 'processing' | 'shipped' | 'delivered'
+): OrderStatus {
+	const path: string[] = ['paid', 'processing', 'shipped', 'delivered'];
+	const from = path.indexOf(current);
+	const to = path.indexOf(target);
+	if (from === -1 || to <= from) return current;
+	return target;
 }
 
 export interface NewOrderItem {
@@ -325,6 +522,16 @@ export interface OrdersRepository {
 	updateOrder(id: string, patch: Partial<Order>, events: OrderEvent[]): Promise<void>;
 	/** Inserts the shipment, patches the order and appends the event atomically. */
 	insertShipment(shipment: Shipment, orderPatch: Partial<Order>, event: OrderEvent): Promise<void>;
+	/** Patches the shipment and its order and appends the events atomically. */
+	updateShipment(
+		orderId: string,
+		shipmentId: string,
+		shipmentPatch: Partial<Shipment>,
+		orderPatch: Partial<Order>,
+		events: OrderEvent[]
+	): Promise<void>;
+	findShipmentByExternalId(externalId: string): Promise<Shipment | null>;
+	findShipmentByTrackingNumber(trackingNumber: string): Promise<Shipment | null>;
 	listSalesOrders(range: DateRange): Promise<SalesOrderRow[]>;
 	topProducts(range: DateRange, limit: number): Promise<TopProductRow[]>;
 	totals(): Promise<OrderTotals>;

@@ -24,6 +24,8 @@ export const addresses = shop.table(
 		region: text('region'),
 		postalCode: text('postal_code'),
 		country: text('country').notNull(),
+		districtId: integer('district_id'),
+		subdistrictId: integer('subdistrict_id'),
 		isDefaultShipping: boolean('is_default_shipping').notNull().default(false),
 		isDefaultBilling: boolean('is_default_billing').notNull().default(false),
 		createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull(),

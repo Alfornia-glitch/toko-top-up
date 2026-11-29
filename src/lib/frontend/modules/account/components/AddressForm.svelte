@@ -7,6 +7,9 @@
 	import * as Field from '#lib/frontend/components/ui/field/index.ts';
 	import { Input } from '#lib/frontend/components/ui/input/index.ts';
 	import { Spinner } from '#lib/frontend/components/ui/spinner/index.ts';
+	import ShippingAreaSearch from '#lib/frontend/modules/account/components/ShippingAreaSearch.svelte';
+	import { areaAddressHints } from '#lib/frontend/modules/account/services/shipping.ts';
+	import type { ShippingArea } from '#lib/frontend/modules/account/models/index.ts';
 
 	interface AddressFormInitial {
 		label?: string | null;
@@ -18,6 +21,8 @@
 		region?: string | null;
 		postalCode?: string | null;
 		country?: string;
+		districtId?: number | null;
+		subdistrictId?: number | null;
 		isDefaultShipping?: boolean;
 		isDefaultBilling?: boolean;
 	}
@@ -32,6 +37,8 @@
 		region: string | null;
 		postalCode: string | null;
 		country: string;
+		districtId: number | null;
+		subdistrictId: number | null;
 		isDefaultShipping: boolean;
 		isDefaultBilling: boolean;
 	}
@@ -66,7 +73,31 @@
 		}))
 	);
 
+	/** Kecamatan / kelurahan picked in the search. Saved addresses have ids but no stored name. */
+	let area = $state<ShippingArea | null>(
+		untrack(() =>
+			initial.districtId
+				? {
+						districtId: initial.districtId,
+						subdistrictId: initial.subdistrictId ?? null,
+						label: '',
+						postalCode: null
+					}
+				: null
+		)
+	);
+
 	let error = $state('');
+
+	function selectArea(next: ShippingArea | null) {
+		area = next;
+		if (!next) return;
+
+		const hints = areaAddressHints(next.label);
+		if (hints.city && !form.city.trim()) form.city = hints.city;
+		if (hints.region && !form.region.trim()) form.region = hints.region;
+		if (next.postalCode) form.postalCode = next.postalCode;
+	}
 
 	function nullable(value: string): string | null {
 		const trimmed = value.trim();
@@ -112,6 +143,8 @@
 				region: nullable(form.region),
 				postalCode: nullable(form.postalCode),
 				country,
+				districtId: area?.districtId ?? null,
+				subdistrictId: area?.subdistrictId ?? null,
 				isDefaultShipping: form.isDefaultShipping,
 				isDefaultBilling: form.isDefaultBilling
 			});
@@ -155,6 +188,10 @@
 				autocomplete="country-name"
 				required
 			/>
+		</Field.Field>
+		<Field.Field class="sm:col-span-2">
+			<Field.Label for="address-account-area">{m.components_shipping_area_label()}</Field.Label>
+			<ShippingAreaSearch id="address-account-area" value={area} onchange={selectArea} />
 		</Field.Field>
 		<Field.Field class="sm:col-span-2">
 			<Field.Label for="address-account-line1">{m.components_address_form_line1()}</Field.Label>

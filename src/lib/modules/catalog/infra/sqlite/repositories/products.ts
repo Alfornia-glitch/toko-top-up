@@ -336,6 +336,7 @@ export function createSqliteProductRepository(db: SqliteDb): ProductRepository {
 					price: productVariants.price,
 					compareAtPrice: productVariants.compareAtPrice,
 					stock: productVariants.stock,
+					weightGrams: productVariants.weightGrams,
 					productId: products.id,
 					productSlug: products.slug,
 					productName: products.name,

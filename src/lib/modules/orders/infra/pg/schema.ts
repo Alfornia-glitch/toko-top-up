@@ -95,12 +95,17 @@ export const shipments = shop.table(
 		carrier: text('carrier').notNull(),
 		trackingNumber: text('tracking_number').notNull(),
 		status: text('status').notNull().default('pending'),
+		provider: text('provider').notNull().default('manual'),
+		externalId: text('external_id'),
 		shippedAt: timestamp('shipped_at', { withTimezone: true, mode: 'date' }),
 		deliveredAt: timestamp('delivered_at', { withTimezone: true, mode: 'date' }),
 		eventsJson: jsonb('events_json').$type<unknown[]>(),
 		...timestamps
 	},
-	(table) => [index('orders_shipments_order_idx').on(table.orderId)]
+	(table) => [
+		index('orders_shipments_order_idx').on(table.orderId),
+		index('orders_shipments_external_idx').on(table.externalId)
+	]
 );
 
 export const payments = shop.table(

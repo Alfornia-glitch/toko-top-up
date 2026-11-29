@@ -398,5 +398,16 @@
 	"checkout_payment_reset": "Reset form",
 	"checkout_payment_placing": "Placing order...",
 	"checkout_payment_place": "Place order",
-	"checkout_payment_secure": "Your payment details are handled securely."
+	"checkout_payment_secure": "Your payment details are handled securely.",
+	"checkout_rates_load_failed": "Courier rates could not be loaded. Try again.",
+	"checkout_rates_empty": "No courier services for this address. Try another address.",
+	"checkout_rates_need_district": "Add the district to this address to see courier rates.",
+	"checkout_rates_edit_address": "Edit address",
+	"checkout_etd_days": "est. {days} days",
+	"account_order_tracking_courier_title": "Courier tracking",
+	"account_order_tracking_status": "Status",
+	"account_order_tracking_no_history": "No courier history yet.",
+	"account_order_tracking_live_unavailable": "Live courier status is unavailable. Showing the latest shipment record.",
+	"account_order_tracking_awb_pending": "Courier has not issued a tracking number yet",
+	"account_order_tracking_shipment_dates": "Shipped {shipped} · Delivered {delivered}"
 }

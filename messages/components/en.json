@@ -420,5 +420,15 @@
 	"components_regular_footer_terms": "Terms & Policies",
 	"components_regular_footer_returns": "Returns & Exchanges",
 	"components_regular_footer_legal": "© {year} {brand}, Made with ❤ for a better web.",
-	"components_admin_sidebar_theme": "Theme"
+	"components_admin_sidebar_theme": "Theme",
+	"components_shipping_area_label": "District / subdistrict",
+	"components_shipping_area_placeholder": "Choose district / subdistrict",
+	"components_shipping_area_saved": "Saved district",
+	"components_shipping_area_search_placeholder": "Search district or subdistrict…",
+	"components_shipping_area_hint": "Used to calculate courier shipping costs.",
+	"components_shipping_area_min_chars": "Type at least 3 characters.",
+	"components_shipping_area_searching": "Searching…",
+	"components_shipping_area_empty": "No matching district found.",
+	"components_shipping_area_search_failed": "District search failed. Try again.",
+	"components_shipping_area_clear": "Clear district"
 }

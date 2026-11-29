@@ -402,5 +402,15 @@
 	"components_regular_footer_terms": "Syarat & kebijakan",
 	"components_regular_footer_returns": "Pengembalian & penukaran",
 	"components_regular_footer_legal": "© {year} {brand}, dibuat dengan ❤ untuk web yang lebih baik.",
-	"components_admin_sidebar_theme": "Tema"
+	"components_admin_sidebar_theme": "Tema",
+	"components_shipping_area_label": "Kecamatan / kelurahan",
+	"components_shipping_area_placeholder": "Pilih kecamatan / kelurahan",
+	"components_shipping_area_saved": "Kecamatan tersimpan",
+	"components_shipping_area_search_placeholder": "Cari kecamatan atau kelurahan…",
+	"components_shipping_area_hint": "Dipakai untuk menghitung ongkos kirim kurir.",
+	"components_shipping_area_min_chars": "Ketik minimal 3 karakter.",
+	"components_shipping_area_searching": "Mencari…",
+	"components_shipping_area_empty": "Tidak ada kecamatan yang cocok.",
+	"components_shipping_area_search_failed": "Pencarian kecamatan gagal. Coba lagi.",
+	"components_shipping_area_clear": "Hapus kecamatan"
 }

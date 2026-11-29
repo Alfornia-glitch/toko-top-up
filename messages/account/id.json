@@ -380,5 +380,16 @@
 	"checkout_payment_reset": "Atur ulang formulir",
 	"checkout_payment_placing": "Membuat pesanan...",
 	"checkout_payment_place": "Buat pesanan",
-	"checkout_payment_secure": "Detail pembayaran Anda diproses dengan aman."
+	"checkout_payment_secure": "Detail pembayaran Anda diproses dengan aman.",
+	"checkout_rates_load_failed": "Ongkos kirim kurir gagal dimuat. Coba lagi.",
+	"checkout_rates_empty": "Tidak ada layanan kurir untuk alamat ini. Coba alamat lain.",
+	"checkout_rates_need_district": "Tambahkan kecamatan pada alamat ini untuk melihat ongkos kirim kurir.",
+	"checkout_rates_edit_address": "Ubah alamat",
+	"checkout_etd_days": "estimasi {days} hari",
+	"account_order_tracking_courier_title": "Pelacakan kurir",
+	"account_order_tracking_status": "Status",
+	"account_order_tracking_no_history": "Belum ada riwayat dari kurir.",
+	"account_order_tracking_live_unavailable": "Status langsung dari kurir belum tersedia. Menampilkan data pengiriman terakhir.",
+	"account_order_tracking_awb_pending": "Nomor resi belum diterbitkan kurir",
+	"account_order_tracking_shipment_dates": "Dikirim {shipped} · Diterima {delivered}"
 }

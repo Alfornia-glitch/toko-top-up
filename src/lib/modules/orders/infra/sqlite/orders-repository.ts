@@ -152,6 +152,34 @@ export function createSqliteOrdersRepository(db: SqliteDb): OrdersRepository {
 			});
 		},
 
+		async updateShipment(orderId, shipmentId, shipmentPatch, orderPatch, events) {
+			db.transaction((tx) => {
+				tx.update(shipments).set(shipmentPatch).where(eq(shipments.id, shipmentId)).run();
+				tx.update(orders).set(orderPatch).where(eq(orders.id, orderId)).run();
+				if (events.length) tx.insert(orderEvents).values(events).run();
+			});
+		},
+
+		async findShipmentByExternalId(externalId) {
+			const [row] = await db
+				.select()
+				.from(shipments)
+				.where(eq(shipments.externalId, externalId))
+				.orderBy(desc(shipments.createdAt))
+				.limit(1);
+			return row ?? null;
+		},
+
+		async findShipmentByTrackingNumber(trackingNumber) {
+			const [row] = await db
+				.select()
+				.from(shipments)
+				.where(eq(shipments.trackingNumber, trackingNumber))
+				.orderBy(desc(shipments.createdAt))
+				.limit(1);
+			return row ?? null;
+		},
+
 		async updatePayments(orderId, patch) {
 			await db.update(payments).set(patch).where(eq(payments.orderId, orderId));
 		},

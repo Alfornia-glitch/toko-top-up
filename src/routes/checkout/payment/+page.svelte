@@ -86,7 +86,13 @@
 	const selectedShipping = $derived(
 		site.shipping.find((option) => option.id === checkout.shippingId) ?? null
 	);
-	const shipping = $derived(isTopup ? 0 : (selectedShipping?.price ?? 0));
+	/** The live KiriminAja rate behind `checkout.shippingId`, when one was chosen at the address step. */
+	const liveRate = $derived(
+		checkout.shippingRate && checkout.shippingRate.id === checkout.shippingId
+			? checkout.shippingRate
+			: null
+	);
+	const shipping = $derived(isTopup ? 0 : (liveRate?.price ?? selectedShipping?.price ?? 0));
 	const total = $derived(cart.total + shipping);
 	const selectedMethod = $derived(methods.find((method) => method.id === paymentMethodId) ?? null);
 
@@ -296,7 +302,7 @@
 	function detailsReady(): boolean {
 		if (isTopup) return isAccountFormComplete(site.accountForm, checkout.accountDetails);
 		return Boolean(
-			checkout.addressId && checkout.shippingId && selectedAddress && selectedShipping
+			checkout.addressId && checkout.shippingId && selectedAddress && (selectedShipping || liveRate)
 		);
 	}
 
@@ -400,7 +406,7 @@
 									</a>
 								</Card.Content>
 							</Card.Root>
-						{:else if selectedAddress && selectedShipping}
+						{:else if selectedAddress && (selectedShipping || liveRate)}
 							<Card.Root>
 								<Card.Content class="flex flex-col gap-4 py-4 sm:flex-row sm:items-start">
 									<div class="flex min-w-0 flex-1 items-start gap-3">
@@ -423,13 +429,22 @@
 									<div class="flex items-center gap-3 sm:flex-col sm:items-end">
 										<div class="flex items-center gap-1.5 text-sm text-muted-foreground">
 											<Truck class="size-4" />
-											<span>{selectedShipping.label}</span>
-											<span class="text-xs">
-												({m.checkout_days_range({
-													min: selectedShipping.minDays,
-													max: selectedShipping.maxDays
-												})})
-											</span>
+											{#if liveRate}
+												<span>{liveRate.serviceName}</span>
+												{#if liveRate.etd}
+													<span class="text-xs"
+														>({m.checkout_etd_days({ days: liveRate.etd })})</span
+													>
+												{/if}
+											{:else if selectedShipping}
+												<span>{selectedShipping.label}</span>
+												<span class="text-xs">
+													({m.checkout_days_range({
+														min: selectedShipping.minDays,
+														max: selectedShipping.maxDays
+													})})
+												</span>
+											{/if}
 										</div>
 										<a
 											href="/checkout/address"

@@ -20,6 +20,9 @@ import { createReportingServices, type ReportingServices } from '#modules/report
 import { createCheckoutSettings } from './adapters/checkout-settings.ts';
 import { createCustomerDirectory } from './adapters/customer-directory.ts';
 import { createReviewDirectory } from './adapters/review-directory.ts';
+import { createCheckoutShippingQuotes } from './adapters/checkout-shipping.ts';
+import { createKiriminAjaShipmentProvider } from './adapters/orders-shipping.ts';
+import { getKiriminAja } from './platform/shipping/index.ts';
 import { createOrdersUserDirectory } from './adapters/orders-users.ts';
 import { createPaymentsHooks } from './adapters/payments-hooks.ts';
 import { loadPaymentsConfig } from './payments-config.server.ts';
@@ -68,6 +71,8 @@ export function createRuntime(
 	}
 
 	const db: Db = sharedDb;
+	// Null unless KiriminAja is configured; checkout then offers only the flat shipping methods.
+	const kiriminaja = getKiriminAja();
 
 	const serviceOptions = () =>
 		dbProvider === 'postgres'
@@ -166,7 +171,11 @@ export function createRuntime(
 	registry.register({
 		name: 'orders',
 		initialize() {
-			orders = createOrdersServices({ ...serviceOptions(), users: createOrdersUserDirectory() });
+			orders = createOrdersServices({
+				...serviceOptions(),
+				users: createOrdersUserDirectory(),
+				shipping: kiriminaja ? createKiriminAjaShipmentProvider(kiriminaja) : undefined
+			});
 		}
 	});
 
@@ -198,7 +207,8 @@ export function createRuntime(
 				customers,
 				marketing,
 				orders,
-				settings: createCheckoutSettings(storefront.storefront)
+				settings: createCheckoutSettings(storefront.storefront),
+				shipping: kiriminaja ? createCheckoutShippingQuotes(kiriminaja) : undefined
 			});
 		}
 	});

@@ -98,5 +98,50 @@ export const variables = defineEnvVars({
 	PAYMENT_EXPIRE_SECRET: {
 		description: 'Shared secret for the scheduled POST /api/internal/payments/expire endpoint',
 		schema: (value) => value
+	},
+	KIRIMINAJA_API_KEY: {
+		description:
+			'KiriminAja API key (Bearer token). Also authenticates webhooks from KiriminAja. Live shipping is enabled only when this and KIRIMINAJA_ORIGIN_DISTRICT_ID are set',
+		schema: (value) => value
+	},
+	KIRIMINAJA_MODE: {
+		description: 'KiriminAja environment: "sandbox" (default) or "production"',
+		schema: (value) => value
+	},
+	KIRIMINAJA_COURIERS: {
+		description: 'Optional comma-separated courier codes that limit the rates shown at checkout',
+		schema: (value) => value
+	},
+	KIRIMINAJA_ORIGIN_DISTRICT_ID: {
+		description: 'KiriminAja kecamatan (district) id of the warehouse the parcels leave from',
+		schema: (value) => value
+	},
+	KIRIMINAJA_ORIGIN_SUBDISTRICT_ID: {
+		description: 'KiriminAja kelurahan (subdistrict) id of the warehouse',
+		schema: (value) => value
+	},
+	KIRIMINAJA_ORIGIN_NAME: {
+		description: 'Sender name printed on pickups',
+		schema: (value) => value
+	},
+	KIRIMINAJA_ORIGIN_PHONE: {
+		description: 'Sender phone number for pickups',
+		schema: (value) => value
+	},
+	KIRIMINAJA_ORIGIN_ADDRESS: {
+		description: 'Full street address of the warehouse',
+		schema: (value) => value
+	},
+	KIRIMINAJA_ORIGIN_ZIPCODE: {
+		description: 'Postal code of the warehouse',
+		schema: (value) => value
+	},
+	KIRIMINAJA_ORIGIN_LAT: {
+		description: 'Latitude of the warehouse',
+		schema: (value) => value
+	},
+	KIRIMINAJA_ORIGIN_LNG: {
+		description: 'Longitude of the warehouse',
+		schema: (value) => value
 	}
 });

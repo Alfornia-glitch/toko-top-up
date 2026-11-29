@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
-	import { errorMessage } from '#lib/frontend/i18n/index.ts';
+	import { enumLabel, errorMessage } from '#lib/frontend/i18n/index.ts';
 	import { timelineMessage } from '#lib/frontend/i18n/events.ts';
 	import {
 		listOrders,
 		getOrder,
+		getOrderTracking,
+		type OrderTracking,
 		type TimelineEntry,
 		isUnauthorized
 	} from '#lib/frontend/modules/account/index.ts';
@@ -33,6 +35,7 @@
 
 	let orders = $state<OrderSummary[]>([]);
 	let order = $state<OrderDetail | null>(null);
+	let tracking = $state<OrderTracking | null>(null);
 	let loading = $state(true);
 	let error = $state('');
 
@@ -66,6 +69,34 @@
 		});
 	});
 
+	/** Courier history, newest first. */
+	const trackingHistory = $derived.by(() => {
+		const time = (value: string | null) => (value ? new Date(value).getTime() : 0);
+		return [...(tracking?.histories ?? [])].sort(
+			(first, second) => time(second.at) - time(first.at)
+		);
+	});
+
+	/**
+	 * A KiriminAja shipment keeps its order number (suffixed `-N` on a re-booking) as the tracking
+	 * number until the courier issues an AWB.
+	 */
+	function isAwbPending(trackingNumber: string): boolean {
+		return (
+			order !== null &&
+			(trackingNumber === order.orderNumber || trackingNumber.startsWith(`${order.orderNumber}-`))
+		);
+	}
+
+	async function loadTracking(orderNumber: string) {
+		try {
+			tracking = await getOrderTracking(orderNumber);
+		} catch (cause) {
+			if (isUnauthorized(cause)) throw cause;
+			tracking = null;
+		}
+	}
+
 	function redirectToLogin() {
 		const target = `${page.url.pathname}${page.url.search}`;
 		void goto(`/login?redirectTo=${encodeURIComponent(target)}`, { replaceState: true });
@@ -83,6 +114,7 @@
 	async function load(requested: string | null) {
 		loading = true;
 		error = '';
+		tracking = null;
 
 		try {
 			orders = (await listOrders(1, 50)).data;
@@ -105,6 +137,8 @@
 					order = null;
 				}
 			}
+
+			if (order) await loadTracking(order.orderNumber);
 		} catch (cause) {
 			order = null;
 			handleError(cause);
@@ -424,6 +458,118 @@
 										{formatMoney(order.grandTotal, order.currency)}
 									</p>
 								</div>
+							</div>
+
+							<div
+								class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[12px]"
+								data-name="Courier Tracking"
+							>
+								<p
+									class="relative w-full shrink-0 font-['Geist:SemiBold'] text-[20px] leading-[28px] font-semibold [word-break:break-word] text-[#0a0a0a]"
+								>
+									{m.account_order_tracking_courier_title()}
+								</p>
+								{#if tracking?.live}
+									<div
+										class="grid w-full gap-[12px] rounded-[8px] bg-[#f5f5f5] p-[16px] sm:grid-cols-3"
+									>
+										<div>
+											<p class="font-['Geist:Regular'] text-[14px] leading-[20px] text-[#737373]">
+												{m.account_order_tracking_carrier()}
+											</p>
+											<p
+												class="font-['Geist:Medium'] text-[16px] leading-[24px] font-medium text-[#0a0a0a]"
+											>
+												{tracking.courier ?? '—'}
+											</p>
+										</div>
+										<div>
+											<p class="font-['Geist:Regular'] text-[14px] leading-[20px] text-[#737373]">
+												{m.account_order_tracking_number()}
+											</p>
+											<p
+												class="font-['Geist:Medium'] text-[16px] leading-[24px] font-medium text-[#0a0a0a]"
+											>
+												{tracking.awb ?? '—'}
+											</p>
+										</div>
+										<div>
+											<p class="font-['Geist:Regular'] text-[14px] leading-[20px] text-[#737373]">
+												{m.account_order_tracking_status()}
+											</p>
+											<p
+												class="font-['Geist:Medium'] text-[16px] leading-[24px] font-medium text-[#0a0a0a]"
+											>
+												{tracking.status ?? '—'}
+											</p>
+										</div>
+									</div>
+
+									{#if trackingHistory.length === 0}
+										<p class="font-['Geist:Regular'] text-[16px] leading-[24px] text-[#737373]">
+											{m.account_order_tracking_no_history()}
+										</p>
+									{:else}
+										<ol class="relative flex w-full flex-col content-stretch items-start">
+											{#each trackingHistory as entry, index (`${entry.at}-${index}`)}
+												<li
+													class="relative flex w-full shrink-0 content-stretch items-start gap-[16px]"
+												>
+													<div
+														class="mt-[7px] size-[10px] shrink-0 rounded-full bg-[#171717]"
+													></div>
+													<div
+														class="relative flex min-w-px flex-[1_0_0] flex-col content-stretch items-start gap-[4px] border-l border-[#e5e5e5] pb-[20px] pl-[16px]"
+													>
+														<p
+															class="font-['Geist:Medium'] text-[16px] leading-[24px] font-medium [word-break:break-word] text-[#0a0a0a]"
+														>
+															{entry.status}
+														</p>
+														<p
+															class="font-['Geist:Regular'] text-[14px] leading-[20px] text-[#737373]"
+														>
+															{formatDateTime(entry.at) || '—'}
+														</p>
+													</div>
+												</li>
+											{/each}
+										</ol>
+									{/if}
+								{:else if tracking && tracking.shipments.length > 0}
+									<p class="font-['Geist:Regular'] text-[14px] leading-[20px] text-[#737373]">
+										{m.account_order_tracking_live_unavailable()}
+									</p>
+									<ul class="flex w-full flex-col gap-[12px]">
+										{#each tracking.shipments as shipment (shipment.id)}
+											<li
+												class="flex w-full flex-col gap-[4px] rounded-[8px] bg-[#f5f5f5] p-[16px]"
+											>
+												<div class="flex flex-wrap items-center justify-between gap-[8px]">
+													<p
+														class="font-['Geist:Medium'] text-[16px] leading-[24px] font-medium text-[#0a0a0a]"
+													>
+														{shipment.carrier}
+													</p>
+													<Badge variant="secondary"
+														>{enumLabel('fulfillment', shipment.status)}</Badge
+													>
+												</div>
+												<p class="font-['Geist:Regular'] text-[14px] leading-[20px] text-[#737373]">
+													{isAwbPending(shipment.trackingNumber)
+														? m.account_order_tracking_awb_pending()
+														: shipment.trackingNumber}
+												</p>
+												<p class="font-['Geist:Regular'] text-[14px] leading-[20px] text-[#737373]">
+													{m.account_order_tracking_shipment_dates({
+														shipped: formatDateTime(shipment.shippedAt) || '—',
+														delivered: formatDateTime(shipment.deliveredAt) || '—'
+													})}
+												</p>
+											</li>
+										{/each}
+									</ul>
+								{/if}
 							</div>
 
 							<div

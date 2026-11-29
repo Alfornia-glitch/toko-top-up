@@ -110,6 +110,8 @@ export function createCustomerService(
 					region: input.region ?? null,
 					postalCode: input.postalCode ?? null,
 					country: input.country,
+					districtId: input.districtId ?? null,
+					subdistrictId: input.subdistrictId ?? null,
 					isDefaultShipping: input.isDefaultShipping ?? false,
 					isDefaultBilling: input.isDefaultBilling ?? false,
 					createdAt: now,

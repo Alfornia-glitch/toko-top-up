@@ -124,5 +124,6 @@
 	"labels_shipping_express": "Ekspres",
 	"labels_shipping_express_desc": "Produk Anda tiba dalam 0-1 hari",
 	"labels_shipping_basic": "Hemat",
-	"labels_shipping_basic_desc": "Produk Anda tiba dalam 3-4 hari"
+	"labels_shipping_basic_desc": "Produk Anda tiba dalam 3-4 hari",
+	"labels_fulfillment_problem": "Bermasalah"
 }

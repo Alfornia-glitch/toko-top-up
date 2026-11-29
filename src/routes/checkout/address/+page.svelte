@@ -27,11 +27,17 @@
 	import { Spinner } from '#lib/frontend/components/ui/spinner/index.ts';
 	import { api, ApiError, unwrap } from '#lib/frontend/modules/shared/http.ts';
 	import CheckoutSteps from '#lib/frontend/modules/commerce/components/CheckoutSteps.svelte';
+	import ShippingAreaSearch from '#lib/frontend/modules/account/components/ShippingAreaSearch.svelte';
+	import {
+		areaAddressHints,
+		listShippingRates
+	} from '#lib/frontend/modules/account/services/shipping.ts';
+	import type { ShippingArea } from '#lib/frontend/modules/account/models/index.ts';
 	import { cart } from '#lib/frontend/modules/commerce/cart.svelte.ts';
 	import { site } from '#lib/frontend/modules/commerce/site.svelte.ts';
 	import { checkout } from '#lib/frontend/modules/commerce/checkout.svelte.ts';
 	import { formatMoney } from '#lib/frontend/modules/commerce/format.ts';
-	import type { Address } from '#lib/frontend/modules/commerce/models.ts';
+	import type { Address, ShippingRate } from '#lib/frontend/modules/commerce/models.ts';
 
 	interface AddressForm {
 		label: string;
@@ -47,12 +53,21 @@
 		isDefaultBilling: boolean;
 	}
 
+	/** `live`: KiriminAja rates are the options. `flat`: the admin's flat methods. */
+	type RatesStatus = 'idle' | 'loading' | 'live' | 'flat' | 'error';
+
 	let addresses = $state<Address[]>([]);
 	let loadingAddresses = $state(false);
 	let ready = $state(false);
 	let submitting = $state(false);
 	let error = $state('');
 	let formError = $state('');
+	let ratesStatus = $state<RatesStatus>('idle');
+	let rates = $state<ShippingRate[]>([]);
+	let ratesReason = $state<'unconfigured' | 'address_incomplete' | null>(null);
+	let newArea = $state<ShippingArea | null>(null);
+	/** Guards against an older rates request finishing after a newer one. */
+	let ratesRequest = 0;
 
 	let form = $state<AddressForm>({
 		label: '',
@@ -68,13 +83,36 @@
 		isDefaultBilling: false
 	});
 
+	const selectedAddress = $derived(
+		addresses.find((address) => address.id === checkout.addressId) ?? null
+	);
 	const selectedShipping = $derived(
 		site.shipping.find((option) => option.id === checkout.shippingId) ?? null
 	);
-	const shipping = $derived(selectedShipping?.price ?? 0);
+	const liveRate = $derived(
+		checkout.shippingRate && checkout.shippingRate.id === checkout.shippingId
+			? checkout.shippingRate
+			: null
+	);
+	const shipping = $derived(liveRate?.price ?? selectedShipping?.price ?? 0);
 	const total = $derived(cart.total + shipping);
+	/** Live rates are configured but off for this address until it has a kecamatan. */
+	const needsDistrict = $derived(
+		ratesStatus === 'flat' && ratesReason === 'address_incomplete' && selectedAddress !== null
+	);
+
+	function selectNewArea(next: ShippingArea | null) {
+		newArea = next;
+		if (!next) return;
+
+		const hints = areaAddressHints(next.label);
+		if (hints.city && !form.city.trim()) form.city = hints.city;
+		if (hints.region && !form.region.trim()) form.region = hints.region;
+		if (next.postalCode) form.postalCode = next.postalCode;
+	}
 
 	function resetForm() {
+		newArea = null;
 		form = {
 			label: '',
 			recipientName: '',
@@ -100,6 +138,69 @@
 
 		const preferred = addresses.find((address) => address.isDefaultShipping) ?? addresses[0];
 		checkout.selectAddress(preferred.id);
+	}
+
+	function applyRateDefault() {
+		if (rates.length === 0) {
+			checkout.selectShipping('');
+			return;
+		}
+
+		const current = rates.find((rate) => rate.id === checkout.shippingId) ?? rates[0];
+		checkout.selectRate(current);
+	}
+
+	function chooseRate(id: string) {
+		const rate = rates.find((option) => option.id === id);
+		if (rate) checkout.selectRate(rate);
+	}
+
+	function chooseAddress(id: string) {
+		checkout.selectAddress(id);
+		void loadRates();
+	}
+
+	/** Loads live courier rates for the selected address, or falls back to the flat methods. */
+	async function loadRates() {
+		const address = addresses.find((item) => item.id === checkout.addressId) ?? null;
+		const request = ++ratesRequest;
+
+		if (!address) {
+			rates = [];
+			ratesStatus = 'flat';
+			applyShippingDefault();
+			return;
+		}
+
+		ratesStatus = 'loading';
+
+		try {
+			const payload = await listShippingRates(address.id);
+			if (request !== ratesRequest) return;
+			ratesReason = payload.reason;
+
+			if (payload.enabled) {
+				rates = payload.rates;
+				ratesStatus = 'live';
+				applyRateDefault();
+				return;
+			}
+
+			rates = [];
+			ratesStatus = 'flat';
+			if (checkout.shippingRate) checkout.selectShipping('');
+			applyShippingDefault();
+		} catch (cause) {
+			if (request !== ratesRequest) return;
+
+			if (cause instanceof ApiError && cause.status === 401) {
+				await goto('/login?redirectTo=/checkout/address');
+				return;
+			}
+
+			rates = [];
+			ratesStatus = 'error';
+		}
 	}
 
 	function applyShippingDefault() {
@@ -157,14 +258,16 @@
 					region: form.region.trim() || null,
 					postalCode: form.postalCode.trim() || null,
 					country: form.country.trim(),
+					districtId: newArea?.districtId ?? null,
+					subdistrictId: newArea?.subdistrictId ?? null,
 					isDefaultShipping: form.isDefaultShipping,
 					isDefaultBilling: form.isDefaultBilling
 				})
 			);
 
 			addresses = [created, ...addresses];
-			checkout.selectAddress(created.id);
 			resetForm();
+			chooseAddress(created.id);
 		} catch (cause) {
 			if (cause instanceof ApiError && cause.status === 401) {
 				await goto('/login?redirectTo=/checkout/address');
@@ -185,6 +288,11 @@
 			return;
 		}
 
+		if (ratesStatus === 'error') {
+			error = m.checkout_rates_load_failed();
+			return;
+		}
+
 		if (!checkout.shippingId) {
 			error = m.checkout_address_speed_required();
 			return;
@@ -202,7 +310,7 @@
 			return;
 		}
 		await loadAddresses();
-		applyShippingDefault();
+		await loadRates();
 		ready = true;
 	}
 
@@ -283,7 +391,7 @@
 								{:else}
 									<RadioGroup.Root
 										value={checkout.addressId}
-										onValueChange={(value) => checkout.selectAddress(value)}
+										onValueChange={(value) => chooseAddress(value)}
 										class="flex flex-col gap-3"
 									>
 										{#each addresses as address (address.id)}
@@ -350,46 +458,116 @@
 								<Card.Description>{m.checkout_address_speed_description()}</Card.Description>
 							</Card.Header>
 							<Card.Content>
-								{#if site.shipping.length === 0}
-									<p class="text-sm text-muted-foreground">
-										{m.checkout_address_speed_unavailable()}
-									</p>
-								{:else}
-									<RadioGroup.Root
-										value={checkout.shippingId}
-										onValueChange={(value) => checkout.selectShipping(value)}
-										class="grid gap-3 sm:grid-cols-2"
+								{#if ratesStatus === 'loading'}
+									<div class="grid gap-3 sm:grid-cols-2" aria-busy="true" aria-live="polite">
+										<Skeleton class="h-24 w-full rounded-xl" />
+										<Skeleton class="h-24 w-full rounded-xl" />
+									</div>
+								{:else if ratesStatus === 'error'}
+									<div
+										class="flex flex-col items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+										role="alert"
 									>
-										{#each site.shipping as option (option.id)}
-											<label
-												class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors {checkout.shippingId ===
-												option.id
-													? 'border-primary bg-muted/30 ring-1 ring-primary/20'
-													: 'hover:bg-muted/30'}"
-											>
-												<RadioGroup.Item
-													value={option.id}
-													class="mt-0.5"
-													aria-label={option.label}
-												/>
-												<div class="flex min-w-0 flex-1 flex-col gap-1">
-													<div class="flex items-start justify-between gap-2">
-														<span class="text-sm font-medium text-foreground">
-															{option.label}
-														</span>
-														<Badge variant="secondary">
-															{formatMoney(option.price, cart.currency)}
-														</Badge>
+										<p>{m.checkout_rates_load_failed()}</p>
+										<Button type="button" variant="outline" size="sm" onclick={() => loadRates()}>
+											{m.common_retry()}
+										</Button>
+									</div>
+								{:else if ratesStatus === 'live'}
+									{#if rates.length === 0}
+										<p class="text-sm text-muted-foreground">{m.checkout_rates_empty()}</p>
+									{:else}
+										<RadioGroup.Root
+											value={checkout.shippingId}
+											onValueChange={(value) => chooseRate(value)}
+											class="grid gap-3 sm:grid-cols-2"
+										>
+											{#each rates as rate (rate.id)}
+												<label
+													class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors {checkout.shippingId ===
+													rate.id
+														? 'border-primary bg-muted/30 ring-1 ring-primary/20'
+														: 'hover:bg-muted/30'}"
+												>
+													<RadioGroup.Item
+														value={rate.id}
+														class="mt-0.5"
+														aria-label={rate.serviceName}
+													/>
+													<div class="flex min-w-0 flex-1 flex-col gap-1">
+														<div class="flex items-start justify-between gap-2">
+															<span class="text-sm font-medium text-foreground">
+																{rate.serviceName}
+															</span>
+															<Badge variant="secondary">
+																{formatMoney(rate.price, cart.currency)}
+															</Badge>
+														</div>
+														<p class="text-sm text-muted-foreground">{rate.carrier}</p>
+														{#if rate.etd}
+															<p class="flex items-center gap-1.5 text-xs text-muted-foreground">
+																<Truck class="size-3.5" />
+																{m.checkout_etd_days({ days: rate.etd })}
+															</p>
+														{/if}
 													</div>
-													<p class="text-sm text-muted-foreground">{option.description}</p>
-													<p class="flex items-center gap-1.5 text-xs text-muted-foreground">
-														<Truck class="size-3.5" />
-														{m.checkout_days_range({ min: option.minDays, max: option.maxDays })}
-													</p>
-												</div>
-											</label>
-										{/each}
-									</RadioGroup.Root>
+												</label>
+											{/each}
+										</RadioGroup.Root>
+									{/if}
+								{:else}
+									{#if site.shipping.length === 0}
+										<p class="text-sm text-muted-foreground">
+											{m.checkout_address_speed_unavailable()}
+										</p>
+									{:else}
+										<RadioGroup.Root
+											value={checkout.shippingId}
+											onValueChange={(value) => checkout.selectShipping(value)}
+											class="grid gap-3 sm:grid-cols-2"
+										>
+											{#each site.shipping as option (option.id)}
+												<label
+													class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors {checkout.shippingId ===
+													option.id
+														? 'border-primary bg-muted/30 ring-1 ring-primary/20'
+														: 'hover:bg-muted/30'}"
+												>
+													<RadioGroup.Item
+														value={option.id}
+														class="mt-0.5"
+														aria-label={option.label}
+													/>
+													<div class="flex min-w-0 flex-1 flex-col gap-1">
+														<div class="flex items-start justify-between gap-2">
+															<span class="text-sm font-medium text-foreground">
+																{option.label}
+															</span>
+															<Badge variant="secondary">
+																{formatMoney(option.price, cart.currency)}
+															</Badge>
+														</div>
+														<p class="text-sm text-muted-foreground">{option.description}</p>
+														<p class="flex items-center gap-1.5 text-xs text-muted-foreground">
+															<Truck class="size-3.5" />
+															{m.checkout_days_range({ min: option.minDays, max: option.maxDays })}
+														</p>
+													</div>
+												</label>
+											{/each}
+										</RadioGroup.Root>
+									{/if}
+									{#if needsDistrict}
+										<p
+											class="mt-4 rounded-lg border bg-muted/40 px-4 py-3 text-sm text-muted-foreground"
+											role="status"
+										>
+											{m.checkout_rates_need_district()}
+											<a href="/account/addresses" class="font-medium underline underline-offset-4">
+												{m.checkout_rates_edit_address()}
+											</a>
+										</p>
+									{/if}
 								{/if}
 							</Card.Content>
 						</Card.Root>
@@ -437,6 +615,16 @@
 												bind:value={form.country}
 												autocomplete="country-name"
 												required
+											/>
+										</Field.Field>
+										<Field.Field class="sm:col-span-2">
+											<Field.Label for="address-area"
+												>{m.components_shipping_area_label()}</Field.Label
+											>
+											<ShippingAreaSearch
+												id="address-area"
+												value={newArea}
+												onchange={selectNewArea}
 											/>
 										</Field.Field>
 										<Field.Field class="sm:col-span-2">

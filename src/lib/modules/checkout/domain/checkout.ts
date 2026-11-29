@@ -21,6 +21,44 @@ export interface ShippingMethod {
 	price: number;
 }
 
+/** Where and how heavy the cart is, as a courier needs it to quote a rate. */
+export interface ShippingDestination {
+	districtId: number;
+	subdistrictId: number | null;
+	weightGrams: number;
+	itemValue: number;
+}
+
+/** One courier service quoted for a destination. `id` is the shipping id the buyer selects. */
+export interface ShippingRate {
+	id: string;
+	/** Courier brand shown to the buyer and printed on the shipment. */
+	carrier: string;
+	/** Courier service name shown to the buyer (for example "JNE REG"). */
+	serviceName: string;
+	/** Provider's service code and type, needed to book the pickup later. */
+	service: string;
+	serviceType: string;
+	price: number;
+	etd: string | null;
+	group: string | null;
+}
+
+/**
+ * Port over a live courier integration. Checkout only sees rates through it, so the
+ * platform client stays out of the module. Without an adapter, checkout falls back to the
+ * flat shipping methods.
+ */
+export interface ShippingQuotes {
+	/** Provider name, written onto the order's shipping snapshot (for example `kiriminaja`). */
+	readonly provider: string;
+	/** True for shipping ids this provider issued, so checkout knows to quote them live. */
+	owns(shippingId: string): boolean;
+	listRates(destination: ShippingDestination): Promise<ShippingRate[]>;
+	/** Re-quotes one rate server-side; `null` when the courier no longer offers it. */
+	quote(destination: ShippingDestination, shippingId: string): Promise<ShippingRate | null>;
+}
+
 /**
  * Port over the storefront settings checkout depends on (shipping methods and
  * the default currency). Those live in site settings, so the runtime supplies the adapter.
