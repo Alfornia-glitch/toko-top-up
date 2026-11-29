@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { ArrowRight, Minus, Plus, ShoppingCart, Tag, Trash2 } from '@lucide/svelte';
 	import SiteHeader from '#lib/frontend/components/SiteHeader.svelte';
@@ -14,18 +14,28 @@
 	import { Skeleton } from '#lib/frontend/components/ui/skeleton/index.ts';
 	import { Spinner } from '#lib/frontend/components/ui/spinner/index.ts';
 	import CheckoutSteps from '#lib/frontend/modules/commerce/components/CheckoutSteps.svelte';
+	import ProductAccountForms from '#lib/frontend/modules/commerce/components/ProductAccountForms.svelte';
 	import { cart } from '#lib/frontend/modules/commerce/cart.svelte.ts';
+	import { checkout } from '#lib/frontend/modules/commerce/checkout.svelte.ts';
 	import { site } from '#lib/frontend/modules/commerce/site.svelte.ts';
 	import { formatMoney } from '#lib/frontend/modules/commerce/format.ts';
 	import { cartForms } from '#lib/frontend/modules/commerce/cart-forms.svelte.ts';
+	import {
+		accountErrorsByProduct,
+		focusFirstInvalidField,
+		isCheckoutFormsComplete
+	} from '#lib/frontend/modules/commerce/account-form.ts';
 
 	let couponCode = $state('');
 	let couponError = $state('');
+	/** Account errors show after a blocked checkout, then follow the values as they change. */
+	let accountSubmitted = $state(false);
 
 	// Product forms follow the cart lines, so reload them whenever the products change.
 	const productKey = $derived(cart.items.map((item) => item.productId).join('|'));
 
 	onMount(() => {
+		checkout.load();
 		void cart.refresh();
 		void site.ensure();
 	});
@@ -40,6 +50,24 @@
 	const nextStep = $derived(
 		isTopup || cartForms.needed ? '/checkout/account' : '/checkout/address'
 	);
+
+	const shownErrors = $derived(
+		accountSubmitted
+			? accountErrorsByProduct(cartForms.groups, checkout.chosenForm, checkout.formValues)
+			: {}
+	);
+
+	/** Checkout waits until every product's selected account form is complete. */
+	async function continueToNext() {
+		if (!isCheckoutFormsComplete(cartForms.groups, checkout.chosenForm, checkout.formValues)) {
+			accountSubmitted = true;
+			await tick();
+			focusFirstInvalidField();
+			return;
+		}
+
+		await goto(nextStep);
+	}
 
 	const discountAmount = $derived(cart.discount > 0 ? -cart.discount : 0);
 	const shipping = $derived(cart.cart?.shipping ?? 0);
@@ -249,6 +277,32 @@
 								{/each}
 							</div>
 						{/if}
+
+						{#if cartForms.needed}
+							<section class="flex flex-col gap-4" aria-labelledby="cart-account-title">
+								<div class="flex flex-col gap-1">
+									<h2 id="cart-account-title" class="text-lg font-semibold text-foreground">
+										{m.cart_account_title()}
+									</h2>
+									<p class="text-sm text-muted-foreground">
+										{m.checkout_account_card_description()}
+									</p>
+								</div>
+								{#each cartForms.groups as group (group.productId)}
+									<Card.Root>
+										<Card.Content>
+											<ProductAccountForms
+												productId={group.productId}
+												productName={group.productName}
+												forms={group.forms}
+												errors={shownErrors[group.productId]}
+												idPrefix="cart"
+											/>
+										</Card.Content>
+									</Card.Root>
+								{/each}
+							</section>
+						{/if}
 					</div>
 
 					<Card.Root class="lg:sticky lg:top-24">
@@ -354,7 +408,7 @@
 							<Button
 								size="lg"
 								class="h-10 w-full"
-								onclick={() => goto(nextStep)}
+								onclick={continueToNext}
 								disabled={cart.items.length === 0 || cart.loading}
 							>
 								{m.cart_continue()}

@@ -2,7 +2,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { formatMoney, formatNumber } from '#lib/frontend/modules/commerce/format.ts';
 	import { errorMessage } from '#lib/frontend/i18n/index.ts';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { page } from '$app/state';
 	import { LoaderCircle, Minus, Plus, RotateCcw, Star, Truck } from '@lucide/svelte';
 	import SiteHeader from '#lib/frontend/components/SiteHeader.svelte';
@@ -13,6 +13,14 @@
 	import WishlistButton from '#lib/frontend/components/shared/WishlistButton.svelte';
 	import ImagePlaceholder from '#lib/frontend/components/ui/ImagePlaceholder.svelte';
 	import { cart } from '#lib/frontend/modules/commerce/cart.svelte.ts';
+	import { checkout } from '#lib/frontend/modules/commerce/checkout.svelte.ts';
+	import ProductAccountForms from '#lib/frontend/modules/commerce/components/ProductAccountForms.svelte';
+	import {
+		focusFirstInvalidField,
+		selectedProductForm,
+		validateAccountForm
+	} from '#lib/frontend/modules/commerce/account-form.ts';
+	import type { PublicProductForm } from '#lib/frontend/modules/commerce/models.ts';
 	import { Badge } from '#lib/frontend/components/ui/badge/index.ts';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
 	import * as Card from '#lib/frontend/components/ui/card/index.ts';
@@ -70,7 +78,7 @@
 		images: ProductImage[];
 		options: ProductOption[];
 		variants: ProductVariant[];
-		forms: Array<{ id: string }>;
+		forms: PublicProductForm[];
 	}
 
 	let product = $state<ProductDetail | null>(null);
@@ -80,10 +88,13 @@
 	let activeImage = $state(0);
 	let quantity = $state(1);
 	let selectedOptions = $state<Record<string, string>>({});
+	/** Account errors show after a failed add to cart, then follow the values as they change. */
+	let accountSubmitted = $state(false);
 
 	const slug = $derived((page.params as { slug?: string }).slug);
 
 	onMount(() => {
+		checkout.load();
 		void load(slug);
 	});
 
@@ -145,6 +156,16 @@
 
 	async function addToCart() {
 		if (!selectedVariant || displayStock <= 0) return;
+
+		if (productForm) {
+			accountSubmitted = true;
+			if (Object.keys(accountErrors).length > 0) {
+				await tick();
+				focusFirstInvalidField();
+				return;
+			}
+		}
+
 		await cart.add(selectedVariant.id, quantity);
 	}
 
@@ -170,6 +191,17 @@
 		return value && value > displayPrice ? value : null;
 	});
 	const displayStock = $derived(selectedVariant?.stock ?? 0);
+	/** The account form the buyer has selected for this product (the default when none is picked). */
+	const productForm = $derived(
+		product && product.forms.length > 0
+			? selectedProductForm({ productId: product.id, forms: product.forms }, checkout.chosenForm)
+			: null
+	);
+	const accountErrors = $derived(
+		accountSubmitted && productForm
+			? validateAccountForm(productForm.fields, checkout.formValues[productForm.id] ?? {})
+			: {}
+	);
 </script>
 
 <div
@@ -332,10 +364,6 @@
 						</div>
 					{/if}
 
-					{#if product.forms.length > 0}
-						<p class="text-sm text-muted-foreground">{m.storefront_product_account_hint()}</p>
-					{/if}
-
 					<div class="flex flex-wrap items-center gap-3">
 						{#if displayStock > 10}
 							<Badge class="bg-success/10 text-success">{m.storefront_product_in_stock()}</Badge>
@@ -356,6 +384,27 @@
 							>
 						{/if}
 					</div>
+
+					{#if product.forms.length > 0}
+						<section class="flex flex-col gap-4" aria-labelledby="product-account-title">
+							<h2 id="product-account-title" class="text-base font-semibold text-foreground">
+								{m.storefront_product_account_title()}
+							</h2>
+							<div class="rounded-[14px] border border-border p-4">
+								<ProductAccountForms
+									productId={product.id}
+									forms={product.forms}
+									errors={accountErrors}
+									idPrefix="product"
+								/>
+							</div>
+							{#if accountSubmitted && Object.keys(accountErrors).length > 0}
+								<p class="text-sm text-destructive" role="alert">
+									{m.storefront_product_account_invalid()}
+								</p>
+							{/if}
+						</section>
+					{/if}
 
 					<div class="flex flex-wrap items-center gap-3">
 						<div class="flex items-center gap-2">

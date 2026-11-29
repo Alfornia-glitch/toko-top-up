@@ -88,7 +88,7 @@ export function defaultProductForm(forms: PublicProductForm[]): PublicProductFor
  * removed since it was picked) falls back to the default form.
  */
 export function selectedProductForm(
-	group: CartProductForms,
+	group: Pick<CartProductForms, 'productId' | 'forms'>,
 	chosen: Record<string, string>
 ): PublicProductForm | null {
 	const picked = group.forms.find((form) => form.id === chosen[group.productId]);
@@ -105,6 +105,34 @@ export function isCheckoutFormsComplete(
 		const form = selectedProductForm(group, chosen);
 		return form !== null && isAccountFormComplete(form.fields, values[form.id] ?? {});
 	});
+}
+
+/** DOM id of one account input. Pages pass their own prefix so ids stay unique per page. */
+export function accountInputId(idPrefix: string, formId: string, fieldId: string): string {
+	return `${idPrefix}-${formId}-${fieldId}`;
+}
+
+/**
+ * Field errors of every cart product's selected form, keyed by product id then field id.
+ * Products whose form is valid map to an empty object.
+ */
+export function accountErrorsByProduct(
+	groups: CartProductForms[],
+	chosen: Record<string, string>,
+	values: Record<string, Record<string, string>>
+): Record<string, Record<string, string>> {
+	return Object.fromEntries(
+		groups.map((group) => {
+			const form = selectedProductForm(group, chosen);
+			const errors = form ? validateAccountForm(form.fields, values[form.id] ?? {}) : {};
+			return [group.productId, errors];
+		})
+	);
+}
+
+/** Moves focus to the first field marked invalid (`data-invalid`) inside `scope`. */
+export function focusFirstInvalidField(scope: ParentNode = document): void {
+	scope.querySelector<HTMLElement>('[data-invalid] :is(input, textarea, button)')?.focus();
 }
 
 /** The `forms` payload for POST /api/checkout: one entry per cart product, using the selected form. */
