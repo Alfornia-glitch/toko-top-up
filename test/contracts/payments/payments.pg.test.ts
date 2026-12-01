@@ -22,6 +22,7 @@ if (testDatabaseUrl) {
 		const { db } = createPostgresDb(testDatabaseUrl);
 		const orders = createFakeOrders();
 		const expired: string[] = [];
+		const offers = { qris: true };
 
 		const services = createPaymentsServices({
 			provider: 'postgres',
@@ -34,7 +35,8 @@ if (testDatabaseUrl) {
 				async onExpired(orderId) {
 					expired.push(orderId);
 				}
-			}
+			},
+			isMethodOffered: async (method) => method === 'qris' && offers.qris
 		});
 
 		async function reset() {
@@ -43,7 +45,7 @@ if (testDatabaseUrl) {
 			}
 		}
 
-		runPaymentsContract({ service: services.payments, orders, clock, expired, reset });
+		runPaymentsContract({ service: services.payments, orders, clock, expired, offers, reset });
 	});
 } else {
 	describe.skip('payments contract (postgres)', () => {

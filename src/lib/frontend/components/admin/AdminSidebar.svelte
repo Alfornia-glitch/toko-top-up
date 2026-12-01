@@ -3,6 +3,7 @@
 	import type { Component } from 'svelte';
 	import { page } from '$app/state';
 	import {
+		CreditCard,
 		AlertTriangle,
 		BarChart3,
 		Boxes,
@@ -82,6 +83,11 @@
 			icon: ClipboardList
 		},
 		{ label: () => m.components_admin_sidebar_theme(), href: '/admin/super/theme', icon: Palette },
+		{
+			label: () => m.components_admin_sidebar_payment_methods(),
+			href: '/admin/super/payment-options',
+			icon: CreditCard
+		},
 		{
 			label: () => m.components_admin_sidebar_integrations(),
 			href: '/admin/super/integrations',

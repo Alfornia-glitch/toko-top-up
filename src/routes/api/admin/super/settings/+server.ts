@@ -3,6 +3,7 @@ import { requireSuperadmin } from '#lib/server/http/access.ts';
 import { auditRequest } from '#lib/server/http/audit.ts';
 import { settingsWriteSchema } from '#lib/server/http/admin-validation.ts';
 import { unwrap } from '#shared';
+import { PAYMENT_METHODS_SETTING_KEY } from '#shared/payment-methods.ts';
 
 export const GET: RequestHandler = async ({ locals }) => {
 	const denied = requireSuperadmin(locals.user);
@@ -26,6 +27,15 @@ export const PUT: RequestHandler = async (event) => {
 	if (!parsed.success)
 		return Response.json(
 			{ error: 'Invalid settings payload', code: 'VALIDATION_ERROR' },
+			{ status: 422 }
+		);
+	// Payment toggles have their own validated route; this generic editor would bypass the offer guard.
+	if (PAYMENT_METHODS_SETTING_KEY in parsed.data)
+		return Response.json(
+			{
+				error: 'Payment methods are saved from the payment methods page',
+				code: 'payment_methods_reserved'
+			},
 			{ status: 422 }
 		);
 	const data = unwrap(

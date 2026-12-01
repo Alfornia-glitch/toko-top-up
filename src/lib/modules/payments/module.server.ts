@@ -3,6 +3,7 @@ import type { PostgresDb, SqliteDb } from '#db/core.ts';
 import type { OrdersServices } from '#modules/orders/server.ts';
 import {
 	createPaymentsService,
+	type PaymentsDependencies,
 	type PaymentsHooks,
 	type PaymentsService
 } from './application/payments-service.ts';
@@ -19,6 +20,7 @@ interface Shared {
 	storage: ProofStorage;
 	config: PaymentsConfig;
 	hooks: PaymentsHooks;
+	isMethodOffered: PaymentsDependencies['isMethodOffered'];
 	clock?: Clock;
 }
 
@@ -39,6 +41,7 @@ export function createPaymentsServices(options: PaymentsServiceOptions): Payment
 			storage: options.storage,
 			config: options.config,
 			hooks: options.hooks,
+			isMethodOffered: options.isMethodOffered,
 			clock: options.clock ?? systemClock
 		})
 	};

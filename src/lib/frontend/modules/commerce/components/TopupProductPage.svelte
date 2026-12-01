@@ -16,11 +16,10 @@
 		loading: boolean;
 		notFound: boolean;
 		error: string;
-		ipaymuAvailable: boolean;
 		onRetry: () => void;
 	}
 
-	let { product, loading, notFound, error, ipaymuAvailable, onRetry }: Props = $props();
+	let { product, loading, notFound, error, onRetry }: Props = $props();
 </script>
 
 <div
@@ -62,7 +61,7 @@
 			</Card.Root>
 		{:else if product}
 			{#key product.id}
-				<TopupProductContent {product} {ipaymuAvailable} />
+				<TopupProductContent {product} />
 			{/key}
 		{/if}
 	</main>

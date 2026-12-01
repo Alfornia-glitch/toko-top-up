@@ -243,7 +243,13 @@ export function createRuntime(
 				orders,
 				storage: createLocalProofStorage(proofDirectory),
 				config: paymentsConfig,
-				hooks: createPaymentsHooks(orders, catalog)
+				hooks: createPaymentsHooks(orders, catalog),
+				// Same offers as the buyer's payment page; read at call time because checkout registers first.
+				isMethodOffered: async (method) => {
+					if (!checkout) return false;
+					const options = await checkout.checkout.getPaymentOptions();
+					return options.ok && options.value.methods.includes(method);
+				}
 			});
 		}
 	});

@@ -19,6 +19,12 @@ import type {
 import type { TestClock } from '../support/clock.ts';
 import { createAdminActor, createForbiddenActor } from '../support/actor.ts';
 import { createFakePaymentGateway, type FakePaymentGateway } from './gateway.ts';
+import {
+	defaultPaymentMethods,
+	mergePaymentMethods,
+	type PaymentMethodsPatch,
+	type PaymentMethodsSettings
+} from '#shared/payment-methods.ts';
 
 const START = new Date('2026-01-01T00:00:00.000Z');
 
@@ -29,6 +35,7 @@ export interface CheckoutContractContext {
 		marketing?: Partial<MarketingService>;
 		layout?: CheckoutStorefrontLayout;
 		gateway?: PaymentGateway;
+		paymentMethods?: PaymentMethodsSettings;
 	}): CheckoutService;
 	cart: CartService;
 	catalog: CatalogServices;
@@ -665,6 +672,180 @@ export function runCheckoutContract(context: CheckoutContractContext): void {
 			expect(unwrap(await cart.resolveCart({ userId: 'user-ada', cookieCartId: cartId }))).toBe(
 				cartId
 			);
+		});
+	});
+
+	describe('payment method toggles', () => {
+		/** The stored toggles with `patch` applied over the defaults (everything on). */
+		const toggles = (patch: PaymentMethodsPatch) =>
+			mergePaymentMethods(defaultPaymentMethods(), patch);
+
+		test('a disabled manual method is refused before anything is reserved', async () => {
+			const p = await product('CHK-TM', 5, 1000);
+			const addressId = await addressFor(ada);
+			const cartId = await cartWith(ada, p.variantId, 1);
+
+			const result = await createCheckout({
+				paymentMethods: toggles({ manual: { enabled: false } })
+			}).placeOrder(cartId, input(addressId), ada);
+
+			expect(result.ok).toBe(false);
+			if (!result.ok) {
+				expect(result.error).toMatchObject({
+					status: 422,
+					messageKey: 'payment_method_unavailable'
+				});
+			}
+			expect(await stockOf(p.variantId)).toBe(5);
+			expect(unwrap(await orders.listOrders({ page: 1, pageSize: 10 }, admin)).total).toBe(0);
+		});
+
+		test('a disabled QRIS method is refused for a new order', async () => {
+			const p = await product('CHK-TQ', 5, 1000);
+			const addressId = await addressFor(ada);
+			const cartId = await cartWith(ada, p.variantId, 1);
+
+			const result = await createCheckout({
+				paymentMethods: toggles({ qris: { enabled: false } })
+			}).placeOrder(cartId, { ...input(addressId), payment: { method: 'qris' } }, ada);
+
+			expect(result.ok).toBe(false);
+			if (!result.ok)
+				expect(result.error).toMatchObject({ messageKey: 'payment_method_unavailable' });
+			expect(await stockOf(p.variantId)).toBe(5);
+		});
+
+		test('a disabled iPaymu method is refused even when the gateway is available', async () => {
+			const p = await product('CHK-TI', 5, 1000);
+			const addressId = await addressFor(ada);
+			const cartId = await cartWith(ada, p.variantId, 1);
+			const gateway = createFakePaymentGateway({ available: true });
+
+			const result = await createCheckout({
+				gateway,
+				paymentMethods: toggles({ ipaymu: { enabled: false } })
+			}).placeOrder(cartId, { ...input(addressId), payment: { method: 'ipaymu' } }, ada);
+
+			expect(result.ok).toBe(false);
+			if (!result.ok)
+				expect(result.error).toMatchObject({ messageKey: 'payment_method_unavailable' });
+			expect(gateway.requests).toHaveLength(0);
+			expect(await stockOf(p.variantId)).toBe(5);
+		});
+
+		test('a disabled manual sub-option is refused, and the other sub-options still work', async () => {
+			const p = await product('CHK-TS', 5, 1000);
+			const addressId = await addressFor(ada);
+			const cartId = await cartWith(ada, p.variantId, 1);
+			const checkout = createCheckout({
+				paymentMethods: toggles({ manual: { options: { cash: false } } })
+			});
+
+			const refused = await checkout.placeOrder(
+				cartId,
+				{ ...input(addressId), payment: { method: 'manual', manualMethod: 'cash' } },
+				ada
+			);
+			expect(refused.ok).toBe(false);
+			if (!refused.ok)
+				expect(refused.error).toMatchObject({ messageKey: 'payment_method_unavailable' });
+			expect(await stockOf(p.variantId)).toBe(5);
+
+			const placed = unwrap(
+				await checkout.placeOrder(
+					cartId,
+					{ ...input(addressId), payment: { method: 'manual', manualMethod: 'bank_transfer' } },
+					ada
+				)
+			);
+			const order = unwrap(await orders.getOrder(placed.orderId, admin));
+			expect(order.payments[0]).toMatchObject({ provider: 'manual', method: 'bank_transfer' });
+		});
+
+		test('with nothing offered, no method can be placed and the buyer sees no options', async () => {
+			const p = await product('CHK-TN', 5, 1000);
+			const addressId = await addressFor(ada);
+			const cartId = await cartWith(ada, p.variantId, 1);
+			const checkout = createCheckout({
+				paymentMethods: toggles({
+					manual: { enabled: false },
+					qris: { enabled: false },
+					ipaymu: { enabled: false }
+				})
+			});
+
+			const options = unwrap(await checkout.getPaymentOptions());
+			expect(options).toMatchObject({ methods: [], manualOptions: [] });
+
+			for (const method of ['manual', 'qris', 'ipaymu'] as const) {
+				const result = await checkout.placeOrder(
+					cartId,
+					{ ...input(addressId), payment: { method } },
+					ada
+				);
+				expect(result.ok, method).toBe(false);
+			}
+			expect(await stockOf(p.variantId)).toBe(5);
+		});
+
+		test('a disabled manual method also refuses an order that sends no payment (internal default)', async () => {
+			const p = await product('CHK-TD', 5, 1000);
+			const addressId = await addressFor(ada);
+			const cartId = await cartWith(ada, p.variantId, 1);
+			const { payment: _unused, ...withoutPayment } = input(addressId);
+
+			const result = await createCheckout({
+				paymentMethods: toggles({ manual: { enabled: false } })
+			}).placeOrder(cartId, withoutPayment, ada);
+
+			expect(result.ok).toBe(false);
+			expect(await stockOf(p.variantId)).toBe(5);
+		});
+
+		test('the options offered to the buyer follow the toggles and the gateway', async () => {
+			const everything = unwrap(await createCheckout().getPaymentOptions());
+			expect(everything).toMatchObject({
+				methods: ['manual', 'qris', 'ipaymu'],
+				manualOptions: ['cash', 'bank_transfer', 'other'],
+				availability: { ipaymu: true }
+			});
+
+			const noGateway = unwrap(
+				await createCheckout({
+					gateway: createFakePaymentGateway({ available: false })
+				}).getPaymentOptions()
+			);
+			expect(noGateway.methods).toEqual(['manual', 'qris']);
+			expect(noGateway.availability).toEqual({ ipaymu: false });
+
+			const subset = unwrap(
+				await createCheckout({
+					paymentMethods: toggles({
+						manual: { options: { bank_transfer: false, other: false } },
+						qris: { enabled: false }
+					})
+				}).getPaymentOptions()
+			);
+			expect(subset).toMatchObject({ methods: ['manual', 'ipaymu'], manualOptions: ['cash'] });
+		});
+
+		test('the customer order reports how it was paid, and the gateway page for iPaymu', async () => {
+			const p = await product('CHK-TR', 5, 1000);
+			const addressId = await addressFor(ada);
+			const cartId = await cartWith(ada, p.variantId, 1);
+
+			const placed = unwrap(
+				await createCheckout().placeOrder(
+					cartId,
+					{ ...input(addressId), payment: { method: 'ipaymu' } },
+					ada
+				)
+			);
+			const mine = unwrap(await orders.getMyOrder(placed.orderNumber, ada));
+			expect(mine).toMatchObject({
+				paymentProvider: 'ipaymu',
+				paymentUrl: placed.redirectUrl
+			});
 		});
 	});
 

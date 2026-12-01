@@ -1,4 +1,5 @@
 import type { CheckoutSettings, CheckoutStorefrontLayout } from '#modules/checkout/server.ts';
+import { defaultPaymentMethods, type PaymentMethodsSettings } from '#shared/payment-methods.ts';
 
 const METHODS = new Map([
 	['standard', { id: 'standard', price: 500 }],
@@ -7,10 +8,11 @@ const METHODS = new Map([
 
 /**
  * In-memory shipping settings for contract tests. Pass `topup` to simulate a
- * top-up store.
+ * top-up store, and `paymentMethods` to simulate the superadmin's toggles (all on by default).
  */
 export function createFakeCheckoutSettings(
-	layout: CheckoutStorefrontLayout = 'regular'
+	layout: CheckoutStorefrontLayout = 'regular',
+	paymentMethods: PaymentMethodsSettings = defaultPaymentMethods()
 ): CheckoutSettings {
 	return {
 		async getShippingMethod(id) {
@@ -21,6 +23,9 @@ export function createFakeCheckoutSettings(
 		},
 		async getStorefrontLayout() {
 			return layout;
+		},
+		async getPaymentMethods() {
+			return paymentMethods;
 		}
 	};
 }

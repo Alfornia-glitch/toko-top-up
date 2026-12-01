@@ -21,7 +21,8 @@
 		super: () => m.admin_header_crumb_super(),
 		'gift-cards': () => m.admin_header_crumb_gift_cards(),
 		'audit-logs': () => m.admin_header_crumb_audit_logs(),
-		new: () => m.admin_header_crumb_new()
+		new: () => m.admin_header_crumb_new(),
+		'payment-options': () => m.admin_super_payment_options_title()
 	};
 
 	const crumbs = $derived.by(() =>

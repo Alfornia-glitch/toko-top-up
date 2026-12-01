@@ -23,6 +23,8 @@ const clock = createTestClock(new Date('2026-01-01T00:00:00.000Z'));
 const { db } = createSqliteDb(sqlitePath);
 const orders = createFakeOrders();
 const expired: string[] = [];
+/** The superadmin's QRIS toggle; the contract flips it. */
+const offers = { qris: true };
 
 const services = createPaymentsServices({
 	provider: 'sqlite',
@@ -35,7 +37,8 @@ const services = createPaymentsServices({
 		async onExpired(orderId) {
 			expired.push(orderId);
 		}
-	}
+	},
+	isMethodOffered: async (method) => method === 'qris' && offers.qris
 });
 
 async function reset() {
@@ -44,4 +47,4 @@ async function reset() {
 	}
 }
 
-runPaymentsContract({ service: services.payments, orders, clock, expired, reset });
+runPaymentsContract({ service: services.payments, orders, clock, expired, offers, reset });

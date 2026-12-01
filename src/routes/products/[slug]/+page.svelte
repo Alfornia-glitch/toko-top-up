@@ -25,7 +25,6 @@
 		PublicProductForm
 	} from '#lib/frontend/modules/commerce/models.ts';
 	import TopupProductPage from '#lib/frontend/modules/commerce/components/TopupProductPage.svelte';
-	import type { PageData } from './$types';
 	import { Badge } from '#lib/frontend/components/ui/badge/index.ts';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
 	import * as Card from '#lib/frontend/components/ui/card/index.ts';
@@ -34,8 +33,6 @@
 	import { Separator } from '#lib/frontend/components/ui/separator/index.ts';
 	import { Skeleton } from '#lib/frontend/components/ui/skeleton/index.ts';
 	import * as Tabs from '#lib/frontend/components/ui/tabs/index.ts';
-
-	let { data }: { data: PageData } = $props();
 
 	let product = $state<ProductPageDetail | null>(null);
 	let loading = $state(true);
@@ -161,14 +158,7 @@
 </script>
 
 {#if site.storefrontLayout === 'topup'}
-	<TopupProductPage
-		{product}
-		{loading}
-		{notFound}
-		{error}
-		ipaymuAvailable={data.ipaymuAvailable}
-		onRetry={() => void load(slug)}
-	/>
+	<TopupProductPage {product} {loading} {notFound} {error} onRetry={() => void load(slug)} />
 {:else}
 	<div
 		class="relative flex min-h-screen w-full flex-col items-center bg-background"

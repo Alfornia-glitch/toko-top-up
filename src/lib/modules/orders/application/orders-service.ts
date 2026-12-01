@@ -1016,11 +1016,13 @@ export function createOrdersService(
 				const order = await repository.findOrderForUser(userId, numberOrId);
 				if (!order) throw new NotFoundError('Order not found', { messageKey: 'order_not_found' });
 
-				const [items, events, shipments] = await Promise.all([
+				const [items, events, shipments, payments] = await Promise.all([
 					repository.listItems(order.id),
 					repository.listEvents(order.id),
-					repository.listShipments(order.id)
+					repository.listShipments(order.id),
+					repository.listPayments(order.id)
 				]);
+				const payment = payments[0] ?? null;
 
 				return {
 					id: order.id,
@@ -1040,6 +1042,8 @@ export function createOrdersService(
 					trackingNumber: order.trackingNumber ?? null,
 					carrier: order.carrier ?? null,
 					estimatedDeliveryAt: order.estimatedDeliveryAt ?? null,
+					paymentProvider: payment?.provider ?? null,
+					paymentUrl: payment?.checkoutUrl ?? null,
 					items: items.map((item) => ({
 						id: item.id,
 						productId: item.productId,

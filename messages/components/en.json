@@ -456,5 +456,6 @@
 	"components_product_forms_add_custom": "Custom form",
 	"components_product_forms_max": "Up to {max} forms per product.",
 	"components_product_forms_load_failed": "Could not load form templates",
-	"components_product_forms_attach_failed": "Could not attach the template"
+	"components_product_forms_attach_failed": "Could not attach the template",
+	"components_admin_sidebar_payment_methods": "Payment methods"
 }

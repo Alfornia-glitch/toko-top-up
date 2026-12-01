@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { STORE_NAME_MAX_LENGTH } from '#modules/storefront/index.ts';
 import { THEME_MODES } from '#shared/theme.ts';
+import { MANUAL_PAYMENT_OPTION_IDS } from '#shared/payment-methods.ts';
 
 export const paginationSchema = z.object({
 	page: z.coerce.number().int().min(1).default(1),
@@ -220,6 +221,27 @@ export const themeWriteSchema = z.object({
 	light: z.record(z.string(), z.string().max(80)),
 	dark: z.record(z.string(), z.string().max(80))
 });
+/**
+ * Checkout payment toggles. Only the flags sent change (the route merges them over the stored value);
+ * unknown ids are rejected here, so the stored shape only ever holds known keys.
+ */
+const enabledFlag = z.boolean().optional();
+const manualOptionsSchema = z.object(
+	Object.fromEntries(MANUAL_PAYMENT_OPTION_IDS.map((id) => [id, enabledFlag])) as Record<
+		(typeof MANUAL_PAYMENT_OPTION_IDS)[number],
+		typeof enabledFlag
+	>
+);
+export const paymentMethodsWriteSchema = z
+	.object({
+		manual: z
+			.object({ enabled: enabledFlag, options: manualOptionsSchema.strict().optional() })
+			.strict()
+			.optional(),
+		qris: z.object({ enabled: enabledFlag }).strict().optional(),
+		ipaymu: z.object({ enabled: enabledFlag }).strict().optional()
+	})
+	.strict();
 export const dangerActionSchema = z.object({
 	action: z.enum(['purge_archived_products', 'purge_old_audit_logs']),
 	confirm: z.literal('DELETE')

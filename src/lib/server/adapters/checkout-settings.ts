@@ -2,7 +2,7 @@ import { unwrap } from '#shared';
 import type { CheckoutSettings } from '#modules/checkout/server.ts';
 import type { StorefrontService } from '#modules/storefront/server.ts';
 
-/** Reads shipping methods, currency and the storefront layout from the storefront site settings. */
+/** Reads shipping methods, currency, the storefront layout and the payment toggles from the storefront settings. */
 export function createCheckoutSettings(storefront: StorefrontService): CheckoutSettings {
 	return {
 		async getShippingMethod(id) {
@@ -18,6 +18,10 @@ export function createCheckoutSettings(storefront: StorefrontService): CheckoutS
 
 		async getStorefrontLayout() {
 			return unwrap(await storefront.getSiteSettings()).storefrontLayout;
+		},
+
+		async getPaymentMethods() {
+			return unwrap(await storefront.getPaymentMethods());
 		}
 	};
 }

@@ -357,5 +357,19 @@
 	"admin_super_forms_col_products": "Products",
 	"admin_super_link_forms_desc": "Account form templates attached to products.",
 	"admin_super_settings_forms_hint": "Account forms are now managed as templates and attached per product.",
-	"admin_super_settings_forms_link": "Manage forms"
+	"admin_super_settings_forms_link": "Manage forms",
+	"admin_super_link_payment_options_desc": "Show or hide checkout payment methods.",
+	"admin_super_payment_options_title": "Payment methods",
+	"admin_super_payment_options_subtitle": "Choose which payment methods buyers can pick at checkout and on top-up pages.",
+	"admin_super_payment_options_load_failed": "Could not load payment methods.",
+	"admin_super_payment_options_save_failed": "Could not save payment methods.",
+	"admin_super_payment_options_saved": "Payment methods saved.",
+	"admin_super_payment_options_none_offered": "No payment method is offered to buyers right now. Checkout is blocked until one is enabled.",
+	"admin_super_payment_options_always_available": "No setup needed",
+	"admin_super_payment_options_manual_desc": "Buyers pay in cash or by bank transfer, and an admin confirms the payment.",
+	"admin_super_payment_options_show": "Show to buyers",
+	"admin_super_payment_options_qris_desc": "Buyers scan a merchant QR code and upload proof of transfer.",
+	"admin_super_payment_options_ipaymu_desc": "Buyers are sent to the iPaymu page to pay.",
+	"admin_super_payment_options_hint_qris": "Set QRIS_IMAGE_URL to show the QR code. Until then buyers see a missing-QR message.",
+	"admin_super_payment_options_hint_ipaymu": "Set IPAYMU_VA and IPAYMU_API_KEY. Until then iPaymu is not offered, even when enabled."
 }

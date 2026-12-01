@@ -10,24 +10,19 @@
 	import * as AlertDialog from '#lib/frontend/components/ui/alert-dialog/index.ts';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
 	import * as Card from '#lib/frontend/components/ui/card/index.ts';
-	import { Input } from '#lib/frontend/components/ui/input/index.ts';
 	import { Separator } from '#lib/frontend/components/ui/separator/index.ts';
-	import { Skeleton } from '#lib/frontend/components/ui/skeleton/index.ts';
 	import { Spinner } from '#lib/frontend/components/ui/spinner/index.ts';
 	import { ApiError } from '#lib/frontend/modules/shared/http.ts';
 	import { authClient } from '#lib/frontend/modules/auth/index.ts';
 	import ProductAccountForms from '#lib/frontend/modules/commerce/components/ProductAccountForms.svelte';
-	import PaymentMethodPicker from '#lib/frontend/modules/commerce/components/PaymentMethodPicker.svelte';
 	import TopupStepCard from '#lib/frontend/modules/commerce/components/TopupStepCard.svelte';
 	import TopupVariantPicker from '#lib/frontend/modules/commerce/components/TopupVariantPicker.svelte';
 	import {
-		buildCheckoutForms,
 		focusFirstInvalidField,
 		selectedProductForm,
 		validateAccountForm
 	} from '#lib/frontend/modules/commerce/account-form.ts';
 	import { cart } from '#lib/frontend/modules/commerce/cart.svelte.ts';
-	import { cartForms } from '#lib/frontend/modules/commerce/cart-forms.svelte.ts';
 	import { checkout } from '#lib/frontend/modules/commerce/checkout.svelte.ts';
 	import { formatMoney, formatNumber, ratingValue } from '#lib/frontend/modules/commerce/format.ts';
 	import type {
@@ -35,21 +30,13 @@
 		ProductPageDetail,
 		ProductVariant
 	} from '#lib/frontend/modules/commerce/models.ts';
-	import {
-		applyCouponCode,
-		paymentPayload,
-		setOnlyCartItem,
-		submitCheckout,
-		type ManualMethod,
-		type PaymentMode
-	} from '#lib/frontend/modules/commerce/place-order.ts';
+	import { setOnlyCartItem } from '#lib/frontend/modules/commerce/place-order.ts';
 
 	interface Props {
 		product: ProductPageDetail;
-		ipaymuAvailable: boolean;
 	}
 
-	let { product, ipaymuAvailable }: Props = $props();
+	let { product }: Props = $props();
 
 	const session = authClient.useSession();
 	const sessionUser = $derived($session.data?.user ?? null);
@@ -90,10 +77,6 @@
 	const orderQuantity = $derived(Math.min(quantity, maxQuantity));
 	const orderTotal = $derived(selectedVariant ? selectedVariant.price * orderQuantity : 0);
 
-	// Payment method, as on the checkout payment step.
-	let paymentMode = $state<PaymentMode>('manual');
-	let manualMethod = $state<ManualMethod>('cash');
-
 	// Account details: the selected form of the product, when it has any.
 	let accountSubmitted = $state(false);
 	const productForm = $derived(
@@ -113,16 +96,9 @@
 		const next = () => ++step;
 		return {
 			account: productForm ? next() : 0,
-			variant: next(),
-			payment: next(),
-			coupon: next(),
-			contact: next()
+			variant: next()
 		};
 	});
-
-	let couponInput = $state('');
-	let couponError = $state('');
-	let couponNotice = $state('');
 
 	let placing = $state(false);
 	let orderError = $state('');
@@ -148,29 +124,6 @@
 		const current = selectedVariant;
 		if (current && !visibleVariants.some((variant) => variant.id === current.id)) {
 			selectedVariantId = null;
-		}
-	}
-
-	async function useCoupon() {
-		const code = couponInput.trim();
-		couponError = '';
-		couponNotice = '';
-
-		if (!code) {
-			couponError = m.cart_coupon_required();
-			return;
-		}
-		// No cart yet: the code is applied when the order is placed.
-		if (cart.items.length === 0) {
-			couponNotice = m.storefront_topup_coupon_later({ code });
-			return;
-		}
-
-		try {
-			await applyCouponCode(code);
-			couponNotice = m.storefront_topup_coupon_applied({ code });
-		} catch (cause) {
-			couponError = errorMessage(cause, 'common_something_went_wrong');
 		}
 	}
 
@@ -212,7 +165,10 @@
 		void checkoutNow();
 	}
 
-	/** Buy-now: the cart holds this amount only, the coupon is applied, then the order is placed. */
+	/**
+	 * Buy-now: the cart holds this amount only, then the buyer picks payment on the checkout page.
+	 * The account form values are already in the shared checkout store.
+	 */
 	async function checkoutNow() {
 		const variant = selectedVariant;
 		if (!variant || placing) return;
@@ -222,31 +178,14 @@
 
 		try {
 			await setOnlyCartItem(variant.id, orderQuantity);
-
-			const code = couponInput.trim();
-			if (code) {
-				try {
-					await applyCouponCode(code);
-				} catch (cause) {
-					couponError = errorMessage(cause, 'common_something_went_wrong');
-					placing = false;
-					return;
-				}
-			}
-
-			await cartForms.load();
-			await submitCheckout({
-				forms: buildCheckoutForms(cartForms.groups, checkout.chosenForm, checkout.formValues),
-				couponCode: cart.cart?.coupon?.code ?? null,
-				payment: paymentPayload(paymentMode, manualMethod)
-			});
+			await goto('/checkout/payment');
 		} catch (cause) {
 			placing = false;
 			if (cause instanceof ApiError && cause.status === 401) {
 				void goto(loginHref());
 				return;
 			}
-			orderError = errorMessage(cause, 'checkout_payment_place_failed');
+			orderError = errorMessage(cause, 'common_something_went_wrong');
 		}
 	}
 </script>
@@ -330,79 +269,6 @@
 					{currency}
 					error={variantError}
 				/>
-			</TopupStepCard>
-
-			<TopupStepCard
-				id="topup-payment"
-				number={stepNumbers.payment}
-				title={m.storefront_topup_step_payment()}
-			>
-				<PaymentMethodPicker
-					bind:mode={paymentMode}
-					bind:manualMethod
-					{ipaymuAvailable}
-					onchange={() => (orderError = '')}
-				/>
-			</TopupStepCard>
-
-			<TopupStepCard
-				id="topup-coupon"
-				number={stepNumbers.coupon}
-				title={m.storefront_topup_step_coupon()}
-			>
-				<div class="flex flex-col gap-2">
-					<div class="flex flex-col gap-2 sm:flex-row">
-						<Input
-							bind:value={couponInput}
-							placeholder={m.cart_coupon_placeholder()}
-							aria-label={m.cart_coupon()}
-							oninput={() => {
-								couponError = '';
-								couponNotice = '';
-							}}
-						/>
-						<Button
-							variant="outline"
-							class="sm:shrink-0"
-							disabled={cart.loading || couponInput.trim().length === 0}
-							onclick={useCoupon}
-						>
-							{m.storefront_topup_coupon_use()}
-						</Button>
-					</div>
-					{#if couponNotice}
-						<p class="text-sm text-success">{couponNotice}</p>
-					{/if}
-					{#if couponError}
-						<p class="text-sm text-destructive" role="alert">{couponError}</p>
-					{/if}
-				</div>
-			</TopupStepCard>
-
-			<TopupStepCard
-				id="topup-contact"
-				number={stepNumbers.contact}
-				title={m.storefront_topup_step_contact()}
-			>
-				{#if $session.isPending}
-					<Skeleton class="h-12 w-full" />
-				{:else if sessionUser}
-					<dl class="grid gap-4 text-sm sm:grid-cols-2">
-						<div class="flex flex-col gap-1">
-							<dt class="text-muted-foreground">{m.storefront_topup_contact_name()}</dt>
-							<dd class="font-medium break-words text-foreground">{sessionUser.name}</dd>
-						</div>
-						<div class="flex flex-col gap-1">
-							<dt class="text-muted-foreground">{m.storefront_topup_contact_email()}</dt>
-							<dd class="font-medium break-all text-foreground">{sessionUser.email}</dd>
-						</div>
-					</dl>
-				{:else}
-					<div class="flex flex-col items-start gap-3">
-						<p class="text-sm text-muted-foreground">{m.storefront_topup_contact_login()}</p>
-						<Button href={loginHref()}>{m.common_login()}</Button>
-					</div>
-				{/if}
 			</TopupStepCard>
 
 			<TopupStepCard id="topup-description" title={m.common_description()}>
@@ -495,7 +361,7 @@
 				{#if placing}
 					<Spinner />
 				{/if}
-				{placing ? m.checkout_payment_placing() : m.storefront_topup_order_button()}
+				{m.storefront_topup_order_button()}
 			</Button>
 		</aside>
 	</div>
@@ -519,7 +385,7 @@
 			{#if placing}
 				<Spinner />
 			{/if}
-			{placing ? m.checkout_payment_placing() : m.storefront_topup_order_button()}
+			{m.storefront_topup_order_button()}
 		</Button>
 	</div>
 </div>

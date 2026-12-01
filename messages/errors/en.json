@@ -118,5 +118,8 @@
 	"errors_shipment_awb_pending": "The courier has not issued a tracking number (AWB) yet, so the pickup cannot be cancelled.",
 	"errors_shipment_not_manual": "Courier shipments are updated by the courier.",
 	"errors_shipment_final": "This shipment is already delivered, returned or cancelled.",
-	"errors_shipment_not_on_order": "This shipment does not belong to the order."
+	"errors_shipment_not_on_order": "This shipment does not belong to the order.",
+	"errors_payment_method_unavailable": "That payment method is not available. Choose another one.",
+	"errors_payment_methods_none_enabled": "Turn on at least one payment method.",
+	"errors_payment_methods_reserved": "Payment methods are saved from the payment methods page."
 }

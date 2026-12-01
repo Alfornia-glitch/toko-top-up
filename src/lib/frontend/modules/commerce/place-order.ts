@@ -3,10 +3,11 @@ import { api, unwrap } from '../shared/http.ts';
 import type { CheckoutFormEntry } from './account-form.ts';
 import { cart } from './cart.svelte.ts';
 import { checkout } from './checkout.svelte.ts';
+import type { ManualPaymentOptionId, PaymentMethodId } from '#shared/payment-methods.ts';
 
 /** `manual` is settled by an admin, `ipaymu` redirects to the gateway, `qris` shows the merchant QR. */
-export type PaymentMode = 'manual' | 'ipaymu' | 'qris';
-export type ManualMethod = 'cash' | 'bank_transfer' | 'other';
+export type PaymentMode = PaymentMethodId;
+export type ManualMethod = ManualPaymentOptionId;
 
 /** The `payment` part of POST /api/checkout. */
 export type PaymentPayload =
@@ -84,9 +85,4 @@ export async function setOnlyCartItem(variantId: string, quantity: number): Prom
 	} else if (line.quantity !== quantity) {
 		await cartCall(() => cart.update(line.id, quantity));
 	}
-}
-
-/** Applies a coupon to the cart; the API's error (already translated) is thrown. */
-export async function applyCouponCode(code: string): Promise<void> {
-	await cartCall(() => cart.applyCoupon(code));
 }

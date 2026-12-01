@@ -46,6 +46,20 @@
 
 	let order = $state<OrderDetail | null>(null);
 	let loading = $state(true);
+
+	/**
+	 * Where "Complete payment" leads for a pending order, by how it was placed. Payment toggles do not
+	 * apply here: an existing order can always be paid. Null hides the button.
+	 */
+	const payAgainHref = $derived.by(() => {
+		if (!order || order.status !== 'pending' || order.paymentStatus !== 'pending') return null;
+		if (order.paymentProvider === 'qris') return `/account/payments/${order.id}`;
+		if (order.paymentProvider === 'ipaymu') return order.paymentUrl;
+		if (order.paymentProvider === 'manual') {
+			return `/account/order-tracking?order=${encodeURIComponent(order.orderNumber)}`;
+		}
+		return null;
+	});
 	let error = $state('');
 	let notFound = $state(false);
 	let noOrders = $state(false);
@@ -170,10 +184,8 @@
 		: m.account_order_detail_description_fallback()}
 >
 	{#snippet actions()}
-		{#if order && order.status === 'pending' && order.paymentStatus === 'pending'}
-			<Button href={`/account/payments/${order.id}`}
-				>{m.account_order_detail_complete_payment()}</Button
-			>
+		{#if payAgainHref}
+			<Button href={payAgainHref}>{m.account_order_detail_complete_payment()}</Button>
 		{/if}
 		<Button variant="outline" href="/account/orders">
 			<ChevronLeft class="size-4" aria-hidden="true" />

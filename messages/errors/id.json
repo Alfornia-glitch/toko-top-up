@@ -118,5 +118,8 @@
 	"errors_shipment_awb_pending": "Kurir belum menerbitkan nomor resi (AWB), sehingga penjemputan belum dapat dibatalkan.",
 	"errors_shipment_not_manual": "Pengiriman kurir diperbarui oleh kurir.",
 	"errors_shipment_final": "Pengiriman ini sudah selesai (terkirim, dikembalikan, atau dibatalkan).",
-	"errors_shipment_not_on_order": "Pengiriman ini bukan milik pesanan ini."
+	"errors_shipment_not_on_order": "Pengiriman ini bukan milik pesanan ini.",
+	"errors_payment_method_unavailable": "Metode pembayaran tersebut tidak tersedia. Pilih metode lain.",
+	"errors_payment_methods_none_enabled": "Aktifkan minimal satu metode pembayaran.",
+	"errors_payment_methods_reserved": "Metode pembayaran disimpan dari halaman metode pembayaran."
 }

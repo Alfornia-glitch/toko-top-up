@@ -2,7 +2,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { errorMessage } from '#lib/frontend/i18n/index.ts';
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { Lock, MapPin, Truck, UserRound } from '@lucide/svelte';
 	import SiteHeader from '#lib/frontend/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/frontend/components/SiteFooter.svelte';
@@ -76,7 +76,8 @@
 	);
 	const shipping = $derived(isTopup ? 0 : (liveRate?.price ?? selectedShipping?.price ?? 0));
 	const total = $derived(cart.total + shipping);
-	const ipaymuAvailable = $derived(data.ipaymuAvailable);
+	/** Methods the superadmin enabled and the gateway can take. Nothing offered disables placing the order. */
+	const noPaymentOffered = $derived(data.paymentOptions.methods.length === 0);
 
 	/** The step the buyer must complete before paying, or null when the order can be placed. */
 	function missingStep(): string | null {
@@ -100,6 +101,7 @@
 	async function placeOrder() {
 		error = '';
 		formsRejected = false;
+		if (noPaymentOffered) return;
 
 		const step = missingStep();
 		if (step) {
@@ -129,6 +131,10 @@
 				cause.status === 422 &&
 				cartForms.needed &&
 				String(cause.code ?? '').startsWith('account_form');
+			// A method was switched off after the page loaded: reload the offers so the picker falls back to a current one.
+			if (cause instanceof ApiError && cause.code === 'payment_method_unavailable') {
+				await invalidateAll();
+			}
 			placing = false;
 		}
 	}
@@ -302,7 +308,8 @@
 								<PaymentMethodPicker
 									bind:mode
 									bind:manualMethod
-									{ipaymuAvailable}
+									methods={data.paymentOptions.methods}
+									manualOptions={data.paymentOptions.manualOptions}
 									onchange={() => (error = '')}
 								/>
 
@@ -395,7 +402,7 @@
 							<Button
 								size="lg"
 								class="h-10 w-full"
-								disabled={placing || loading || !ready}
+								disabled={placing || loading || !ready || noPaymentOffered}
 								onclick={placeOrder}
 							>
 								{#if placing}

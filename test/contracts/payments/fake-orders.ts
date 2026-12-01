@@ -9,6 +9,8 @@ export interface FakeOrder {
 	currency: string;
 	grandTotal: number;
 	notes: string[];
+	/** Provider of the order's payment as checkout recorded it. */
+	paymentProvider: string | null;
 }
 
 /** In-memory stand-in for the orders module, covering only what payments calls. */
@@ -50,6 +52,7 @@ export function createFakeOrders() {
 				currency: 'IDR',
 				grandTotal: 150_000,
 				notes: [],
+				paymentProvider: 'qris',
 				...order
 			};
 			store.set(full.id, full);

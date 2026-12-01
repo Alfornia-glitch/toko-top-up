@@ -348,5 +348,19 @@
 	"admin_super_forms_col_products": "Produk",
 	"admin_super_link_forms_desc": "Templat formulir akun yang dipasang di produk.",
 	"admin_super_settings_forms_hint": "Formulir akun sekarang dikelola sebagai templat dan dipasang per produk.",
-	"admin_super_settings_forms_link": "Kelola formulir"
+	"admin_super_settings_forms_link": "Kelola formulir",
+	"admin_super_link_payment_options_desc": "Tampilkan atau sembunyikan metode pembayaran checkout.",
+	"admin_super_payment_options_title": "Metode pembayaran",
+	"admin_super_payment_options_subtitle": "Pilih metode pembayaran yang bisa dipilih pembeli saat checkout dan di halaman top-up.",
+	"admin_super_payment_options_load_failed": "Tidak dapat memuat metode pembayaran.",
+	"admin_super_payment_options_save_failed": "Tidak dapat menyimpan metode pembayaran.",
+	"admin_super_payment_options_saved": "Metode pembayaran disimpan.",
+	"admin_super_payment_options_none_offered": "Saat ini tidak ada metode pembayaran yang ditawarkan ke pembeli. Checkout diblokir sampai ada yang diaktifkan.",
+	"admin_super_payment_options_always_available": "Tanpa konfigurasi",
+	"admin_super_payment_options_manual_desc": "Pembeli membayar tunai atau transfer bank, lalu admin mengonfirmasi pembayaran.",
+	"admin_super_payment_options_show": "Tampilkan ke pembeli",
+	"admin_super_payment_options_qris_desc": "Pembeli memindai QR merchant lalu mengunggah bukti transfer.",
+	"admin_super_payment_options_ipaymu_desc": "Pembeli dikirim ke halaman iPaymu untuk membayar.",
+	"admin_super_payment_options_hint_qris": "Atur QRIS_IMAGE_URL agar kode QR tampil. Sebelum itu pembeli melihat pesan QR belum tersedia.",
+	"admin_super_payment_options_hint_ipaymu": "Atur IPAYMU_VA dan IPAYMU_API_KEY. Sampai itu diatur, iPaymu tidak ditawarkan meskipun diaktifkan."
 }

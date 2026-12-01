@@ -360,6 +360,10 @@ export interface OrderDetail extends OrderSummary {
 	trackingNumber: string | null;
 	carrier: string | null;
 	estimatedDeliveryAt: string | null;
+	/** `manual`, `qris` or `ipaymu`; null when no payment was recorded. */
+	paymentProvider: string | null;
+	/** Gateway page of a pending iPaymu payment. */
+	paymentUrl: string | null;
 	items: OrderItem[];
 	events: OrderEvent[];
 	shipments: Shipment[];

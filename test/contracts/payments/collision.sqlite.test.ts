@@ -35,6 +35,7 @@ function build(codes: number[]) {
 		storage: createLocalProofStorage(mkdtempSync(join(tmpdir(), 'proofs-'))),
 		config: { qrisImageUrl: null, windowMinutes: 30 },
 		hooks: { async onExpired() {} },
+		isMethodOffered: async () => true,
 		clock: createTestClock(new Date('2026-01-01T00:00:00.000Z')),
 		randomCode: () => queue.shift() ?? 999
 	});

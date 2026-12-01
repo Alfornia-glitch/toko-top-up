@@ -201,6 +201,10 @@ export interface CustomerOrderDetail {
 	trackingNumber: string | null;
 	carrier: string | null;
 	estimatedDeliveryAt: Date | null;
+	/** Provider of the order's payment (`manual`, `qris`, `ipaymu`), or null when none was recorded. */
+	paymentProvider: string | null;
+	/** Gateway page for a pending gateway payment (iPaymu). Null for other payments. */
+	paymentUrl: string | null;
 	items: Array<{
 		id: string;
 		productId: string | null;

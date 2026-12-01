@@ -1,4 +1,9 @@
 import type { AccountDetail } from '#shared/account-form.ts';
+import type {
+	PaymentAvailability,
+	PaymentMethodsSettings,
+	PaymentOffers
+} from '#shared/payment-methods.ts';
 
 export { validateAccountDetails } from '#shared/account-form.ts';
 export type { AccountDetail, AccountFieldType, AccountFormField } from '#shared/account-form.ts';
@@ -50,9 +55,13 @@ export interface PlaceOrderOptions {
 	buyerName?: string | undefined;
 }
 
-export interface PaymentOptions {
-	/** Whether the iPaymu gateway can take this store's orders. */
-	ipaymuAvailable: boolean;
+/**
+ * What the buyer may pick right now: enabled by the superadmin and available. The same data drives
+ * `/checkout/payment` and the top-up product page.
+ */
+export interface PaymentOptions extends PaymentOffers {
+	/** Provider availability behind the offers (the admin page shows it next to each toggle). */
+	availability: PaymentAvailability;
 }
 
 export interface ShippingMethod {
@@ -108,6 +117,7 @@ export interface CheckoutSettings {
 	getShippingMethod(id: string): Promise<ShippingMethod | null>;
 	getCurrency(): Promise<string>;
 	getStorefrontLayout(): Promise<CheckoutStorefrontLayout>;
+	getPaymentMethods(): Promise<PaymentMethodsSettings>;
 }
 
 /** One product's chosen account form, frozen onto the order (snapshot version 2). */

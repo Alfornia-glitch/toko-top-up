@@ -3,6 +3,7 @@
 	import {
 		AlertTriangle,
 		ClipboardList,
+		CreditCard,
 		Database,
 		Package,
 		Plug,
@@ -60,6 +61,12 @@
 			title: m.admin_super_forms_title(),
 			description: m.admin_super_link_forms_desc(),
 			icon: ClipboardList
+		},
+		{
+			href: '/admin/super/payment-options',
+			title: m.admin_super_payment_options_title(),
+			description: m.admin_super_link_payment_options_desc(),
+			icon: CreditCard
 		},
 		{
 			href: '/admin/super/integrations',
