@@ -1,4 +1,9 @@
-export { ORDER_TRANSITIONS, REVENUE_STATUSES } from './domain/orders.ts';
+export {
+	ORDER_TRANSITIONS,
+	REVENUE_STATUSES,
+	MANUAL_PROVIDER,
+	readShipmentEvents
+} from './domain/orders.ts';
 export { RETURNS_TRANSITIONS } from './domain/returns.ts';
 export type {
 	AdminOrderDetail,
@@ -9,6 +14,7 @@ export type {
 	CustomerOrderSummary,
 	DateRange,
 	FailPaymentInput,
+	ManualShipmentUpdateInput,
 	NewOrderItem,
 	Order,
 	OrderEvent,

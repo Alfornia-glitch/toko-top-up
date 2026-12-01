@@ -50,7 +50,31 @@ export const orderSettleSchema = z.object({
 
 export const shipmentCreateSchema = z.object({
 	carrier: z.string().trim().min(1).max(150),
-	trackingNumber: z.string().trim().min(1).max(200)
+	/** Optional: self delivery has no tracking number. */
+	trackingNumber: z.string().trim().max(200).optional(),
+	/** `processing` = packed, not yet handed over. Defaults to `shipped` on the server. */
+	status: z.enum(['processing', 'shipped']).optional()
+});
+
+/** Statuses an admin can set on a manual shipment (`pending` is only used when a shipment is created). */
+const manualShipmentStatus = z.enum([
+	'processing',
+	'shipped',
+	'in_transit',
+	'out_for_delivery',
+	'delivered',
+	'returned',
+	'problem',
+	'cancelled'
+]);
+
+export const shipmentManualUpdateSchema = z.object({
+	status: manualShipmentStatus,
+	/** ISO 8601 time the change happened. Defaults to now on the server. */
+	at: z.string().datetime().nullable().optional(),
+	location: z.string().trim().max(200).nullable().optional(),
+	note: z.string().trim().max(2000).nullable().optional(),
+	trackingNumber: z.string().trim().max(200).nullable().optional()
 });
 
 export const returnListSchema = paginationSchema.extend({
@@ -72,6 +96,7 @@ export const customerListSchema = paginationSchema;
 export type OrderListQuery = z.infer<typeof orderListSchema>;
 export type OrderUpdateInput = z.infer<typeof orderUpdateSchema>;
 export type ShipmentCreateInput = z.infer<typeof shipmentCreateSchema>;
+export type ShipmentManualUpdateInput = z.infer<typeof shipmentManualUpdateSchema>;
 export type OrderSettleInput = z.infer<typeof orderSettleSchema>;
 export type ReturnListQuery = z.infer<typeof returnListSchema>;
 export type ReturnUpdateInput = z.infer<typeof returnUpdateSchema>;

@@ -115,5 +115,8 @@
 	"errors_shipment_exists": "This order already has an active courier shipment.",
 	"errors_shipment_no_schedule": "No pickup slot is available right now.",
 	"errors_shipment_not_found": "No active courier shipment for this order.",
-	"errors_shipment_awb_pending": "The courier has not issued a tracking number (AWB) yet, so the pickup cannot be cancelled."
+	"errors_shipment_awb_pending": "The courier has not issued a tracking number (AWB) yet, so the pickup cannot be cancelled.",
+	"errors_shipment_not_manual": "Courier shipments are updated by the courier.",
+	"errors_shipment_final": "This shipment is already delivered, returned or cancelled.",
+	"errors_shipment_not_on_order": "This shipment does not belong to the order."
 }

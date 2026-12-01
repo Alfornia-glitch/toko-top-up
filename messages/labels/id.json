@@ -127,5 +127,13 @@
 	"labels_shipping_express_desc": "Produk Anda tiba dalam 0-1 hari",
 	"labels_shipping_basic": "Hemat",
 	"labels_shipping_basic_desc": "Produk Anda tiba dalam 3-4 hari",
-	"labels_fulfillment_problem": "Bermasalah"
+	"labels_fulfillment_problem": "Bermasalah",
+	"labels_fulfillment_in_transit": "Dalam perjalanan",
+	"labels_fulfillment_out_for_delivery": "Sedang diantar",
+	"labels_event_shipped_untracked": "Dikirim dengan {carrier}",
+	"labels_event_packed": "Dikemas, akan dikirim dengan {carrier}",
+	"labels_event_shipment_update": "Pengiriman: {status}",
+	"labels_event_shipment_update_detail": "Pengiriman: {status} ({detail})",
+	"labels_event_courier_update": "Update kurir: {status}",
+	"labels_event_courier_update_detail": "Update kurir: {status} ({detail})"
 }

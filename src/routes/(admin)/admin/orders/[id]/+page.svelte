@@ -12,6 +12,7 @@
 	import { enumLabel, errorMessage, statusLabel } from '#lib/frontend/i18n/index.ts';
 	import { onMount } from 'svelte';
 	import { timelineMessage } from '#lib/frontend/i18n/events.ts';
+	import { readShipmentEvents } from '#modules/orders/index.ts';
 	import { page } from '$app/state';
 	import { ArrowLeft, LoaderCircle, Package, Save, Truck } from '@lucide/svelte';
 	import StatusBadge from '#lib/frontend/components/admin/StatusBadge.svelte';
@@ -47,12 +48,14 @@
 	type Shipment = {
 		id: string;
 		carrier: string;
+		/** Empty for a manual shipment without a tracking number. */
 		trackingNumber: string;
 		status: string;
 		provider: string;
 		externalId: string | null;
 		shippedAt: string | null;
 		deliveredAt: string | null;
+		eventsJson: unknown[] | null;
 		createdAt: string;
 	};
 
@@ -132,6 +135,21 @@
 	/** A courier shipment in one of these statuses can no longer be cancelled. */
 	const FINAL_SHIPMENT_STATUSES = ['delivered', 'returned'];
 
+	/** Statuses an admin can record on a manual shipment. */
+	const MANUAL_SHIPMENT_STATUSES = [
+		'processing',
+		'shipped',
+		'in_transit',
+		'out_for_delivery',
+		'delivered',
+		'returned',
+		'problem',
+		'cancelled'
+	];
+
+	/** A manual shipment in one of these statuses takes no more updates. */
+	const MANUAL_FINAL_STATUSES = ['delivered', 'returned', 'cancelled'];
+
 	const orderStatuses = [
 		'pending',
 		'paid',
@@ -173,8 +191,19 @@
 	let shipOpen = $state(false);
 	let shipCarrier = $state('');
 	let shipTracking = $state('');
+	let shipStatus = $state('shipped');
 	let shipping = $state(false);
 	let shipError = $state('');
+
+	let updateOpen = $state(false);
+	let updateShipmentId = $state<string | null>(null);
+	let updateStatus = $state('');
+	let updateAt = $state('');
+	let updateLocation = $state('');
+	let updateNote = $state('');
+	let updateTracking = $state('');
+	let updating = $state(false);
+	let updateError = $state('');
 
 	let schedules = $state<PickupSlot[]>([]);
 	let schedulesLoading = $state(false);
@@ -500,8 +529,59 @@
 		if (!order) return;
 		shipCarrier = order.carrier ?? '';
 		shipTracking = order.trackingNumber ?? '';
+		shipStatus = 'shipped';
 		shipError = '';
 		shipOpen = true;
+	}
+
+	function shipStatusLabel(value: string): string {
+		return value === 'processing'
+			? m.admin_ops_order_ship_status_processing()
+			: m.admin_ops_order_ship_status_shipped();
+	}
+
+	function openShipmentUpdate(shipment: Shipment) {
+		updateShipmentId = shipment.id;
+		updateStatus = shipment.status;
+		updateAt = toDatetimeLocal(new Date().toISOString());
+		updateLocation = '';
+		updateNote = '';
+		updateTracking = shipment.trackingNumber ?? '';
+		updateError = '';
+		updateOpen = true;
+	}
+
+	async function updateShipmentStatus(event: SubmitEvent) {
+		event.preventDefault();
+		if (!order || !updateShipmentId) return;
+
+		updateError = '';
+		updating = true;
+
+		try {
+			const at = updateAt ? new Date(updateAt) : null;
+			const response = await fetch(`/api/admin/orders/${order.id}/shipments/${updateShipmentId}`, {
+				method: 'PATCH',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({
+					status: updateStatus,
+					at: at && !Number.isNaN(at.getTime()) ? at.toISOString() : undefined,
+					location: updateLocation.trim() || null,
+					note: updateNote.trim() || null,
+					trackingNumber: updateTracking.trim() || null
+				})
+			});
+			const payload = await response.json().catch(() => ({}));
+
+			if (!response.ok) throw new Error(errorMessage(payload, 'admin_ops_order_update_failed'));
+
+			updateOpen = false;
+			await load(order.id);
+		} catch (err) {
+			updateError = errorMessage(err, 'admin_ops_order_update_failed');
+		} finally {
+			updating = false;
+		}
 	}
 
 	async function shipOrder(event: SubmitEvent) {
@@ -513,7 +593,7 @@
 		const nextCarrier = shipCarrier.trim();
 		const nextTracking = shipTracking.trim();
 
-		if (!nextCarrier || !nextTracking) {
+		if (!nextCarrier) {
 			shipError = m.admin_ops_order_ship_required();
 			return;
 		}
@@ -524,7 +604,11 @@
 			const response = await fetch(`/api/admin/orders/${order.id}/shipments`, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ carrier: nextCarrier, trackingNumber: nextTracking })
+				body: JSON.stringify({
+					carrier: nextCarrier,
+					trackingNumber: nextTracking || undefined,
+					status: shipStatus
+				})
 			});
 			const payload = await response.json().catch(() => ({}));
 
@@ -1088,7 +1172,7 @@
 												{#if shipment.externalId && shipment.trackingNumber === shipment.externalId}
 													{m.admin_ops_order_awb_pending()}
 												{:else}
-													{shipment.trackingNumber}
+													{shipment.trackingNumber || '—'}
 												{/if}
 											</p>
 										</div>
@@ -1100,6 +1184,42 @@
 											delivered: formatDate(shipment.deliveredAt)
 										})}
 									</p>
+									{#if shipment.provider === 'manual'}
+										{@const history = readShipmentEvents(shipment.eventsJson).reverse()}
+										<div class="space-y-2 pt-1">
+											<p class="text-xs font-medium">{m.admin_ops_order_shipment_history()}</p>
+											{#if history.length === 0}
+												<p class="text-xs text-muted-foreground">
+													{m.admin_ops_order_shipment_no_history()}
+												</p>
+											{:else}
+												<ol class="space-y-1 border-l pl-3">
+													{#each history as entry, index (`${entry.at}-${index}`)}
+														<li class="text-xs">
+															<span class="font-medium">
+																{statusLabel('fulfillment', entry.status)}
+															</span>
+															<span class="text-muted-foreground">
+																{[entry.location, entry.note, formatDateTime(entry.at)]
+																	.filter(Boolean)
+																	.join(' · ')}
+															</span>
+														</li>
+													{/each}
+												</ol>
+											{/if}
+											{#if !MANUAL_FINAL_STATUSES.includes(shipment.status)}
+												<Button
+													variant="outline"
+													size="sm"
+													onclick={() => openShipmentUpdate(shipment)}
+													disabled={shipmentDisabled}
+												>
+													{m.admin_ops_order_update_status()}
+												</Button>
+											{/if}
+										</div>
+									{/if}
 								</li>
 							{/each}
 						</ul>
@@ -1184,12 +1304,27 @@
 				</Field.Field>
 
 				<Field.Field>
-					<Field.Label for="ship-tracking">{m.admin_ops_order_tracking()}</Field.Label>
+					<Field.Label for="ship-status">{m.admin_ops_order_ship_status()}</Field.Label>
+					<Select.Root type="single" bind:value={shipStatus}>
+						<Select.Trigger id="ship-status" class="w-full">
+							<Select.Value placeholder={m.admin_ops_order_ship_status()} />
+						</Select.Trigger>
+						<Select.Content>
+							{#each ['shipped', 'processing'] as option (option)}
+								<Select.Item value={option} label={shipStatusLabel(option)}>
+									{shipStatusLabel(option)}
+								</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+				</Field.Field>
+
+				<Field.Field>
+					<Field.Label for="ship-tracking">{m.admin_ops_order_tracking_optional()}</Field.Label>
 					<Input
 						id="ship-tracking"
 						bind:value={shipTracking}
 						placeholder={m.admin_ops_order_tracking()}
-						required
 					/>
 				</Field.Field>
 
@@ -1209,6 +1344,72 @@
 					<Button type="submit" disabled={shipping}>
 						<Truck class="size-4" />
 						{shipping ? m.admin_ops_order_creating() : m.admin_ops_order_create_shipment()}
+					</Button>
+				</Dialog.Footer>
+			</form>
+		</Dialog.Content>
+	</Dialog.Root>
+
+	<Dialog.Root bind:open={updateOpen}>
+		<Dialog.Content class="sm:max-w-md">
+			<Dialog.Header>
+				<Dialog.Title>{m.admin_ops_order_update_status_title()}</Dialog.Title>
+				<Dialog.Description>{m.admin_ops_order_update_status_desc()}</Dialog.Description>
+			</Dialog.Header>
+
+			<form class="grid gap-4" onsubmit={updateShipmentStatus}>
+				<Field.Field>
+					<Field.Label for="update-status">{m.admin_ops_order_ship_status()}</Field.Label>
+					<Select.Root type="single" bind:value={updateStatus}>
+						<Select.Trigger id="update-status" class="w-full">
+							<Select.Value placeholder={m.admin_ops_order_ship_status()} />
+						</Select.Trigger>
+						<Select.Content>
+							{#each MANUAL_SHIPMENT_STATUSES as option (option)}
+								<Select.Item value={option} label={statusLabel('fulfillment', option)}>
+									{statusLabel('fulfillment', option)}
+								</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+				</Field.Field>
+
+				<Field.Field>
+					<Field.Label for="update-at">{m.admin_ops_order_update_at()}</Field.Label>
+					<Input id="update-at" type="datetime-local" bind:value={updateAt} />
+					<Field.Description>{m.admin_ops_order_update_at_hint()}</Field.Description>
+				</Field.Field>
+
+				<Field.Field>
+					<Field.Label for="update-location">{m.admin_ops_order_update_location()}</Field.Label>
+					<Input id="update-location" bind:value={updateLocation} maxlength={200} />
+				</Field.Field>
+
+				<Field.Field>
+					<Field.Label for="update-tracking">{m.admin_ops_order_tracking_optional()}</Field.Label>
+					<Input id="update-tracking" bind:value={updateTracking} maxlength={200} />
+				</Field.Field>
+
+				<Field.Field>
+					<Field.Label for="update-note">{m.admin_ops_order_update_note()}</Field.Label>
+					<Textarea id="update-note" bind:value={updateNote} rows={2} maxlength={2000} />
+				</Field.Field>
+
+				{#if updateError}
+					<Field.Error>{updateError}</Field.Error>
+				{/if}
+
+				<Dialog.Footer>
+					<Button
+						type="button"
+						variant="outline"
+						onclick={() => (updateOpen = false)}
+						disabled={updating}
+					>
+						{m.common_cancel()}
+					</Button>
+					<Button type="submit" disabled={updating}>
+						{updating ? m.admin_ops_order_update_saving() : m.admin_ops_order_update_save()}
 					</Button>
 				</Dialog.Footer>
 			</form>

@@ -424,5 +424,6 @@
 	"account_order_tracking_no_history": "No courier history yet.",
 	"account_order_tracking_live_unavailable": "Live courier status is unavailable. Showing the latest shipment record.",
 	"account_order_tracking_awb_pending": "Courier has not issued a tracking number yet",
-	"account_order_tracking_shipment_dates": "Shipped {shipped} · Delivered {delivered}"
+	"account_order_tracking_shipment_dates": "Shipped {shipped} · Delivered {delivered}",
+	"account_order_tracking_location": "Location: {location}"
 }

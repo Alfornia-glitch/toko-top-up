@@ -127,5 +127,13 @@
 	"labels_shipping_express_desc": "Get your product in 0-1 days",
 	"labels_shipping_basic": "Basic",
 	"labels_shipping_basic_desc": "Get your product in 3-4 days",
-	"labels_fulfillment_problem": "Problem"
+	"labels_fulfillment_problem": "Problem",
+	"labels_fulfillment_in_transit": "In transit",
+	"labels_fulfillment_out_for_delivery": "Out for delivery",
+	"labels_event_shipped_untracked": "Shipped with {carrier}",
+	"labels_event_packed": "Packed, to be shipped with {carrier}",
+	"labels_event_shipment_update": "Shipment: {status}",
+	"labels_event_shipment_update_detail": "Shipment: {status} ({detail})",
+	"labels_event_courier_update": "Courier update: {status}",
+	"labels_event_courier_update_detail": "Courier update: {status} ({detail})"
 }

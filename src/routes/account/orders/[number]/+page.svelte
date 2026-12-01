@@ -70,7 +70,7 @@
 				date: event.createdAt
 			})),
 			...order.shipments.map((shipment) => {
-				const label = statusLabel(ORDER_STATUS_LABELS, shipment.status);
+				const label = statusLabel('fulfillment', shipment.status);
 				const detail = [shipment.carrier, shipment.trackingNumber].filter(Boolean).join(' · ');
 
 				return {

@@ -115,5 +115,8 @@
 	"errors_shipment_exists": "Pesanan ini sudah memiliki pengiriman kurir yang aktif.",
 	"errors_shipment_no_schedule": "Tidak ada jadwal penjemputan yang tersedia saat ini.",
 	"errors_shipment_not_found": "Tidak ada pengiriman kurir yang aktif untuk pesanan ini.",
-	"errors_shipment_awb_pending": "Kurir belum menerbitkan nomor resi (AWB), sehingga penjemputan belum dapat dibatalkan."
+	"errors_shipment_awb_pending": "Kurir belum menerbitkan nomor resi (AWB), sehingga penjemputan belum dapat dibatalkan.",
+	"errors_shipment_not_manual": "Pengiriman kurir diperbarui oleh kurir.",
+	"errors_shipment_final": "Pengiriman ini sudah selesai (terkirim, dikembalikan, atau dibatalkan).",
+	"errors_shipment_not_on_order": "Pengiriman ini bukan milik pesanan ini."
 }

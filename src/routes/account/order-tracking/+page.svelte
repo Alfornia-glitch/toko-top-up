@@ -3,6 +3,10 @@
 	import { enumLabel, errorMessage } from '#lib/frontend/i18n/index.ts';
 	import { timelineMessage } from '#lib/frontend/i18n/events.ts';
 	import {
+		trackingEntryDetail,
+		trackingEntryTitle
+	} from '#lib/frontend/modules/account/tracking.ts';
+	import {
 		listOrders,
 		getOrder,
 		getOrderTracking,
@@ -51,7 +55,7 @@
 				date: event.createdAt
 			})),
 			...order.shipments.map((shipment) => {
-				const label = statusLabel(ORDER_STATUS_LABELS, shipment.status);
+				const label = statusLabel('fulfillment', shipment.status);
 				const detail = [shipment.carrier, shipment.trackingNumber].filter(Boolean).join(' · ');
 
 				return {
@@ -469,7 +473,7 @@
 								>
 									{m.account_order_tracking_courier_title()}
 								</p>
-								{#if tracking?.live}
+								{#if tracking && (tracking.live || trackingHistory.length > 0)}
 									<div
 										class="grid w-full gap-[12px] rounded-[8px] bg-[#f5f5f5] p-[16px] sm:grid-cols-3"
 									>
@@ -500,7 +504,7 @@
 											<p
 												class="font-['Geist:Medium'] text-[16px] leading-[24px] font-medium text-[#0a0a0a]"
 											>
-												{tracking.status ?? '—'}
+												{tracking.status ? enumLabel('fulfillment', tracking.status) : '—'}
 											</p>
 										</div>
 									</div>
@@ -524,8 +528,15 @@
 														<p
 															class="font-['Geist:Medium'] text-[16px] leading-[24px] font-medium [word-break:break-word] text-[#0a0a0a]"
 														>
-															{entry.status}
+															{trackingEntryTitle(entry)}
 														</p>
+														{#if trackingEntryDetail(entry)}
+															<p
+																class="font-['Geist:Regular'] text-[14px] leading-[20px] text-[#737373]"
+															>
+																{trackingEntryDetail(entry)}
+															</p>
+														{/if}
 														<p
 															class="font-['Geist:Regular'] text-[14px] leading-[20px] text-[#737373]"
 														>

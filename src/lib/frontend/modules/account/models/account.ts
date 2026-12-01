@@ -42,8 +42,12 @@ export interface ShippingRatesPayload {
 
 export interface OrderTrackingEntry {
 	at: string | null;
+	/** Courier text for live tracking, or a shipment status code (`in_transit`, …) for manual shipments. */
 	status: string;
 	code: string | null;
+	/** Manual shipments only. */
+	note?: string | null;
+	location?: string | null;
 }
 
 export interface OrderTrackingShipment {
