@@ -124,6 +124,30 @@ export interface ProductDetail extends StorefrontProduct {
 	forms: PublicProductForm[];
 }
 
+/** The product detail fields the product page reads (`GET /api/storefront/products/[slug]`). */
+export interface ProductPageDetail {
+	id: string;
+	sku: string;
+	name: string;
+	slug: string;
+	description: string | null;
+	shortDescription: string | null;
+	price: number;
+	compareAtPrice: number | null;
+	currency: string;
+	ratingAvg: number;
+	ratingCount: number;
+	soldCount: number;
+	shippingInfo: string | null;
+	returnPolicy: string | null;
+	brandName: string | null;
+	categoryName: string | null;
+	images: ProductImage[];
+	options: ProductOption[];
+	variants: ProductVariant[];
+	forms: PublicProductForm[];
+}
+
 export interface ProductFacets {
 	brands: { id: string; name: string; slug: string; logoUrl: string | null }[];
 	categories: { id: string; name: string; slug: string }[];

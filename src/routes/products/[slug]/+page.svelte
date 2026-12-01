@@ -20,7 +20,12 @@
 		selectedProductForm,
 		validateAccountForm
 	} from '#lib/frontend/modules/commerce/account-form.ts';
-	import type { PublicProductForm } from '#lib/frontend/modules/commerce/models.ts';
+	import type {
+		ProductPageDetail,
+		PublicProductForm
+	} from '#lib/frontend/modules/commerce/models.ts';
+	import TopupProductPage from '#lib/frontend/modules/commerce/components/TopupProductPage.svelte';
+	import type { PageData } from './$types';
 	import { Badge } from '#lib/frontend/components/ui/badge/index.ts';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
 	import * as Card from '#lib/frontend/components/ui/card/index.ts';
@@ -30,58 +35,9 @@
 	import { Skeleton } from '#lib/frontend/components/ui/skeleton/index.ts';
 	import * as Tabs from '#lib/frontend/components/ui/tabs/index.ts';
 
-	interface ProductImage {
-		id: string;
-		url: string;
-		alt: string | null;
-		position: number;
-	}
+	let { data }: { data: PageData } = $props();
 
-	interface ProductOptionValue {
-		value: string;
-		colorHex: string | null;
-	}
-
-	interface ProductOption {
-		id: string;
-		name: string;
-		values: ProductOptionValue[];
-	}
-
-	interface ProductVariant {
-		id: string;
-		sku: string;
-		name: string;
-		price: number;
-		compareAtPrice: number | null;
-		stock: number;
-		optionValuesJson: Record<string, string> | null;
-	}
-
-	interface ProductDetail {
-		id: string;
-		sku: string;
-		name: string;
-		slug: string;
-		description: string | null;
-		shortDescription: string | null;
-		price: number;
-		compareAtPrice: number | null;
-		currency: string;
-		ratingAvg: number;
-		ratingCount: number;
-		soldCount: number;
-		shippingInfo: string | null;
-		returnPolicy: string | null;
-		brandName: string | null;
-		categoryName: string | null;
-		images: ProductImage[];
-		options: ProductOption[];
-		variants: ProductVariant[];
-		forms: PublicProductForm[];
-	}
-
-	let product = $state<ProductDetail | null>(null);
+	let product = $state<ProductPageDetail | null>(null);
 	let loading = $state(true);
 	let notFound = $state(false);
 	let error = $state('');
@@ -125,7 +81,7 @@
 				return;
 			}
 
-			const data = payload.data as ProductDetail;
+			const data = payload.data as ProductPageDetail;
 			product = data;
 			activeImage = 0;
 			quantity = 1;
@@ -137,7 +93,7 @@
 		}
 	}
 
-	function initialOptions(data: ProductDetail) {
+	function initialOptions(data: ProductPageDetail) {
 		const initial: Record<string, string> = {};
 		const firstVariant = data.variants[0];
 
@@ -204,289 +160,305 @@
 	);
 </script>
 
-<div
-	class="relative flex min-h-screen w-full flex-col items-center bg-background"
-	data-name="Shopix - Product Detail"
->
-	{#if product}
-		<Seo meta={productMeta(product, site.storeName)} />
-	{/if}
-	<SiteHeader />
-	<main class="mx-auto w-full max-w-[1280px] px-4 py-10 lg:px-8">
-		{#if loading}
-			<div class="grid gap-10 lg:grid-cols-2">
-				<Skeleton class="aspect-square w-full rounded-[14px]" />
-				<div class="flex flex-col gap-4">
-					<Skeleton class="h-4 w-24" />
-					<Skeleton class="h-8 w-3/4" />
-					<Skeleton class="h-5 w-40" />
-					<Skeleton class="h-10 w-32" />
-					<Skeleton class="h-24 w-full" />
-					<Skeleton class="h-9 w-full" />
-					<Skeleton class="h-9 w-full" />
-				</div>
-			</div>
-		{:else if notFound}
-			<Card.Root class="mx-auto max-w-lg">
-				<Card.Content class="flex flex-col items-center gap-4 py-12 text-center">
-					<p class="text-lg font-semibold text-foreground">{m.storefront_product_not_found()}</p>
-					<p class="text-sm text-muted-foreground">
-						{m.storefront_product_not_found_desc()}
-					</p>
-					<Button href="/products">{m.common_browse_products()}</Button>
-				</Card.Content>
-			</Card.Root>
-		{:else if error}
-			<Card.Root class="mx-auto max-w-lg">
-				<Card.Content class="flex flex-col items-center gap-4 py-12 text-center">
-					<p class="text-sm text-destructive">{error}</p>
-					<div class="flex flex-wrap justify-center gap-2">
-						<Button variant="outline" href="/products">{m.storefront_product_back()}</Button>
-						<Button onclick={() => void load(slug)}>{m.common_retry()}</Button>
+{#if site.storefrontLayout === 'topup'}
+	<TopupProductPage
+		{product}
+		{loading}
+		{notFound}
+		{error}
+		ipaymuAvailable={data.ipaymuAvailable}
+		onRetry={() => void load(slug)}
+	/>
+{:else}
+	<div
+		class="relative flex min-h-screen w-full flex-col items-center bg-background"
+		data-name="Shopix - Product Detail"
+	>
+		{#if product}
+			<Seo meta={productMeta(product, site.storeName)} />
+		{/if}
+		<SiteHeader />
+		<main class="mx-auto w-full max-w-[1280px] px-4 py-10 lg:px-8">
+			{#if loading}
+				<div class="grid gap-10 lg:grid-cols-2">
+					<Skeleton class="aspect-square w-full rounded-[14px]" />
+					<div class="flex flex-col gap-4">
+						<Skeleton class="h-4 w-24" />
+						<Skeleton class="h-8 w-3/4" />
+						<Skeleton class="h-5 w-40" />
+						<Skeleton class="h-10 w-32" />
+						<Skeleton class="h-24 w-full" />
+						<Skeleton class="h-9 w-full" />
+						<Skeleton class="h-9 w-full" />
 					</div>
-				</Card.Content>
-			</Card.Root>
-		{:else if product}
-			<div class="grid gap-10 lg:grid-cols-2">
-				<div class="flex flex-col gap-4">
-					<div
-						class="relative aspect-square overflow-hidden rounded-[14px] border border-border bg-muted"
-					>
-						{#if images[activeImage]}
-							<img
-								src={images[activeImage].url}
-								alt={images[activeImage].alt ?? product.name}
-								class="size-full object-cover"
-							/>
-						{:else}
-							<ImagePlaceholder class="size-full" label={product.name} />
-						{/if}
-					</div>
-					{#if images.length > 1}
-						<div class="flex gap-3 overflow-x-auto pb-1">
-							{#each images as image, index (image.id)}
-								<button
-									type="button"
-									onclick={() => (activeImage = index)}
-									aria-label={m.storefront_product_view_image({ name: image.alt ?? product.name })}
-									class={`relative size-20 shrink-0 overflow-hidden rounded-[10px] border bg-muted transition ${
-										index === activeImage
-											? 'border-foreground ring-2 ring-foreground/10'
-											: 'border-border hover:border-ring'
-									}`}
-								>
-									<img src={image.url} alt="" class="size-full object-cover" loading="lazy" />
-								</button>
-							{/each}
-						</div>
-					{/if}
 				</div>
-
-				<div class="flex flex-col gap-6">
-					<div class="flex flex-col gap-3">
-						<div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-							{#if product.categoryName}
-								<span>{product.categoryName}</span>
-								<span aria-hidden="true">/</span>
-							{/if}
-							{#if product.brandName}
-								<span class="font-medium text-foreground">{product.brandName}</span>
-							{/if}
+			{:else if notFound}
+				<Card.Root class="mx-auto max-w-lg">
+					<Card.Content class="flex flex-col items-center gap-4 py-12 text-center">
+						<p class="text-lg font-semibold text-foreground">{m.storefront_product_not_found()}</p>
+						<p class="text-sm text-muted-foreground">
+							{m.storefront_product_not_found_desc()}
+						</p>
+						<Button href="/products">{m.common_browse_products()}</Button>
+					</Card.Content>
+				</Card.Root>
+			{:else if error}
+				<Card.Root class="mx-auto max-w-lg">
+					<Card.Content class="flex flex-col items-center gap-4 py-12 text-center">
+						<p class="text-sm text-destructive">{error}</p>
+						<div class="flex flex-wrap justify-center gap-2">
+							<Button variant="outline" href="/products">{m.storefront_product_back()}</Button>
+							<Button onclick={() => void load(slug)}>{m.common_retry()}</Button>
 						</div>
-						<h1
-							class="text-3xl leading-tight font-bold text-foreground max-[480px]:text-2xl max-[480px]:leading-8"
+					</Card.Content>
+				</Card.Root>
+			{:else if product}
+				<div class="grid gap-10 lg:grid-cols-2">
+					<div class="flex flex-col gap-4">
+						<div
+							class="relative aspect-square overflow-hidden rounded-[14px] border border-border bg-muted"
 						>
-							{product.name}
-						</h1>
-						<div class="flex flex-wrap items-center gap-2">
-							<div class="flex items-center gap-0.5">
-								{#each [0, 1, 2, 3, 4] as index (index)}
-									<Star
-										class={`size-4 ${
-											index < Math.round(rating)
-												? 'fill-rating text-rating'
-												: 'text-muted-foreground/40'
+							{#if images[activeImage]}
+								<img
+									src={images[activeImage].url}
+									alt={images[activeImage].alt ?? product.name}
+									class="size-full object-cover"
+								/>
+							{:else}
+								<ImagePlaceholder class="size-full" label={product.name} />
+							{/if}
+						</div>
+						{#if images.length > 1}
+							<div class="flex gap-3 overflow-x-auto pb-1">
+								{#each images as image, index (image.id)}
+									<button
+										type="button"
+										onclick={() => (activeImage = index)}
+										aria-label={m.storefront_product_view_image({
+											name: image.alt ?? product.name
+										})}
+										class={`relative size-20 shrink-0 overflow-hidden rounded-[10px] border bg-muted transition ${
+											index === activeImage
+												? 'border-foreground ring-2 ring-foreground/10'
+												: 'border-border hover:border-ring'
 										}`}
-									/>
+									>
+										<img src={image.url} alt="" class="size-full object-cover" loading="lazy" />
+									</button>
 								{/each}
 							</div>
-							<span class="text-sm text-muted-foreground">
-								{m.storefront_product_rating_sold({
-									rating: formatNumber(rating, {
-										minimumFractionDigits: 1,
-										maximumFractionDigits: 1
-									}),
-									count: formatNumber(product.ratingCount),
-									sold: formatNumber(product.soldCount)
-								})}
-							</span>
-						</div>
-					</div>
-
-					<div class="flex flex-wrap items-baseline gap-3">
-						<span class="text-3xl font-bold text-foreground">
-							{formatMoney(displayPrice, product.currency)}
-						</span>
-						{#if compareAt}
-							<span class="text-lg text-muted-foreground line-through">
-								{formatMoney(compareAt, product.currency)}
-							</span>
 						{/if}
 					</div>
 
-					{#if product.shortDescription}
-						<p class="text-sm leading-6 text-muted-foreground">{product.shortDescription}</p>
-					{/if}
-
-					<Separator />
-
-					{#if product.options.length > 0}
-						<div class="flex flex-col gap-4">
-							{#each product.options as option (option.id)}
-								<div class="flex flex-col gap-2">
-									<span class="text-sm font-medium text-foreground">{option.name}</span>
-									<Select.Root type="single" bind:value={selectedOptions[option.name]}>
-										<Select.Trigger class="w-full justify-between">
-											<Select.Value
-												placeholder={m.storefront_product_select_option({ name: option.name })}
-											/>
-										</Select.Trigger>
-										<Select.Content>
-											{#each option.values as value (value.value)}
-												<Select.Item value={value.value} label={value.value}>
-													{value.value}
-												</Select.Item>
-											{/each}
-										</Select.Content>
-									</Select.Root>
-								</div>
-							{/each}
-						</div>
-					{/if}
-
-					<div class="flex flex-wrap items-center gap-3">
-						{#if displayStock > 10}
-							<Badge class="bg-success/10 text-success">{m.storefront_product_in_stock()}</Badge>
-						{:else if displayStock > 0}
-							<Badge class="bg-warning/10 text-warning"
-								>{m.storefront_product_low_stock({ count: displayStock })}</Badge
-							>
-						{:else}
-							<Badge variant="destructive">{m.storefront_product_out_of_stock()}</Badge>
-						{/if}
-						{#if selectedVariant}
-							<span class="text-xs text-muted-foreground"
-								>{m.storefront_product_sku({ sku: selectedVariant.sku })}</span
-							>
-						{:else}
-							<span class="text-xs text-muted-foreground"
-								>{m.storefront_product_sku({ sku: product.sku })}</span
-							>
-						{/if}
-					</div>
-
-					{#if product.forms.length > 0}
-						<section class="flex flex-col gap-4" aria-labelledby="product-account-title">
-							<h2 id="product-account-title" class="text-base font-semibold text-foreground">
-								{m.storefront_product_account_title()}
-							</h2>
-							<div class="rounded-[14px] border border-border p-4">
-								<ProductAccountForms
-									productId={product.id}
-									forms={product.forms}
-									errors={accountErrors}
-									idPrefix="product"
-								/>
+					<div class="flex flex-col gap-6">
+						<div class="flex flex-col gap-3">
+							<div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+								{#if product.categoryName}
+									<span>{product.categoryName}</span>
+									<span aria-hidden="true">/</span>
+								{/if}
+								{#if product.brandName}
+									<span class="font-medium text-foreground">{product.brandName}</span>
+								{/if}
 							</div>
-							{#if accountSubmitted && Object.keys(accountErrors).length > 0}
-								<p class="text-sm text-destructive" role="alert">
-									{m.storefront_product_account_invalid()}
-								</p>
+							<h1
+								class="text-3xl leading-tight font-bold text-foreground max-[480px]:text-2xl max-[480px]:leading-8"
+							>
+								{product.name}
+							</h1>
+							<div class="flex flex-wrap items-center gap-2">
+								<div class="flex items-center gap-0.5">
+									{#each [0, 1, 2, 3, 4] as index (index)}
+										<Star
+											class={`size-4 ${
+												index < Math.round(rating)
+													? 'fill-rating text-rating'
+													: 'text-muted-foreground/40'
+											}`}
+										/>
+									{/each}
+								</div>
+								<span class="text-sm text-muted-foreground">
+									{m.storefront_product_rating_sold({
+										rating: formatNumber(rating, {
+											minimumFractionDigits: 1,
+											maximumFractionDigits: 1
+										}),
+										count: formatNumber(product.ratingCount),
+										sold: formatNumber(product.soldCount)
+									})}
+								</span>
+							</div>
+						</div>
+
+						<div class="flex flex-wrap items-baseline gap-3">
+							<span class="text-3xl font-bold text-foreground">
+								{formatMoney(displayPrice, product.currency)}
+							</span>
+							{#if compareAt}
+								<span class="text-lg text-muted-foreground line-through">
+									{formatMoney(compareAt, product.currency)}
+								</span>
 							{/if}
-						</section>
-					{/if}
-
-					<div class="flex flex-wrap items-center gap-3">
-						<div class="flex items-center gap-2">
-							<Button
-								variant="outline"
-								size="icon"
-								aria-label={m.storefront_product_decrease_qty()}
-								disabled={quantity <= 1}
-								onclick={() => (quantity = Math.max(1, quantity - 1))}
-							>
-								<Minus />
-							</Button>
-							<Input
-								type="number"
-								min="1"
-								max={Math.max(1, displayStock)}
-								bind:value={quantity}
-								class="w-16 text-center"
-							/>
-							<Button
-								variant="outline"
-								size="icon"
-								aria-label={m.storefront_product_increase_qty()}
-								disabled={displayStock <= 0 || quantity >= displayStock}
-								onclick={() => (quantity = Math.min(Math.max(1, displayStock), quantity + 1))}
-							>
-								<Plus />
-							</Button>
 						</div>
-						<Button
-							size="lg"
-							class="h-10 flex-1 px-6"
-							disabled={displayStock <= 0}
-							onclick={addToCart}
+
+						{#if product.shortDescription}
+							<p class="text-sm leading-6 text-muted-foreground">{product.shortDescription}</p>
+						{/if}
+
+						<Separator />
+
+						{#if product.options.length > 0}
+							<div class="flex flex-col gap-4">
+								{#each product.options as option (option.id)}
+									<div class="flex flex-col gap-2">
+										<span class="text-sm font-medium text-foreground">{option.name}</span>
+										<Select.Root type="single" bind:value={selectedOptions[option.name]}>
+											<Select.Trigger class="w-full justify-between">
+												<Select.Value
+													placeholder={m.storefront_product_select_option({ name: option.name })}
+												/>
+											</Select.Trigger>
+											<Select.Content>
+												{#each option.values as value (value.value)}
+													<Select.Item value={value.value} label={value.value}>
+														{value.value}
+													</Select.Item>
+												{/each}
+											</Select.Content>
+										</Select.Root>
+									</div>
+								{/each}
+							</div>
+						{/if}
+
+						<div class="flex flex-wrap items-center gap-3">
+							{#if displayStock > 10}
+								<Badge class="bg-success/10 text-success">{m.storefront_product_in_stock()}</Badge>
+							{:else if displayStock > 0}
+								<Badge class="bg-warning/10 text-warning"
+									>{m.storefront_product_low_stock({ count: displayStock })}</Badge
+								>
+							{:else}
+								<Badge variant="destructive">{m.storefront_product_out_of_stock()}</Badge>
+							{/if}
+							{#if selectedVariant}
+								<span class="text-xs text-muted-foreground"
+									>{m.storefront_product_sku({ sku: selectedVariant.sku })}</span
+								>
+							{:else}
+								<span class="text-xs text-muted-foreground"
+									>{m.storefront_product_sku({ sku: product.sku })}</span
+								>
+							{/if}
+						</div>
+
+						{#if product.forms.length > 0}
+							<section class="flex flex-col gap-4" aria-labelledby="product-account-title">
+								<h2 id="product-account-title" class="text-base font-semibold text-foreground">
+									{m.storefront_product_account_title()}
+								</h2>
+								<div class="rounded-[14px] border border-border p-4">
+									<ProductAccountForms
+										productId={product.id}
+										forms={product.forms}
+										errors={accountErrors}
+										idPrefix="product"
+									/>
+								</div>
+								{#if accountSubmitted && Object.keys(accountErrors).length > 0}
+									<p class="text-sm text-destructive" role="alert">
+										{m.storefront_product_account_invalid()}
+									</p>
+								{/if}
+							</section>
+						{/if}
+
+						<div class="flex flex-wrap items-center gap-3">
+							<div class="flex items-center gap-2">
+								<Button
+									variant="outline"
+									size="icon"
+									aria-label={m.storefront_product_decrease_qty()}
+									disabled={quantity <= 1}
+									onclick={() => (quantity = Math.max(1, quantity - 1))}
+								>
+									<Minus />
+								</Button>
+								<Input
+									type="number"
+									min="1"
+									max={Math.max(1, displayStock)}
+									bind:value={quantity}
+									class="w-16 text-center"
+								/>
+								<Button
+									variant="outline"
+									size="icon"
+									aria-label={m.storefront_product_increase_qty()}
+									disabled={displayStock <= 0 || quantity >= displayStock}
+									onclick={() => (quantity = Math.min(Math.max(1, displayStock), quantity + 1))}
+								>
+									<Plus />
+								</Button>
+							</div>
+							<Button
+								size="lg"
+								class="h-10 flex-1 px-6"
+								disabled={displayStock <= 0}
+								onclick={addToCart}
+							>
+								{m.storefront_product_add_to_cart()}
+							</Button>
+							<WishlistButton productId={product.id} label />
+						</div>
+
+						<div
+							class="grid gap-3 rounded-[14px] border border-border bg-primary-foreground p-4 text-sm text-muted-foreground"
 						>
-							{m.storefront_product_add_to_cart()}
-						</Button>
-						<WishlistButton productId={product.id} label />
-					</div>
-
-					<div
-						class="grid gap-3 rounded-[14px] border border-border bg-primary-foreground p-4 text-sm text-muted-foreground"
-					>
-						<div class="flex items-start gap-2">
-							<Truck class="mt-0.5 size-4 shrink-0 text-foreground" />
-							<span>{product.shippingInfo ?? m.storefront_product_default_shipping()}</span>
+							<div class="flex items-start gap-2">
+								<Truck class="mt-0.5 size-4 shrink-0 text-foreground" />
+								<span>{product.shippingInfo ?? m.storefront_product_default_shipping()}</span>
+							</div>
+							<div class="flex items-start gap-2">
+								<RotateCcw class="mt-0.5 size-4 shrink-0 text-foreground" />
+								<span>{product.returnPolicy ?? m.storefront_product_default_returns()}</span>
+							</div>
 						</div>
-						<div class="flex items-start gap-2">
-							<RotateCcw class="mt-0.5 size-4 shrink-0 text-foreground" />
-							<span>{product.returnPolicy ?? m.storefront_product_default_returns()}</span>
-						</div>
-					</div>
 
-					<Tabs.Root value="description" class="w-full">
-						<Tabs.List variant="line" class="w-full justify-start gap-6">
-							<Tabs.Trigger value="description" class="flex-none"
-								>{m.storefront_product_tab_description()}</Tabs.Trigger
+						<Tabs.Root value="description" class="w-full">
+							<Tabs.List variant="line" class="w-full justify-start gap-6">
+								<Tabs.Trigger value="description" class="flex-none"
+									>{m.storefront_product_tab_description()}</Tabs.Trigger
+								>
+								<Tabs.Trigger value="shipping" class="flex-none"
+									>{m.storefront_product_tab_shipping()}</Tabs.Trigger
+								>
+								<Tabs.Trigger value="returns" class="flex-none"
+									>{m.storefront_product_tab_returns()}</Tabs.Trigger
+								>
+							</Tabs.List>
+							<Tabs.Content
+								value="description"
+								class="pt-4 text-sm leading-6 text-muted-foreground"
 							>
-							<Tabs.Trigger value="shipping" class="flex-none"
-								>{m.storefront_product_tab_shipping()}</Tabs.Trigger
-							>
-							<Tabs.Trigger value="returns" class="flex-none"
-								>{m.storefront_product_tab_returns()}</Tabs.Trigger
-							>
-						</Tabs.List>
-						<Tabs.Content value="description" class="pt-4 text-sm leading-6 text-muted-foreground">
-							{product.description ?? m.storefront_product_no_description()}
-						</Tabs.Content>
-						<Tabs.Content value="shipping" class="pt-4 text-sm leading-6 text-muted-foreground">
-							{product.shippingInfo ?? m.storefront_product_default_shipping()}
-						</Tabs.Content>
-						<Tabs.Content value="returns" class="pt-4 text-sm leading-6 text-muted-foreground">
-							{product.returnPolicy ?? m.storefront_product_default_returns()}
-						</Tabs.Content>
-					</Tabs.Root>
+								{product.description ?? m.storefront_product_no_description()}
+							</Tabs.Content>
+							<Tabs.Content value="shipping" class="pt-4 text-sm leading-6 text-muted-foreground">
+								{product.shippingInfo ?? m.storefront_product_default_shipping()}
+							</Tabs.Content>
+							<Tabs.Content value="returns" class="pt-4 text-sm leading-6 text-muted-foreground">
+								{product.returnPolicy ?? m.storefront_product_default_returns()}
+							</Tabs.Content>
+						</Tabs.Root>
+					</div>
 				</div>
-			</div>
-		{:else}
-			<div class="flex h-64 items-center justify-center">
-				<LoaderCircle class="size-6 animate-spin text-muted-foreground" />
-			</div>
-		{/if}
-	</main>
-	<SiteFooter />
-</div>
+			{:else}
+				<div class="flex h-64 items-center justify-center">
+					<LoaderCircle class="size-6 animate-spin text-muted-foreground" />
+				</div>
+			{/if}
+		</main>
+		<SiteFooter />
+	</div>
+{/if}

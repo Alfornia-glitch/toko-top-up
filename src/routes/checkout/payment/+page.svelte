@@ -3,18 +3,18 @@
 	import { errorMessage } from '#lib/frontend/i18n/index.ts';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { Banknote, Lock, MapPin, QrCode, Smartphone, Truck, UserRound } from '@lucide/svelte';
+	import { Lock, MapPin, Truck, UserRound } from '@lucide/svelte';
 	import SiteHeader from '#lib/frontend/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/frontend/components/SiteFooter.svelte';
 	import ImagePlaceholder from '#lib/frontend/components/ui/ImagePlaceholder.svelte';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
 	import * as Card from '#lib/frontend/components/ui/card/index.ts';
-	import * as RadioGroup from '#lib/frontend/components/ui/radio-group/index.ts';
 	import { Separator } from '#lib/frontend/components/ui/separator/index.ts';
 	import { Skeleton } from '#lib/frontend/components/ui/skeleton/index.ts';
 	import { Spinner } from '#lib/frontend/components/ui/spinner/index.ts';
 	import { api, ApiError, unwrap } from '#lib/frontend/modules/shared/http.ts';
 	import CheckoutSteps from '#lib/frontend/modules/commerce/components/CheckoutSteps.svelte';
+	import PaymentMethodPicker from '#lib/frontend/modules/commerce/components/PaymentMethodPicker.svelte';
 	import {
 		buildCheckoutForms,
 		isCheckoutFormsComplete,
@@ -25,12 +25,14 @@
 	import { site } from '#lib/frontend/modules/commerce/site.svelte.ts';
 	import { checkout } from '#lib/frontend/modules/commerce/checkout.svelte.ts';
 	import { formatMoney } from '#lib/frontend/modules/commerce/format.ts';
+	import {
+		paymentPayload,
+		submitCheckout,
+		type ManualMethod,
+		type PaymentMode
+	} from '#lib/frontend/modules/commerce/place-order.ts';
 	import type { Address } from '#lib/frontend/modules/commerce/models.ts';
 	import type { PageData } from './$types';
-
-	/** `manual` is settled by an admin, `ipaymu` redirects to the gateway, `qris` shows the merchant QR. */
-	type PaymentMode = 'manual' | 'ipaymu' | 'qris';
-	type ManualMethod = 'cash' | 'bank_transfer' | 'other';
 
 	let { data }: { data: PageData } = $props();
 
@@ -43,24 +45,6 @@
 	let error = $state('');
 	/** Set when the server rejected the account forms, so the buyer can go back and fix them. */
 	let formsRejected = $state(false);
-
-	const manualOptions: Array<{ value: ManualMethod; label: () => string; hint: () => string }> = [
-		{
-			value: 'cash',
-			label: () => m.checkout_payment_manual_cash(),
-			hint: () => m.checkout_payment_manual_cash_hint()
-		},
-		{
-			value: 'bank_transfer',
-			label: () => m.checkout_payment_manual_bank_transfer(),
-			hint: () => m.checkout_payment_manual_bank_transfer_hint()
-		},
-		{
-			value: 'other',
-			label: () => m.checkout_payment_manual_other(),
-			hint: () => m.checkout_payment_manual_other_hint()
-		}
-	];
 
 	const isTopup = $derived(site.storefrontLayout === 'topup');
 	/** Account details per cart product, for the summary: the chosen form's non-empty values. */
@@ -94,12 +78,6 @@
 	const total = $derived(cart.total + shipping);
 	const ipaymuAvailable = $derived(data.ipaymuAvailable);
 
-	function selectMode(value: string) {
-		if (value === 'ipaymu' && !ipaymuAvailable) return;
-		if (value === 'manual' || value === 'ipaymu' || value === 'qris') mode = value;
-		error = '';
-	}
-
 	/** The step the buyer must complete before paying, or null when the order can be placed. */
 	function missingStep(): string | null {
 		if (!isCheckoutFormsComplete(cartForms.groups, checkout.chosenForm, checkout.formValues)) {
@@ -119,12 +97,6 @@
 		return null;
 	}
 
-	function paymentPayload() {
-		if (mode === 'ipaymu') return { method: 'ipaymu' as const };
-		if (mode === 'qris') return { method: 'qris' as const };
-		return { method: 'manual' as const, manualMethod };
-	}
-
 	async function placeOrder() {
 		error = '';
 		formsRejected = false;
@@ -138,36 +110,12 @@
 		placing = true;
 
 		try {
-			const result = unwrap(
-				await api.post<{
-					data: {
-						orderId: string;
-						orderNumber: string;
-						redirectUrl?: string;
-						payment?: { id: string };
-					};
-				}>('/api/checkout', {
-					...(isTopup ? {} : { addressId: checkout.addressId, shippingId: checkout.shippingId }),
-					forms: buildCheckoutForms(cartForms.groups, checkout.chosenForm, checkout.formValues),
-					couponCode: cart.cart?.coupon?.code ?? null,
-					note: checkout.note || null,
-					payment: paymentPayload()
-				})
-			);
-
-			checkout.clear();
-			await cart.refresh();
-
-			// iPaymu: the buyer pays on the gateway page; the order is settled by its callback.
-			if (result.redirectUrl) {
-				window.location.href = result.redirectUrl;
-				return;
-			}
-			if (mode === 'qris') {
-				await goto('/account/payments/' + encodeURIComponent(result.payment?.id ?? result.orderId));
-				return;
-			}
-			await goto('/account/order-tracking?order=' + encodeURIComponent(result.orderNumber));
+			await submitCheckout({
+				...(isTopup ? {} : { addressId: checkout.addressId, shippingId: checkout.shippingId }),
+				forms: buildCheckoutForms(cartForms.groups, checkout.chosenForm, checkout.formValues),
+				couponCode: cart.cart?.coupon?.code ?? null,
+				payment: paymentPayload(mode, manualMethod)
+			});
 		} catch (cause) {
 			if (cause instanceof ApiError && cause.status === 401) {
 				await goto('/login?redirectTo=/checkout/payment');
@@ -351,107 +299,12 @@
 								<Card.Description>{m.checkout_payment_method_description()}</Card.Description>
 							</Card.Header>
 							<Card.Content class="flex flex-col gap-6">
-								<RadioGroup.Root
-									value={mode}
-									onValueChange={selectMode}
-									class="flex flex-col gap-3"
-								>
-									<label
-										class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors {mode ===
-										'manual'
-											? 'border-primary bg-muted/30 ring-1 ring-primary/20'
-											: 'hover:bg-muted/30'}"
-									>
-										<RadioGroup.Item
-											value="manual"
-											aria-label={m.checkout_payment_manual()}
-											class="mt-0.5"
-										/>
-										<div class="flex min-w-0 flex-1 flex-col gap-0.5">
-											<span class="flex items-center gap-2 text-sm font-medium text-foreground">
-												<Banknote class="size-4 text-muted-foreground" />
-												{m.checkout_payment_manual()}
-											</span>
-											<span class="text-sm text-muted-foreground">
-												{m.checkout_payment_manual_description()}
-											</span>
-										</div>
-									</label>
-
-									{#if ipaymuAvailable}
-										<label
-											class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors {mode ===
-											'ipaymu'
-												? 'border-primary bg-muted/30 ring-1 ring-primary/20'
-												: 'hover:bg-muted/30'}"
-										>
-											<RadioGroup.Item
-												value="ipaymu"
-												aria-label={m.checkout_payment_ipaymu()}
-												class="mt-0.5"
-											/>
-											<div class="flex min-w-0 flex-1 flex-col gap-0.5">
-												<span class="flex items-center gap-2 text-sm font-medium text-foreground">
-													<Smartphone class="size-4 text-muted-foreground" />
-													{m.checkout_payment_ipaymu()}
-												</span>
-												<span class="text-sm text-muted-foreground">
-													{m.checkout_payment_ipaymu_description()}
-												</span>
-											</div>
-										</label>
-									{/if}
-
-									<label
-										class="flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors {mode ===
-										'qris'
-											? 'border-primary bg-muted/30 ring-1 ring-primary/20'
-											: 'hover:bg-muted/30'}"
-									>
-										<RadioGroup.Item
-											value="qris"
-											aria-label={m.checkout_payment_qris_title()}
-											class="mt-0.5"
-										/>
-										<div class="flex min-w-0 flex-1 flex-col gap-0.5">
-											<span class="flex items-center gap-2 text-sm font-medium text-foreground">
-												<QrCode class="size-4 text-muted-foreground" />
-												{m.checkout_payment_qris_title()}
-											</span>
-											<span class="text-sm text-muted-foreground">
-												{m.checkout_payment_qris_description()}
-											</span>
-										</div>
-									</label>
-								</RadioGroup.Root>
-
-								{#if mode === 'manual'}
-									<div class="flex flex-col gap-3">
-										<p class="text-sm font-medium text-foreground">
-											{m.checkout_payment_manual_how()}
-										</p>
-										<RadioGroup.Root
-											value={manualMethod}
-											onValueChange={(value) => (manualMethod = value as ManualMethod)}
-											class="grid gap-3 sm:grid-cols-3"
-										>
-											{#each manualOptions as option (option.value)}
-												<label
-													class="flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors {manualMethod ===
-													option.value
-														? 'border-primary bg-muted/30 ring-1 ring-primary/20'
-														: 'hover:bg-muted/30'}"
-												>
-													<RadioGroup.Item value={option.value} aria-label={option.label()} />
-													<span class="text-sm font-medium text-foreground">{option.label()}</span>
-												</label>
-											{/each}
-										</RadioGroup.Root>
-										<p class="text-sm text-muted-foreground">
-											{manualOptions.find((option) => option.value === manualMethod)?.hint()}
-										</p>
-									</div>
-								{/if}
+								<PaymentMethodPicker
+									bind:mode
+									bind:manualMethod
+									{ipaymuAvailable}
+									onchange={() => (error = '')}
+								/>
 
 								{#if error}
 									<div
