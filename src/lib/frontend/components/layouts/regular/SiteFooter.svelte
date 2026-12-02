@@ -6,7 +6,6 @@
 	import * as Collapsible from '#lib/frontend/components/ui/collapsible/index.ts';
 	import {
 		FOOTER_EXPLORE,
-		FOOTER_FEATURES,
 		footerLegal,
 		FOOTER_TERMS
 	} from '#lib/frontend/content/navigation.regular.ts';
