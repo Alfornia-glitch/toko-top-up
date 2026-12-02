@@ -23,6 +23,12 @@ class HomeStore {
 		return this.banners.find((banner) => banner.key === key);
 	}
 
+	/** Takes the landing page's server-loaded data; see `SiteStore.hydrate` for why this is safe on the server. */
+	hydrate(data: HomeData): void {
+		this.data = data;
+		this.error = '';
+	}
+
 	async ensure(): Promise<void> {
 		if (this.data) return;
 		if (this.inflight) return this.inflight;

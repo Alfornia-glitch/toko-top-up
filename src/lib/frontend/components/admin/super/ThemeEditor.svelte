@@ -153,7 +153,7 @@
 				</Button>
 			{/each}
 		</div>
-		<div class="flex items-center gap-2">
+		<div class="flex flex-wrap items-center gap-2">
 			<Button variant="ghost" disabled={loading || saving} onclick={() => applyPreset('default')}>
 				<RotateCcw class="size-4" />
 				{m.admin_super_theme_reset_all()}
@@ -260,7 +260,7 @@
 												</Badge>
 											{/if}
 											<Input
-												class="h-8 w-56 font-mono text-xs"
+												class="h-8 w-full font-mono text-xs sm:w-56"
 												{value}
 												spellcheck="false"
 												maxlength={80}
@@ -292,7 +292,7 @@
 							value={draft.mode}
 							onValueChange={(value) => (draft.mode = value as ThemeMode)}
 						>
-							<Select.Trigger id="theme-mode" class="w-64">
+							<Select.Trigger id="theme-mode" class="w-full sm:w-64">
 								{modeLabels[draft.mode]()}
 							</Select.Trigger>
 							<Select.Content>
@@ -317,7 +317,7 @@
 							min="0"
 							max="1.5"
 							step="0.125"
-							class="block w-64 accent-primary"
+							class="block w-full accent-primary sm:w-64"
 							value={radiusRem}
 							oninput={(event) =>
 								(draft.radius =

@@ -167,7 +167,7 @@
 </script>
 
 <div class="space-y-6">
-	<div class="flex items-center gap-3">
+	<div class="flex flex-wrap items-center gap-3">
 		<Button variant="outline" size="sm" href="/admin/payments">
 			<ArrowLeft class="size-4" />
 			{m.admin_ops_payment_queue()}

@@ -44,7 +44,7 @@
 		<Button
 			variant="outline"
 			type="button"
-			class="w-full gap-2"
+			class="h-10 w-full gap-2 sm:h-8"
 			aria-label={m.components_auth_continue_google()}
 			disabled={googleLoading}
 			onclick={signInWithGoogle}

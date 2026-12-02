@@ -26,7 +26,7 @@
 </script>
 
 {#if category}
-	<Seo meta={categoryMeta(category, site.storeName)} />
+	<Seo meta={categoryMeta(category, site.storeName, site.seo)} />
 {/if}
 
 {#if home.loading && !home.data}
@@ -73,7 +73,7 @@
 	>
 		{#snippet before()}
 			<div class="flex w-full flex-col gap-6 pt-8">
-				<div class="mx-auto w-full max-w-[1280px] px-[32px] max-[480px]:px-3.5">
+				<div class="mx-auto w-full max-w-[1280px] px-4 md:px-[32px]">
 					<Breadcrumb.Root>
 						<Breadcrumb.List>
 							<Breadcrumb.Item>
@@ -90,7 +90,7 @@
 						</Breadcrumb.List>
 					</Breadcrumb.Root>
 				</div>
-				<div class="mx-auto w-full max-w-[1280px] px-[32px] max-[480px]:px-3.5">
+				<div class="mx-auto w-full max-w-[1280px] px-4 md:px-[32px]">
 					<div
 						class="grid gap-6 overflow-hidden rounded-[14px] border bg-muted p-6 sm:p-10 md:grid-cols-[1.2fr_1fr]"
 					>

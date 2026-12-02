@@ -1,6 +1,7 @@
 import { errorMessage } from '#lib/frontend/i18n/index.ts';
 import { api, unwrap } from '../shared/http.ts';
 import { DEFAULT_THEME } from '#shared/theme.ts';
+import { DEFAULT_SEO_SETTINGS } from '#shared/seo.ts';
 import type { SiteSettings } from './models.ts';
 
 /** Store name until the server answers; the superadmin's value replaces it. */
@@ -23,7 +24,8 @@ const DEFAULTS: SiteSettings = {
 	storefrontLayout: 'regular',
 	storeName: DEFAULT_STORE_NAME,
 	logoUrl: null,
-	theme: DEFAULT_THEME
+	theme: DEFAULT_THEME,
+	seo: DEFAULT_SEO_SETTINGS
 };
 
 const LAYOUT_CACHE_KEY = 'shopix:storefront-layout';
@@ -93,6 +95,18 @@ class SiteStore {
 	readonly storeName = $derived(this.settings?.storeName ?? this.cachedIdentity.storeName);
 	readonly logoUrl = $derived(this.settings ? this.settings.logoUrl : this.cachedIdentity.logoUrl);
 	readonly theme = $derived(this.settings?.theme ?? DEFAULTS.theme);
+	readonly seo = $derived(this.settings?.seo ?? DEFAULTS.seo);
+
+	/**
+	 * Takes settings the server already rendered with (the landing page's load). Called at script
+	 * init, which is synchronous on the server, so concurrent requests cannot interleave with it.
+	 */
+	hydrate(settings: SiteSettings): void {
+		this.settings = settings;
+		this.error = '';
+		writeCachedLayout(settings.storefrontLayout);
+		writeCachedIdentity({ storeName: settings.storeName, logoUrl: settings.logoUrl });
+	}
 
 	async ensure(): Promise<void> {
 		if (this.settings) return;

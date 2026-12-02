@@ -188,16 +188,16 @@
 >
 	<SiteHeader />
 	<div
-		class="relative flex w-full max-w-[1440px] shrink-0 flex-col flex-wrap content-stretch items-center justify-center bg-card py-[56px]"
+		class="relative flex w-full max-w-[1440px] shrink-0 flex-col flex-wrap content-stretch items-center justify-center bg-card py-9 sm:py-14"
 		data-name="Support tickets"
 	>
 		<div
-			class="relative flex w-full max-w-[1280px] min-w-[328px] content-stretch items-start gap-[24px] px-[32px]"
+			class="relative flex w-full max-w-[1280px] min-w-0 flex-col content-stretch items-start gap-6 px-4 sm:px-8 lg:flex-row"
 		>
 			<AccountSidebar />
 
 			<div
-				class="relative flex min-w-px flex-[1_0_0] flex-col content-stretch items-start gap-[14px]"
+				class="relative flex w-full min-w-0 flex-col content-stretch items-start gap-[14px] lg:min-w-px lg:flex-[1_0_0]"
 				data-name="Flex Vertical"
 			>
 				<p
@@ -211,7 +211,7 @@
 					data-name="Card"
 				>
 					<div
-						class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px] px-[24px]"
+						class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px] px-4 sm:px-6"
 						data-name="card-body"
 					>
 						<p
@@ -304,7 +304,7 @@
 
 				{#if loading}
 					<div
-						class="relative flex w-full items-center justify-center gap-3 rounded-[14px] bg-card px-[24px] py-[64px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]"
+						class="relative flex w-full items-center justify-center gap-3 rounded-[14px] bg-card px-4 py-10 shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] sm:px-6 sm:py-16"
 						data-name="Card"
 					>
 						<Spinner class="size-5" aria-label={m.account_tickets_loading()} />
@@ -314,7 +314,7 @@
 					</div>
 				{:else if error}
 					<div
-						class="relative flex w-full rounded-[14px] border border-destructive/30 bg-destructive/10 px-[24px] py-[16px] text-destructive"
+						class="relative flex w-full rounded-[14px] border border-destructive/30 bg-destructive/10 px-4 py-[16px] text-destructive sm:px-6"
 						data-name="Card"
 						role="alert"
 					>
@@ -322,7 +322,7 @@
 					</div>
 				{:else if tickets.length === 0}
 					<div
-						class="relative flex w-full flex-col items-start gap-[12px] rounded-[14px] bg-card px-[24px] py-[32px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]"
+						class="relative flex w-full flex-col items-start gap-[12px] rounded-[14px] bg-card px-4 py-6 shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] sm:px-6 sm:py-8"
 						data-name="Card"
 					>
 						<p
@@ -384,7 +384,7 @@
 						data-name="Card"
 					>
 						<div
-							class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px] px-[24px]"
+							class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px] px-4 sm:px-6"
 							data-name="card-body"
 						>
 							{#if detailLoading}

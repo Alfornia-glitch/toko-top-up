@@ -144,7 +144,7 @@
 	{:else if draft && payload}
 		<Card.Root>
 			<Card.Header>
-				<Card.Title class="flex items-center justify-between gap-3">
+				<Card.Title class="flex flex-wrap items-center justify-between gap-3">
 					<span>{m.checkout_payment_manual()}</span>
 					<Badge variant="secondary">{m.admin_super_payment_options_always_available()}</Badge>
 				</Card.Title>
@@ -172,7 +172,7 @@
 
 		<Card.Root>
 			<Card.Header>
-				<Card.Title class="flex items-center justify-between gap-3">
+				<Card.Title class="flex flex-wrap items-center justify-between gap-3">
 					<span>{m.checkout_payment_qris_title()}</span>
 					<Badge variant={payload.providers.qris.configured ? 'default' : 'secondary'}>
 						{payload.providers.qris.configured
@@ -195,7 +195,7 @@
 
 		<Card.Root>
 			<Card.Header>
-				<Card.Title class="flex items-center justify-between gap-3">
+				<Card.Title class="flex flex-wrap items-center justify-between gap-3">
 					<span>{m.checkout_payment_ipaymu()}</span>
 					<Badge variant={payload.providers.ipaymu.configured ? 'default' : 'secondary'}>
 						{payload.providers.ipaymu.configured

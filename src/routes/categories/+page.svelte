@@ -28,11 +28,11 @@
 
 	{#if categoryBanners.length > 1}
 		<section
-			class="relative flex w-full max-w-[1440px] shrink-0 content-stretch items-center justify-center py-[56px] max-[480px]:py-9"
+			class="relative flex w-full max-w-[1440px] shrink-0 content-stretch items-center justify-center py-9 md:py-[56px]"
 			data-name="Hero"
 		>
 			<div
-				class="grid w-full max-w-[1280px] grid-cols-1 gap-[16px] px-[32px] max-[480px]:px-3.5 sm:grid-cols-2 lg:grid-cols-3"
+				class="grid w-full max-w-[1280px] grid-cols-1 gap-4 px-4 sm:grid-cols-2 md:px-[32px] lg:grid-cols-3"
 			>
 				{#each categoryBanners as banner (banner.id)}
 					<a
@@ -79,11 +79,11 @@
 		{@const children = home.categories.filter((category) => category.parentId === root.id)}
 		{@const cards = children.length > 0 ? children : [root]}
 		<section
-			class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center py-[56px] max-[480px]:py-9"
+			class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center py-9 md:py-[56px]"
 			data-name="Product category"
 		>
 			<div
-				class="relative flex w-full max-w-[1280px] shrink-0 flex-col content-stretch items-start gap-[24px] overflow-clip px-[32px] max-[480px]:px-3.5"
+				class="relative flex w-full max-w-[1280px] shrink-0 flex-col content-stretch items-start gap-[24px] overflow-clip px-4 md:px-[32px]"
 				data-name="Flex Vertical"
 			>
 				<div
@@ -91,7 +91,7 @@
 					data-name="Flex Horizontal"
 				>
 					<h2
-						class="relative min-w-px flex-[1_0_0] font-['Geist:Bold'] text-[30px] leading-[36px] font-bold [word-break:break-word] text-foreground max-[480px]:text-2xl max-[480px]:leading-8"
+						class="relative min-w-0 flex-[1_0_0] font-['Geist:Bold'] text-2xl leading-8 font-bold [word-break:break-word] text-foreground md:text-[30px] md:leading-[36px]"
 					>
 						{root.name}
 					</h2>
@@ -103,7 +103,7 @@
 					</a>
 				</div>
 				<div
-					class="relative grid w-full shrink-0 grid-cols-1 content-stretch items-start gap-[16px] sm:grid-cols-2 lg:grid-cols-4"
+					class="relative grid w-full shrink-0 grid-cols-2 content-stretch items-start gap-3 sm:gap-4 lg:grid-cols-4"
 					data-name="Flex Horizontal"
 				>
 					{#each cards as category (category.id)}
@@ -146,11 +146,11 @@
 
 	{#if home.brands.length > 0}
 		<section
-			class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center py-[56px] max-[480px]:py-9"
+			class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center py-9 md:py-[56px]"
 			data-name="Product category"
 		>
 			<div
-				class="relative flex w-full max-w-[1280px] shrink-0 flex-col content-stretch items-center justify-center gap-[32px] overflow-clip px-[32px] max-[480px]:px-3.5"
+				class="relative flex w-full max-w-[1280px] shrink-0 flex-col content-stretch items-center justify-center gap-8 overflow-clip px-4 md:gap-[32px] md:px-[32px]"
 				data-name="Flex Vertical"
 			>
 				<div
@@ -158,13 +158,13 @@
 					data-name="Flex Horizontal"
 				>
 					<h2
-						class="relative min-w-px flex-[1_0_0] font-['Geist:Bold'] text-[30px] leading-[36px] font-bold [word-break:break-word] text-foreground max-[480px]:text-2xl max-[480px]:leading-8"
+						class="relative min-w-0 flex-[1_0_0] font-['Geist:Bold'] text-2xl leading-8 font-bold [word-break:break-word] text-foreground md:text-[30px] md:leading-[36px]"
 					>
 						{m.storefront_categories_brands_title()}
 					</h2>
 				</div>
 				<div
-					class="relative grid w-full shrink-0 grid-cols-2 content-stretch items-start gap-[16px] sm:grid-cols-3 lg:grid-cols-5"
+					class="relative grid w-full shrink-0 grid-cols-2 content-stretch items-start gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5"
 					data-name="Flex Horizontal"
 				>
 					{#each home.brands as brand (brand.id)}
@@ -206,11 +206,11 @@
 	{#if firstDeal}
 		{@const discount = discountPercent(firstDeal.price, firstDeal.compareAtPrice)}
 		<section
-			class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center py-[56px] max-[480px]:py-9"
+			class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center py-9 md:py-[56px]"
 			data-name="Feature"
 		>
 			<div
-				class="relative flex w-full max-w-[1280px] shrink-0 flex-col content-stretch items-center justify-center gap-[32px] px-[32px] max-[480px]:px-3.5"
+				class="relative flex w-full max-w-[1280px] shrink-0 flex-col content-stretch items-center justify-center gap-[32px] px-4 md:px-[32px]"
 				data-name="Flex Vertical"
 			>
 				<div
@@ -218,7 +218,7 @@
 					data-name="Flex Horizontal"
 				>
 					<h2
-						class="relative min-w-px flex-[1_0_0] font-['Geist:Bold'] text-[30px] leading-[36px] font-bold [word-break:break-word] text-foreground max-[480px]:text-2xl max-[480px]:leading-8"
+						class="relative min-w-0 flex-[1_0_0] font-['Geist:Bold'] text-2xl leading-8 font-bold [word-break:break-word] text-foreground md:text-[30px] md:leading-[36px]"
 					>
 						{m.storefront_categories_deals_title()}
 					</h2>
@@ -246,7 +246,7 @@
 						<ImagePlaceholder variant="dark" class="pointer-events-none absolute inset-0" />
 					{/if}
 					<div
-						class="relative flex w-full flex-col gap-[16px] px-[24px] py-[24px] text-white lg:max-w-[640px]"
+						class="relative flex w-full flex-col gap-4 px-4 py-6 text-white sm:px-6 lg:max-w-[640px]"
 					>
 						<div class="flex flex-col gap-[8px]">
 							{#if firstDeal.brandName}
@@ -255,7 +255,7 @@
 								</p>
 							{/if}
 							<p
-								class="font-['Geist:Bold'] text-[36px] leading-[40px] font-bold max-[480px]:text-2xl max-[480px]:leading-8"
+								class="font-['Geist:Bold'] text-2xl leading-8 font-bold md:text-[36px] md:leading-[40px]"
 							>
 								{firstDeal.name}
 							</p>

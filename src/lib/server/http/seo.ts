@@ -1,62 +1,59 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { BETTER_AUTH_URL } from '$app/env/private';
 import {
-	DEFAULT_SITE_NAME,
+	DYNAMIC_SEO_ROUTES,
 	categoryMeta,
 	fallbackMeta,
 	metaForRoute,
 	productMeta,
 	renderMetaTags,
+	resolveOrigin,
 	type PageMeta
 } from '#lib/frontend/modules/seo/index.ts';
-
+import type { SeoSettings } from '#shared/seo.ts';
 import { m } from '#lib/paraglide/messages.js';
+import { siteSettingsFor } from './site-settings.ts';
 
-function notFoundMeta(siteName: string): PageMeta {
+function notFoundMeta(siteName: string, seo: SeoSettings): PageMeta {
 	return {
-		get title() {
-			return `${m.storefront_seo_not_found_title()} | ${siteName}`;
-		},
-		get description() {
-			return fallbackMeta(siteName).description;
-		},
+		title: `${m.storefront_seo_not_found_title()} | ${siteName}`,
+		description: fallbackMeta(siteName, seo).description,
 		noindex: true
 	};
 }
 
-/** The store name from settings; falls back to the built-in name when the lookup fails. */
-async function siteNameFor(event: RequestEvent): Promise<string> {
+/**
+ * The public origin for canonical and Open Graph URLs: the superadmin's canonical origin, else the
+ * origin of `BETTER_AUTH_URL` (the origin the request arrives on can be an internal one).
+ */
+export function siteOrigin(event: RequestEvent, seo: SeoSettings): string {
+	let configured = event.url.origin;
 	try {
-		const result = await event.locals.services.storefront.storefront.getSiteSettings();
-		return result.ok ? result.value.storeName : DEFAULT_SITE_NAME;
+		configured = new URL(BETTER_AUTH_URL).origin;
 	} catch {
-		return DEFAULT_SITE_NAME;
+		// Keep the request origin when the auth URL is not set (local preview without env).
 	}
+	return resolveOrigin(seo, configured);
 }
 
-/** The public origin used for canonical and Open Graph URLs (the prerender origin is fake). */
-export function siteOrigin(event: RequestEvent): string {
-	try {
-		return new URL(BETTER_AUTH_URL).origin;
-	} catch {
-		return event.url.origin;
-	}
-}
-
-async function dynamicMeta(event: RequestEvent, siteName: string): Promise<PageMeta | null> {
+async function dynamicMeta(
+	event: RequestEvent,
+	siteName: string,
+	seo: SeoSettings
+): Promise<PageMeta | null> {
 	const slug = event.params.slug;
 	if (!slug) return null;
 	const browse = event.locals.services.catalog.browse;
 
 	if (event.route.id === '/products/[slug]') {
 		const result = await browse.getProduct(slug);
-		return result.ok && result.value ? productMeta(result.value, siteName) : null;
+		return result.ok && result.value ? productMeta(result.value, siteName, seo) : null;
 	}
 
 	if (event.route.id === '/categories/[slug]') {
 		const result = await browse.listCategories();
 		const category = result.ok ? result.value.find((item) => item.slug === slug) : undefined;
-		return category ? categoryMeta(category, siteName) : null;
+		return category ? categoryMeta(category, siteName, seo) : null;
 	}
 
 	return null;
@@ -69,17 +66,24 @@ export interface PageSeo {
 	cacheable: boolean;
 }
 
+/** Head tags for a server-sent SPA shell. The landing page renders its own `<Seo>` instead. */
 export async function resolvePageSeo(event: RequestEvent): Promise<PageSeo> {
-	const dynamic = event.route.id === '/products/[slug]' || event.route.id === '/categories/[slug]';
-	const siteName = await siteNameFor(event);
-	const notFound = notFoundMeta(siteName);
+	const settings = await siteSettingsFor(event.locals);
+	const { seo, storeName: siteName } = settings;
+	const dynamic = event.route.id ? DYNAMIC_SEO_ROUTES.has(event.route.id) : false;
+	const notFound = notFoundMeta(siteName, seo);
 	const meta = dynamic
-		? ((await dynamicMeta(event, siteName).catch(() => null)) ?? notFound)
-		: metaForRoute(event.route.id, siteName);
-	const origin = siteOrigin(event);
+		? ((await dynamicMeta(event, siteName, seo).catch(() => null)) ?? notFound)
+		: metaForRoute(event.route.id, siteName, seo);
+	const origin = siteOrigin(event, seo);
 
 	return {
-		head: renderMetaTags(meta, `${origin}${event.url.pathname}`, origin, siteName),
+		head: renderMetaTags(meta, {
+			url: `${origin}${event.url.pathname}`,
+			origin,
+			siteName,
+			seo
+		}),
 		cacheable: dynamic && meta !== notFound
 	};
 }

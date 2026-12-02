@@ -89,7 +89,7 @@
 						</p>
 					{/if}
 
-					<div class="flex justify-between border-t pt-4 text-sm">
+					<div class="flex flex-wrap justify-between gap-2 border-t pt-4 text-sm">
 						<span class="text-muted-foreground">
 							Placed {formatDate(data.order.placedAt)}
 						</span>
@@ -101,7 +101,12 @@
 
 				<Card.Footer class="flex flex-col gap-2 sm:flex-row sm:justify-end">
 					{#if data.state === 'pending'}
-						<Button variant="outline" onclick={refresh} disabled={refreshing}>
+						<Button
+							variant="outline"
+							class="h-10 w-full sm:w-auto"
+							onclick={refresh}
+							disabled={refreshing}
+						>
 							{#if refreshing}
 								<Spinner />
 							{:else}
@@ -110,7 +115,10 @@
 							Refresh status
 						</Button>
 					{/if}
-					<Button href={`/account/orders/${encodeURIComponent(data.order.orderNumber)}`}>
+					<Button
+						class="h-10 w-full sm:w-auto"
+						href={`/account/orders/${encodeURIComponent(data.order.orderNumber)}`}
+					>
 						View order
 					</Button>
 				</Card.Footer>

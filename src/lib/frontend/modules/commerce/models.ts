@@ -1,4 +1,8 @@
 import type { Theme } from '#shared/theme.ts';
+import type { SeoSettings } from '#shared/seo.ts';
+
+/** Search and social settings (`/admin/super/seo`); the types live in `#shared/seo.ts`. */
+export type { SeoOrganizationType, SeoPageKey, SeoPageOverride, SeoSettings } from '#shared/seo.ts';
 
 export interface Banner {
 	id: string;
@@ -219,6 +223,7 @@ export interface SiteSettings {
 	storeName: string;
 	logoUrl: string | null;
 	theme: Theme;
+	seo: SeoSettings;
 }
 
 export interface HomeData {

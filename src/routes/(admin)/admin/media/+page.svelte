@@ -294,7 +294,7 @@
 					</div>
 				</div>
 
-				<div class="w-44 space-y-1.5">
+				<div class="w-full space-y-1.5 sm:w-44">
 					<Label for="media-folder-filter">{m.admin_catalog_media_folder()}</Label>
 					<Select.Root type="single" value={folder} onValueChange={handleFolderChange}>
 						<Select.Trigger id="media-folder-filter" class="w-full">
@@ -440,7 +440,7 @@
 </div>
 
 <Dialog.Root bind:open={uploadOpen}>
-	<Dialog.Content class="sm:max-w-md">
+	<Dialog.Content class="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-md">
 		<Dialog.Header>
 			<Dialog.Title>{m.admin_catalog_media_upload_image()}</Dialog.Title>
 			<Dialog.Description>

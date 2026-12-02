@@ -118,8 +118,10 @@
 							<Table.Row>
 								<Table.Head>{m.common_order()}</Table.Head>
 								<Table.Head>{m.common_status()}</Table.Head>
-								<Table.Head>{m.common_payment()}</Table.Head>
-								<Table.Head>{m.admin_ops_dashboard_col_placed()}</Table.Head>
+								<Table.Head class="hidden md:table-cell">{m.common_payment()}</Table.Head>
+								<Table.Head class="hidden md:table-cell"
+									>{m.admin_ops_dashboard_col_placed()}</Table.Head
+								>
 								<Table.Head class="text-right">{m.common_total()}</Table.Head>
 							</Table.Row>
 						</Table.Header>
@@ -139,8 +141,10 @@
 											</a>
 										</Table.Cell>
 										<Table.Cell><StatusBadge status={order.status} /></Table.Cell>
-										<Table.Cell><StatusBadge status={order.paymentStatus} /></Table.Cell>
-										<Table.Cell class="text-muted-foreground">
+										<Table.Cell class="hidden md:table-cell"
+											><StatusBadge status={order.paymentStatus} /></Table.Cell
+										>
+										<Table.Cell class="hidden text-muted-foreground md:table-cell">
 											{formatDateTime(order.placedAt)}
 										</Table.Cell>
 										<Table.Cell class="text-right">

@@ -38,19 +38,35 @@
 
 	const inventoryColumns = $derived([
 		{ key: 'productName', label: m.admin_catalog_inventory_col_product() },
-		{ key: 'variant', label: m.admin_catalog_inventory_col_variant() },
+		{
+			key: 'variant',
+			label: m.admin_catalog_inventory_col_variant(),
+			class: 'hidden md:table-cell'
+		},
 		{ key: 'stock', label: m.admin_catalog_inventory_col_stock(), class: 'text-right' },
 		{ key: 'status', label: m.common_status() },
 		{ key: 'actions', label: '', class: 'text-right' }
 	]);
 
 	const movementColumns = $derived([
-		{ key: 'createdAt', label: m.admin_catalog_inventory_col_when() },
+		{
+			key: 'createdAt',
+			label: m.admin_catalog_inventory_col_when(),
+			class: 'hidden md:table-cell'
+		},
 		{ key: 'productName', label: m.admin_catalog_inventory_col_product() },
-		{ key: 'variant', label: m.admin_catalog_inventory_col_variant() },
+		{
+			key: 'variant',
+			label: m.admin_catalog_inventory_col_variant(),
+			class: 'hidden md:table-cell'
+		},
 		{ key: 'delta', label: m.admin_catalog_inventory_col_change(), class: 'text-right' },
-		{ key: 'reason', label: m.admin_catalog_inventory_col_reason() },
-		{ key: 'reference', label: m.admin_catalog_inventory_col_reference() }
+		{ key: 'reason', label: m.admin_catalog_inventory_col_reason(), class: 'hidden md:table-cell' },
+		{
+			key: 'reference',
+			label: m.admin_catalog_inventory_col_reference(),
+			class: 'hidden md:table-cell'
+		}
 	]);
 
 	let inventory = $state<InventoryRow[]>([]);

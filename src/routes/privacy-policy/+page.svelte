@@ -73,15 +73,15 @@
 							<Card.Title>{m.storefront_privacy_toc_title()}</Card.Title>
 						</Card.Header>
 						<Card.Content class="px-2 pb-3">
-							<ScrollArea.Root class="max-h-[calc(100vh-12rem)]">
+							<ScrollArea.Root class="max-h-none lg:max-h-[calc(100vh-12rem)]">
 								<nav
 									aria-label={m.storefront_privacy_toc_label()}
-									class="flex flex-col gap-0.5 px-2"
+									class="grid grid-cols-1 gap-0.5 px-2 sm:grid-cols-2 lg:flex lg:flex-col"
 								>
 									{#each sections as section (section.id)}
 										<a
 											href={`#${section.id}`}
-											class="rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+											class="flex min-h-10 items-center rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:min-h-0"
 										>
 											{section.title}
 										</a>
@@ -92,7 +92,7 @@
 					</Card.Root>
 				</aside>
 
-				<div class="space-y-10">
+				<div class="min-w-0 space-y-10">
 					<section id="information-we-collect" class="scroll-mt-24 space-y-4">
 						<h2 class="text-xl font-semibold text-foreground">
 							{m.storefront_privacy_section_collect()}
@@ -310,7 +310,7 @@
 							{m.storefront_privacy_rights_exercise()}
 							<a
 								href={`mailto:${site.contact.email}`}
-								class="font-medium text-foreground underline underline-offset-4"
+								class="font-medium break-all text-foreground underline underline-offset-4"
 							>
 								{site.contact.email}
 							</a>. {m.storefront_privacy_rights_verify()}
@@ -357,7 +357,7 @@
 									{#if site.contact.email}
 										<a
 											href={`mailto:${site.contact.email}`}
-											class="text-muted-foreground hover:text-foreground hover:underline"
+											class="break-all text-muted-foreground hover:text-foreground hover:underline"
 										>
 											{site.contact.email}
 										</a>
@@ -365,7 +365,7 @@
 									{#if site.contact.phone}
 										<a
 											href={`tel:${site.contact.phone.replace(/[^+\d]/g, '')}`}
-											class="text-muted-foreground hover:text-foreground hover:underline"
+											class="break-all text-muted-foreground hover:text-foreground hover:underline"
 										>
 											{site.contact.phone}
 										</a>
@@ -380,7 +380,7 @@
 								</div>
 								<Separator />
 								<div>
-									<Button href="/account/support-tickets"
+									<Button class="h-10 w-full sm:h-8 sm:w-auto" href="/account/support-tickets"
 										>{m.storefront_pp_contact_support()}</Button
 									>
 								</div>

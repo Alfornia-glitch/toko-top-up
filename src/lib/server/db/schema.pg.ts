@@ -9,3 +9,4 @@ export * from '#modules/cart/infra/pg/schema.ts';
 export * from '#modules/orders/infra/pg/schema.ts';
 export * from '#modules/audit/infra/pg/schema.ts';
 export * from '#modules/payments/infra/pg/schema.ts';
+export * from '#modules/accounting/infra/pg/schema.ts';

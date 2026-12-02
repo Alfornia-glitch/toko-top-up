@@ -80,7 +80,9 @@
 			{#each variants as variant, index (variant.clientId)}
 				<div class="space-y-3 rounded-lg border p-4">
 					<div class="flex items-center justify-between gap-2">
-						<p class="truncate font-medium">{variant.name || m.components_variants_new()}</p>
+						<p class="min-w-0 truncate font-medium">
+							{variant.name || m.components_variants_new()}
+						</p>
 						<Button
 							type="button"
 							variant="ghost"

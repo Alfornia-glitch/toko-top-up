@@ -1,5 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
-import { DEFAULT_THEME, THEME_PREFERENCE_KEY, themeToCss, type ThemeMode } from '#shared/theme.ts';
+import { THEME_PREFERENCE_KEY, themeToCss, type ThemeMode } from '#shared/theme.ts';
+import { loadSiteSettings } from './site-settings.ts';
 
 /**
  * Sets `.dark` before first paint; the SPA shell cannot know the scheme until its JS runs. The
@@ -22,12 +23,10 @@ export function modeScript(mode: ThemeMode): string {
  * built from sanitized colours only (see `sanitizeTheme`), so it cannot close the tag early.
  */
 export async function resolveThemeHead(event: RequestEvent): Promise<string> {
-	try {
-		const result = await event.locals.services.storefront.storefront.getSiteSettings();
-		const theme = result.ok ? result.value.theme : DEFAULT_THEME;
-		const css = themeToCss(theme);
-		return (css ? `<style id="theme-overrides">${css}</style>` : '') + modeScript(theme.mode);
-	} catch {
-		return '';
-	}
+	const settings = await loadSiteSettings(event.locals);
+	if (!settings) return '';
+	const css = themeToCss(settings.theme);
+	return (
+		(css ? `<style id="theme-overrides">${css}</style>` : '') + modeScript(settings.theme.mode)
+	);
 }

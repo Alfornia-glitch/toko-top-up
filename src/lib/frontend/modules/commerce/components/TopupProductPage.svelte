@@ -27,7 +27,7 @@
 	data-name="Shopix - Product Detail"
 >
 	{#if product}
-		<Seo meta={productMeta(product, site.storeName)} />
+		<Seo meta={productMeta(product, site.storeName, site.seo)} />
 	{/if}
 	<SiteHeader />
 	<main class="mx-auto w-full max-w-[1280px] px-4 pt-6 pb-28 sm:pt-10 lg:px-8 lg:pb-12">

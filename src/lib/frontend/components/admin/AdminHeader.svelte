@@ -2,6 +2,7 @@
 	import { page } from '$app/state';
 	import { LogOut, Search } from '@lucide/svelte';
 	import { m } from '#lib/paraglide/messages.js';
+	import { cn } from '#lib/frontend/utils.ts';
 	import LanguageSwitcher from '#lib/frontend/components/LanguageSwitcher.svelte';
 	import ThemeToggle from '#lib/frontend/components/ThemeToggle.svelte';
 	import * as Sidebar from '#lib/frontend/components/ui/sidebar/index.ts';
@@ -40,24 +41,30 @@
 <header class="flex h-14 shrink-0 items-center gap-2 border-b bg-background px-3 md:px-4">
 	<Sidebar.Trigger />
 
-	<Breadcrumb.Root>
-		<Breadcrumb.List>
-			{#each crumbs as crumb, index (crumb.href)}
-				<Breadcrumb.Item>
-					{#if index === crumbs.length - 1}
-						<Breadcrumb.Page class="capitalize">{crumb.label}</Breadcrumb.Page>
-					{:else}
-						<Breadcrumb.Link href={crumb.href} class="capitalize">{crumb.label}</Breadcrumb.Link>
+	<div class="min-w-0 flex-1">
+		<Breadcrumb.Root>
+			<Breadcrumb.List class="flex-nowrap">
+				{#each crumbs as crumb, index (crumb.href)}
+					<Breadcrumb.Item
+						class={cn('min-w-0', index < crumbs.length - 1 && 'hidden md:inline-flex')}
+					>
+						{#if index === crumbs.length - 1}
+							<Breadcrumb.Page class="min-w-0 truncate capitalize">{crumb.label}</Breadcrumb.Page>
+						{:else}
+							<Breadcrumb.Link href={crumb.href} class="truncate capitalize"
+								>{crumb.label}</Breadcrumb.Link
+							>
+						{/if}
+					</Breadcrumb.Item>
+					{#if index < crumbs.length - 1}
+						<Breadcrumb.Separator class="hidden md:block" />
 					{/if}
-				</Breadcrumb.Item>
-				{#if index < crumbs.length - 1}
-					<Breadcrumb.Separator />
-				{/if}
-			{/each}
-		</Breadcrumb.List>
-	</Breadcrumb.Root>
+				{/each}
+			</Breadcrumb.List>
+		</Breadcrumb.Root>
+	</div>
 
-	<div class="ml-auto flex items-center gap-2">
+	<div class="flex shrink-0 items-center gap-2">
 		<LanguageSwitcher />
 		<ThemeToggle />
 		<div class="relative hidden sm:block">

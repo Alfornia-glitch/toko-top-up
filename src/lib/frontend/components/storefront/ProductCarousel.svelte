@@ -18,11 +18,11 @@
 </script>
 
 <div
-	class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center bg-card py-[96px] max-[480px]:py-9"
+	class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center bg-card py-9 md:py-[96px]"
 	data-name="Product list"
 >
 	<div
-		class="relative flex w-full max-w-[1280px] shrink-0 flex-col content-stretch items-center justify-center gap-[32px] px-[32px] max-[480px]:px-3.5"
+		class="relative flex w-full max-w-[1280px] shrink-0 flex-col content-stretch items-center justify-center gap-[32px] px-4 md:px-[32px]"
 		data-name="Flex Vertical"
 	>
 		<div
@@ -30,7 +30,7 @@
 			data-name="Flex Horizontal"
 		>
 			<p
-				class="relative min-w-px flex-[1_0_0] font-['Geist:Bold'] text-[30px] leading-[36px] font-bold [word-break:break-word] text-foreground max-[480px]:text-2xl max-[480px]:leading-8"
+				class="relative min-w-0 flex-[1_0_0] font-['Geist:Bold'] text-2xl leading-8 font-bold [word-break:break-word] text-foreground md:text-[30px] md:leading-[36px]"
 			>
 				{title}
 			</p>
@@ -50,7 +50,7 @@
 				{emptyLabel}
 			</p>
 		{:else}
-			<div class="relative grid w-full shrink-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+			<div class="relative grid w-full shrink-0 grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
 				{#each products as product (product.id)}
 					<StorefrontProductCard {product} />
 				{/each}

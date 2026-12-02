@@ -99,8 +99,8 @@
 						{m.storefront_shipping_intro()}
 					</p>
 				</div>
-				<div class="flex shrink-0">
-					<Button href="/account/order-tracking" size="lg">
+				<div class="flex w-full shrink-0 md:w-auto">
+					<Button class="h-10 w-full sm:h-9 md:w-auto" href="/account/order-tracking" size="lg">
 						<Package />
 						{m.storefront_shipping_track_order()}
 					</Button>
@@ -222,7 +222,7 @@
 							{#each faqs as faq (faq.id)}
 								<Collapsible.Root class="group/collapsible">
 									<Collapsible.Trigger
-										class="group/trigger flex w-full items-center justify-between gap-4 px-6 py-4 text-left transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-foreground focus-visible:outline-none"
+										class="group/trigger flex w-full items-center justify-between gap-4 px-4 py-4 text-left transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-foreground focus-visible:outline-none sm:px-6"
 									>
 										<span class="text-sm font-medium text-foreground sm:text-base">
 											{faq.question}
@@ -232,7 +232,7 @@
 										/>
 									</Collapsible.Trigger>
 									<Collapsible.Content>
-										<p class="px-6 pb-4 text-sm leading-relaxed text-muted-foreground">
+										<p class="px-4 pb-4 text-sm leading-relaxed text-muted-foreground sm:px-6">
 											{faq.answer}
 										</p>
 									</Collapsible.Content>
@@ -257,8 +257,12 @@
 							</p>
 						</div>
 						<div class="flex flex-col gap-3 sm:flex-row">
-							<Button href="/help" variant="outline">{m.storefront_shipping_back_help()}</Button>
-							<Button href="/account/support-tickets">{m.storefront_pp_contact_support()}</Button>
+							<Button class="h-10 w-full sm:h-8 sm:w-auto" href="/help" variant="outline"
+								>{m.storefront_shipping_back_help()}</Button
+							>
+							<Button class="h-10 w-full sm:h-8 sm:w-auto" href="/account/support-tickets"
+								>{m.storefront_pp_contact_support()}</Button
+							>
 						</div>
 					</Card.Content>
 				</Card.Root>

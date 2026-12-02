@@ -261,7 +261,12 @@
 							<p class="text-sm text-muted-foreground">{m.account_home_no_orders()}</p>
 						{/if}
 					</div>
-					<Button variant="outline" size="sm" class="mt-auto w-fit" href="/account/orders">
+					<Button
+						variant="outline"
+						size="sm"
+						class="mt-auto w-fit max-sm:h-10"
+						href="/account/orders"
+					>
 						{m.account_home_view_orders()}
 					</Button>
 				</Card.Content>
@@ -296,7 +301,12 @@
 							<p class="text-sm text-muted-foreground">{m.account_home_no_wishlist()}</p>
 						{/if}
 					</div>
-					<Button variant="outline" size="sm" class="mt-auto w-fit" href="/account/wishlist">
+					<Button
+						variant="outline"
+						size="sm"
+						class="mt-auto w-fit max-sm:h-10"
+						href="/account/wishlist"
+					>
 						{m.account_home_view_wishlist()}
 					</Button>
 				</Card.Content>
@@ -334,7 +344,12 @@
 							<p class="text-sm text-muted-foreground">{m.account_home_no_addresses()}</p>
 						{/if}
 					</div>
-					<Button variant="outline" size="sm" class="mt-auto w-fit" href="/account/addresses">
+					<Button
+						variant="outline"
+						size="sm"
+						class="mt-auto w-fit max-sm:h-10"
+						href="/account/addresses"
+					>
 						{m.account_home_manage_addresses()}
 					</Button>
 				</Card.Content>
@@ -376,7 +391,12 @@
 							<p class="text-sm text-muted-foreground">{m.account_home_no_payment_methods()}</p>
 						{/if}
 					</div>
-					<Button variant="outline" size="sm" class="mt-auto w-fit" href="/account/payment">
+					<Button
+						variant="outline"
+						size="sm"
+						class="mt-auto w-fit max-sm:h-10"
+						href="/account/payment"
+					>
 						{m.account_home_manage_payment()}
 					</Button>
 				</Card.Content>

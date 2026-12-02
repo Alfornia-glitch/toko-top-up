@@ -32,12 +32,12 @@
 	const columns = $derived([
 		{ key: 'id', label: m.admin_ops_returns_col_return() },
 		{ key: 'orderNumber', label: m.common_order() },
-		{ key: 'productName', label: m.common_product() },
+		{ key: 'productName', label: m.common_product(), class: 'hidden md:table-cell' },
 		{ key: 'customer', label: m.common_customer() },
-		{ key: 'type', label: m.admin_ops_returns_type() },
+		{ key: 'type', label: m.admin_ops_returns_type(), class: 'hidden md:table-cell' },
 		{ key: 'status', label: m.common_status() },
 		{ key: 'refundAmount', label: m.admin_ops_returns_col_refund(), class: 'text-right' },
-		{ key: 'createdAt', label: m.admin_ops_returns_col_created() }
+		{ key: 'createdAt', label: m.admin_ops_returns_col_created(), class: 'hidden md:table-cell' }
 	]);
 
 	const returnStatuses = ['requested', 'approved', 'rejected', 'received', 'refunded', 'completed'];

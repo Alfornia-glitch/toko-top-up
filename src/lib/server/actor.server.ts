@@ -5,7 +5,9 @@ const ADMIN_PERMISSIONS = [
 	'catalog:read',
 	'catalog:write',
 	'catalog:inventory:read',
-	'catalog:inventory:write'
+	'catalog:inventory:write',
+	'accounting:read',
+	'accounting:write'
 ] as const satisfies readonly Permission[];
 
 const SUPERADMIN_PERMISSIONS = [

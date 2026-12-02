@@ -121,5 +121,6 @@
 	"errors_shipment_not_on_order": "Pengiriman ini bukan milik pesanan ini.",
 	"errors_payment_method_unavailable": "Metode pembayaran tersebut tidak tersedia. Pilih metode lain.",
 	"errors_payment_methods_none_enabled": "Aktifkan minimal satu metode pembayaran.",
-	"errors_payment_methods_reserved": "Metode pembayaran disimpan dari halaman metode pembayaran."
+	"errors_payment_methods_reserved": "Metode pembayaran disimpan dari halaman metode pembayaran.",
+	"errors_seo_reserved": "Pengaturan SEO disimpan dari halaman SEO."
 }

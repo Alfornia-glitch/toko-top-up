@@ -47,12 +47,12 @@
 
 {#if testimonials.length > 0}
 	<div
-		class="relative flex w-full shrink-0 flex-col items-center justify-center gap-[32px] py-[64px]"
+		class="relative flex w-full shrink-0 flex-col items-center justify-center gap-8 py-12 md:py-[64px]"
 		data-name="Testimonials"
 	>
 		<Carousel.Root
 			opts={{ align: 'start', slidesToScroll: 'auto' }}
-			class="flex w-full flex-col px-8"
+			class="flex w-full flex-col px-4 sm:px-8"
 		>
 			<div class="flex w-full items-center gap-[16px]">
 				<p class="min-w-px flex-1 font-['Geist:Bold'] text-xl font-bold">

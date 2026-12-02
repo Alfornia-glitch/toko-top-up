@@ -33,9 +33,13 @@
 		{ key: 'productName', label: m.admin_catalog_reviews_col_product() },
 		{ key: 'customer', label: m.admin_catalog_reviews_col_customer() },
 		{ key: 'rating', label: m.admin_catalog_reviews_rating() },
-		{ key: 'review', label: m.admin_catalog_reviews_col_review() },
+		{ key: 'review', label: m.admin_catalog_reviews_col_review(), class: 'hidden md:table-cell' },
 		{ key: 'status', label: m.common_status() },
-		{ key: 'createdAt', label: m.admin_catalog_reviews_col_created() },
+		{
+			key: 'createdAt',
+			label: m.admin_catalog_reviews_col_created(),
+			class: 'hidden md:table-cell'
+		},
 		{ key: 'actions', label: '', class: 'text-right' }
 	]);
 
@@ -197,7 +201,7 @@
 					</div>
 				</div>
 
-				<div class="w-44 space-y-1.5">
+				<div class="w-full space-y-1.5 sm:w-44">
 					<Label for="review-status-filter">{m.common_status()}</Label>
 					<Select.Root type="single" value={statusFilter} onValueChange={handleStatusChange}>
 						<Select.Trigger id="review-status-filter" class="w-full">
@@ -216,7 +220,7 @@
 					</Select.Root>
 				</div>
 
-				<div class="w-40 space-y-1.5">
+				<div class="w-full space-y-1.5 sm:w-40">
 					<Label for="review-rating-filter">{m.admin_catalog_reviews_rating()}</Label>
 					<Select.Root type="single" value={ratingFilter} onValueChange={handleRatingChange}>
 						<Select.Trigger id="review-rating-filter" class="w-full">

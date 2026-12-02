@@ -1,6 +1,17 @@
 import { z } from 'zod';
 import { STORE_NAME_MAX_LENGTH } from '#modules/storefront/index.ts';
 import { THEME_MODES } from '#shared/theme.ts';
+import {
+	SEO_LIMITS,
+	SEO_ORGANIZATION_TYPES,
+	SEO_PAGE_KEYS,
+	isSeoImageUrl,
+	isSeoOgLocale,
+	isSeoTemplate,
+	normalizeCanonicalOrigin,
+	normalizeRobotsRule,
+	normalizeTwitterHandle
+} from '#shared/seo.ts';
 import { MANUAL_PAYMENT_OPTION_IDS } from '#shared/payment-methods.ts';
 
 export const paginationSchema = z.object({
@@ -221,6 +232,78 @@ export const themeWriteSchema = z.object({
 	light: z.record(z.string(), z.string().max(80)),
 	dark: z.record(z.string(), z.string().max(80))
 });
+const seoText = (max: number) => z.string().max(max);
+/** Same rules as `sanitizeSeo`; the route stores the sanitized value, so this only reports errors. */
+const seoImageUrl = z
+	.string()
+	.trim()
+	.max(SEO_LIMITS.imageUrl)
+	.refine((value) => value === '' || isSeoImageUrl(value), 'Use an https URL or a /path');
+const seoPageOverride = z
+	.object({
+		title: seoText(SEO_LIMITS.title),
+		description: seoText(SEO_LIMITS.description),
+		imageUrl: seoImageUrl.nullable(),
+		noindex: z.boolean()
+	})
+	.strict();
+/** Full SEO settings (`PUT /api/admin/super/seo`). Empty strings mean "use the default". */
+export const seoWriteSchema = z
+	.object({
+		titleTemplate: z
+			.string()
+			.trim()
+			.max(SEO_LIMITS.template)
+			.refine((value) => isSeoTemplate(value, '%s'), 'The template must contain %s'),
+		homeTitle: z.string().trim().max(SEO_LIMITS.title),
+		defaultDescription: z.string().trim().max(SEO_LIMITS.description),
+		keywords: z.string().trim().max(SEO_LIMITS.keywords),
+		defaultImageUrl: seoImageUrl.nullable(),
+		twitterHandle: z
+			.string()
+			.trim()
+			.refine((value) => normalizeTwitterHandle(value) !== null, 'Invalid Twitter handle'),
+		ogLocale: z.string().trim().refine(isSeoOgLocale, 'Use a locale such as id_ID'),
+		canonicalOrigin: z
+			.string()
+			.trim()
+			.refine((value) => normalizeCanonicalOrigin(value) !== null, 'Use an https origin'),
+		noindexSite: z.boolean(),
+		googleSiteVerification: z.string().trim().max(SEO_LIMITS.verification),
+		bingSiteVerification: z.string().trim().max(SEO_LIMITS.verification),
+		organizationType: z.enum(SEO_ORGANIZATION_TYPES),
+		productTitleTemplate: z
+			.string()
+			.trim()
+			.max(SEO_LIMITS.template)
+			.refine((value) => isSeoTemplate(value, '%product%'), 'The template must contain %product%'),
+		categoryTitleTemplate: z
+			.string()
+			.trim()
+			.max(SEO_LIMITS.template)
+			.refine(
+				(value) => isSeoTemplate(value, '%category%'),
+				'The template must contain %category%'
+			),
+		robotsDisallow: z
+			.array(
+				z
+					.string()
+					.trim()
+					.refine((value) => normalizeRobotsRule(value) !== null, 'Use a path starting with /')
+			)
+			.max(SEO_LIMITS.robotsRules),
+		pages: z
+			.object(
+				Object.fromEntries(SEO_PAGE_KEYS.map((key) => [key, seoPageOverride])) as Record<
+					(typeof SEO_PAGE_KEYS)[number],
+					typeof seoPageOverride
+				>
+			)
+			.strict()
+	})
+	.strict();
+
 /**
  * Checkout payment toggles. Only the flags sent change (the route merges them over the stored value);
  * unknown ids are rejected here, so the stored shape only ever holds known keys.

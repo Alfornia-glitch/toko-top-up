@@ -36,6 +36,20 @@
 			"when": 1795938881895,
 			"tag": "0004_product_forms",
 			"breakpoints": true
+		},
+		{
+			"idx": 5,
+			"version": "7",
+			"when": 1796140250706,
+			"tag": "0005_money_column_renames",
+			"breakpoints": true
+		},
+		{
+			"idx": 6,
+			"version": "7",
+			"when": 1796140250707,
+			"tag": "0006_accounting",
+			"breakpoints": true
 		}
 	]
 }

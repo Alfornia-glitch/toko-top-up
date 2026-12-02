@@ -30,8 +30,12 @@
 		{ key: 'orderNumber', label: m.common_order(), sortable: true },
 		{ key: 'customer', label: m.common_customer() },
 		{ key: 'status', label: m.common_status() },
-		{ key: 'paymentStatus', label: m.common_payment() },
-		{ key: 'fulfillmentStatus', label: m.admin_ops_orders_col_fulfillment() },
+		{ key: 'paymentStatus', label: m.common_payment(), class: 'hidden md:table-cell' },
+		{
+			key: 'fulfillmentStatus',
+			label: m.admin_ops_orders_col_fulfillment(),
+			class: 'hidden md:table-cell'
+		},
 		{ key: 'total', label: m.common_total(), sortable: true, class: 'text-right' },
 		{ key: 'placedAt', label: m.admin_ops_orders_col_placed(), sortable: true }
 	]);

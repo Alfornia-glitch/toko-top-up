@@ -27,7 +27,7 @@
 			aria-pressed={locale === active}
 			onclick={() => switchLocale(locale)}
 			class={cn(
-				'cursor-pointer rounded px-2 py-1 uppercase transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+				'cursor-pointer rounded px-3 py-3 uppercase transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:px-2 sm:py-1',
 				locale === active
 					? 'bg-primary text-primary-foreground'
 					: 'text-muted-foreground hover:bg-accent hover:text-foreground'

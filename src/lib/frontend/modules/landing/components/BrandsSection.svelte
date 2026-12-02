@@ -4,11 +4,11 @@
 </script>
 
 <div
-	class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-end bg-card py-[56px] max-[480px]:py-9"
+	class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-end bg-card py-14 md:py-[56px]"
 	data-name="Flex Vertical"
 >
 	<div
-		class="relative flex w-full max-w-[1280px] shrink-0 flex-col content-stretch items-center justify-center gap-[32px] px-[32px] max-[480px]:px-3.5"
+		class="relative flex w-full max-w-[1280px] shrink-0 flex-col content-stretch items-center justify-center gap-8 px-4 sm:px-8"
 		data-name="Flex Vertical"
 	>
 		<p
@@ -17,13 +17,13 @@
 			{m.components_shop_by_brand()}
 		</p>
 		<div
-			class="relative flex w-full shrink-0 flex-wrap content-stretch items-center justify-start gap-[32px]"
+			class="relative flex w-full shrink-0 flex-wrap content-stretch items-center justify-start gap-4 sm:gap-[32px]"
 			data-name="Brand Logos"
 		>
 			{#each home.brands as brand (brand.id)}
 				<a
 					href={`/products?brandId=${brand.id}`}
-					class="relative flex w-[136px] shrink-0 flex-col content-stretch items-center gap-[16px] overflow-clip rounded-[14px] border border-solid border-border bg-card py-[24px] transition hover:-translate-y-0.5 hover:shadow-[0_12px_30px_color-mix(in_oklab,var(--foreground)_12%,transparent)]"
+					class="relative flex w-[calc(50%-0.5rem)] shrink-0 flex-col content-stretch items-center gap-[16px] overflow-clip rounded-[14px] border border-solid border-border bg-card py-[24px] transition hover:-translate-y-0.5 hover:shadow-[0_12px_30px_color-mix(in_oklab,var(--foreground)_12%,transparent)] sm:w-[136px]"
 					data-name="Card"
 				>
 					<div

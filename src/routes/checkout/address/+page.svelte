@@ -340,7 +340,7 @@
 
 			{#if !ready}
 				<div
-					class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
+					class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
 					aria-busy="true"
 					aria-live="polite"
 				>
@@ -352,7 +352,7 @@
 					<Skeleton class="h-96 w-full rounded-xl" />
 				</div>
 			{:else if cart.items.length === 0}
-				<Card.Root class="mt-8">
+				<Card.Root class="mt-8 w-full">
 					<Card.Content class="flex flex-col items-center gap-4 py-12 text-center">
 						<div class="flex size-14 items-center justify-center rounded-full bg-muted">
 							<ShoppingCart class="size-7 text-muted-foreground" />
@@ -363,11 +363,11 @@
 								{m.checkout_address_empty_description()}
 							</Card.Description>
 						</div>
-						<Button href="/cart">{m.checkout_back_to_cart()}</Button>
+						<Button href="/cart" class="h-10 w-full sm:w-auto">{m.checkout_back_to_cart()}</Button>
 					</Card.Content>
 				</Card.Root>
 			{:else}
-				<div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+				<div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
 					<div class="flex min-w-0 flex-col gap-6">
 						<Card.Root>
 							<Card.Header>
@@ -470,7 +470,13 @@
 										role="alert"
 									>
 										<p>{m.checkout_rates_load_failed()}</p>
-										<Button type="button" variant="outline" size="sm" onclick={() => loadRates()}>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											class="h-10 w-full sm:h-7 sm:w-auto"
+											onclick={() => loadRates()}
+										>
 											{m.common_retry()}
 										</Button>
 									</div>
@@ -694,7 +700,7 @@
 										<Field.Error>{formError}</Field.Error>
 									{/if}
 
-									<Button type="submit" class="w-full sm:w-auto" disabled={submitting}>
+									<Button type="submit" class="h-10 w-full sm:w-auto" disabled={submitting}>
 										{#if submitting}
 											<Spinner />
 										{/if}
@@ -705,7 +711,7 @@
 						</Card.Root>
 					</div>
 
-					<Card.Root class="lg:sticky lg:top-24">
+					<Card.Root class="w-full min-w-0 lg:sticky lg:top-24">
 						<Card.Header>
 							<Card.Title>{m.cart_order_summary()}</Card.Title>
 							<Card.Description>

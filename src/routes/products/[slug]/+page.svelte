@@ -165,12 +165,12 @@
 		data-name="Shopix - Product Detail"
 	>
 		{#if product}
-			<Seo meta={productMeta(product, site.storeName)} />
+			<Seo meta={productMeta(product, site.storeName, site.seo)} />
 		{/if}
 		<SiteHeader />
-		<main class="mx-auto w-full max-w-[1280px] px-4 py-10 lg:px-8">
+		<main class="mx-auto w-full max-w-[1280px] px-4 pt-6 pb-28 sm:py-10 lg:px-8 lg:pb-10">
 			{#if loading}
-				<div class="grid gap-10 lg:grid-cols-2">
+				<div class="grid gap-6 lg:grid-cols-2 lg:gap-10">
 					<Skeleton class="aspect-square w-full rounded-[14px]" />
 					<div class="flex flex-col gap-4">
 						<Skeleton class="h-4 w-24" />
@@ -203,7 +203,7 @@
 					</Card.Content>
 				</Card.Root>
 			{:else if product}
-				<div class="grid gap-10 lg:grid-cols-2">
+				<div class="grid gap-6 lg:grid-cols-2 lg:gap-10">
 					<div class="flex flex-col gap-4">
 						<div
 							class="relative aspect-square overflow-hidden rounded-[14px] border border-border bg-muted"
@@ -251,9 +251,7 @@
 									<span class="font-medium text-foreground">{product.brandName}</span>
 								{/if}
 							</div>
-							<h1
-								class="text-3xl leading-tight font-bold text-foreground max-[480px]:text-2xl max-[480px]:leading-8"
-							>
+							<h1 class="text-2xl leading-tight font-bold break-words text-foreground sm:text-3xl">
 								{product.name}
 							</h1>
 							<div class="flex flex-wrap items-center gap-2">
@@ -281,8 +279,8 @@
 							</div>
 						</div>
 
-						<div class="flex flex-wrap items-baseline gap-3">
-							<span class="text-3xl font-bold text-foreground">
+						<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+							<span class="text-2xl font-bold text-foreground sm:text-3xl">
 								{formatMoney(displayPrice, product.currency)}
 							</span>
 							{#if compareAt}
@@ -365,42 +363,46 @@
 						{/if}
 
 						<div class="flex flex-wrap items-center gap-3">
-							<div class="flex items-center gap-2">
+							<div
+								class="flex items-center gap-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:border-t max-lg:border-border max-lg:bg-background max-lg:p-3 max-lg:shadow-[0_-4px_16px_color-mix(in_oklab,var(--foreground)_10%,transparent)] lg:contents"
+							>
+								<div class="flex items-center gap-2">
+									<Button
+										variant="outline"
+										size="icon"
+										aria-label={m.storefront_product_decrease_qty()}
+										disabled={quantity <= 1}
+										onclick={() => (quantity = Math.max(1, quantity - 1))}
+									>
+										<Minus />
+									</Button>
+									<Input
+										type="number"
+										min="1"
+										max={Math.max(1, displayStock)}
+										bind:value={quantity}
+										class="w-16 min-w-0 text-center"
+									/>
+									<Button
+										variant="outline"
+										size="icon"
+										aria-label={m.storefront_product_increase_qty()}
+										disabled={displayStock <= 0 || quantity >= displayStock}
+										onclick={() => (quantity = Math.min(Math.max(1, displayStock), quantity + 1))}
+									>
+										<Plus />
+									</Button>
+								</div>
 								<Button
-									variant="outline"
-									size="icon"
-									aria-label={m.storefront_product_decrease_qty()}
-									disabled={quantity <= 1}
-									onclick={() => (quantity = Math.max(1, quantity - 1))}
+									size="lg"
+									class="h-10 min-w-0 flex-1 px-4 sm:px-6"
+									disabled={displayStock <= 0}
+									onclick={addToCart}
 								>
-									<Minus />
-								</Button>
-								<Input
-									type="number"
-									min="1"
-									max={Math.max(1, displayStock)}
-									bind:value={quantity}
-									class="w-16 text-center"
-								/>
-								<Button
-									variant="outline"
-									size="icon"
-									aria-label={m.storefront_product_increase_qty()}
-									disabled={displayStock <= 0 || quantity >= displayStock}
-									onclick={() => (quantity = Math.min(Math.max(1, displayStock), quantity + 1))}
-								>
-									<Plus />
+									{m.storefront_product_add_to_cart()}
 								</Button>
 							</div>
-							<Button
-								size="lg"
-								class="h-10 flex-1 px-6"
-								disabled={displayStock <= 0}
-								onclick={addToCart}
-							>
-								{m.storefront_product_add_to_cart()}
-							</Button>
-							<WishlistButton productId={product.id} label />
+							<WishlistButton productId={product.id} label class="max-w-full" />
 						</div>
 
 						<div

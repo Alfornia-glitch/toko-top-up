@@ -206,11 +206,11 @@
 		data-name="Flex Vertical"
 	>
 		<div
-			class="relative flex w-full max-w-[1280px] shrink-0 flex-wrap content-start items-start gap-[32px] px-[32px] py-[56px] max-[480px]:px-3.5 max-[480px]:py-9 max-md:flex-col max-md:gap-6"
+			class="relative grid w-full max-w-[1280px] shrink-0 grid-cols-1 content-start items-start gap-6 px-4 py-14 sm:grid-cols-2 sm:px-8 lg:grid-cols-4 lg:gap-[32px] lg:py-[56px]"
 			data-name="Flex Horizontal"
 		>
 			<div
-				class="relative flex w-[331px] min-w-[328px] shrink-0 flex-col content-stretch items-start justify-center gap-[32px]"
+				class="relative flex w-full min-w-0 shrink-0 flex-col content-stretch items-start justify-center gap-6 lg:gap-[32px]"
 				data-name="Flex Vertical"
 			>
 				<a
@@ -272,7 +272,7 @@
 							<img alt="" class="absolute inset-0 block size-full max-w-none" src={imgIcon4} />
 						</div>
 						<div
-							class="relative w-[255px] shrink-0 font-['Geist:Regular'] text-[16px] leading-[0] font-normal [word-break:break-word] text-foreground"
+							class="relative min-w-0 flex-1 font-['Geist:Regular'] text-[16px] leading-[0] font-normal [word-break:break-word] text-foreground md:w-[255px] md:flex-none"
 						>
 							<p class="mb-0 leading-[24px]">{site.contact.address1}</p>
 							<p class="leading-[24px]">{site.contact.address2}</p>
@@ -307,7 +307,7 @@
 				</div>
 			</div>
 			<div
-				class="relative flex w-[215px] shrink-0 flex-col content-stretch items-start justify-center gap-[12px]"
+				class="relative flex w-full min-w-0 flex-col content-stretch items-start justify-center gap-[12px]"
 				data-name="Flex Vertical"
 			>
 				<div
@@ -343,7 +343,7 @@
 				</p>
 			</div>
 			<div
-				class="relative flex w-[246px] shrink-0 flex-col content-stretch items-start justify-center gap-[12px]"
+				class="relative flex w-full min-w-0 flex-col content-stretch items-start justify-center gap-[12px]"
 				data-name="Flex Vertical"
 			>
 				<div
@@ -381,7 +381,7 @@
 				</a>
 			</div>
 			<div
-				class="relative flex min-w-[246px] flex-[1_0_0] flex-col content-stretch items-start justify-center gap-[24px]"
+				class="relative flex w-full min-w-0 flex-col content-stretch items-start justify-center gap-6"
 				data-name="Flex Vertical"
 			>
 				<div
@@ -450,7 +450,7 @@
 						{m.components_regular_footer_download()}
 					</p>
 					<div
-						class="relative flex shrink-0 content-stretch items-start gap-[16px]"
+						class="relative flex shrink-0 flex-wrap content-stretch items-start gap-4"
 						data-name="Actions"
 					>
 						{#snippet appStoreBadge()}
@@ -549,7 +549,7 @@
 			</div>
 		</div>
 		<div
-			class="relative flex w-full shrink-0 flex-wrap content-center items-center justify-center gap-y-[32px] border-t border-b border-solid border-border px-[96px] py-[24px]"
+			class="relative flex w-full shrink-0 flex-wrap content-center items-center justify-center gap-y-[32px] border-t border-b border-solid border-border px-4 py-6 md:px-[96px] md:py-[24px]"
 			data-name="Payments Method"
 		>
 			<div
@@ -576,21 +576,24 @@
 			data-name="Flex Horizontal"
 		>
 			<div
-				class="relative flex max-w-[1280px] min-w-px flex-[1_0_0] content-stretch items-start justify-center gap-[24px] px-[32px] max-[480px]:px-3.5"
+				class="relative flex max-w-[1280px] min-w-px flex-[1_0_0] content-stretch items-start justify-center gap-6 px-4 sm:px-8"
 			>
 				<div
 					class="relative flex min-w-px flex-[1_0_0] content-stretch items-center justify-center max-md:hidden"
 					data-name="Row"
 				>
 					<p
-						class="relative min-w-[329px] flex-[1_0_0] font-['Geist:Medium'] text-[16px] leading-[0] font-medium [word-break:break-word] text-foreground"
+						class="relative min-w-0 flex-[1_0_0] font-['Geist:Medium'] text-[16px] leading-[0] font-medium [word-break:break-word] text-foreground"
 					>
 						<span class="leading-[24px]">{footerLegal(site.storeName)}</span>
 					</p>
 				</div>
 				<div
-					class="relative flex min-w-px flex-[1_0_0] content-stretch items-center justify-end gap-[13px]"
+					class="relative flex min-w-px flex-[1_0_0] flex-wrap content-stretch items-center justify-start gap-x-[13px] gap-y-3 md:justify-end"
 				>
+					<p class="w-full text-sm font-medium text-foreground md:hidden">
+						{footerLegal(site.storeName)}
+					</p>
 					{#each socials as social (social.name)}
 						{#if social.href}
 							<a

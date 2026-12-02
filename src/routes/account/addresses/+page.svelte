@@ -227,15 +227,22 @@
 						{/if}
 					</Card.Content>
 					<Card.Footer class="flex flex-wrap items-center gap-2">
-						<Button variant="outline" size="sm" onclick={() => startEdit(address)}
-							>{m.common_edit()}</Button
+						<Button
+							variant="outline"
+							size="sm"
+							class="max-sm:h-10"
+							onclick={() => startEdit(address)}>{m.common_edit()}</Button
 						>
-						<Button variant="ghost" size="sm" onclick={() => requestDelete(address)}
-							>{m.common_delete()}</Button
+						<Button
+							variant="ghost"
+							size="sm"
+							class="max-sm:h-10"
+							onclick={() => requestDelete(address)}>{m.common_delete()}</Button
 						>
 						<Button
 							variant="secondary"
 							size="sm"
+							class="max-sm:h-10"
 							disabled={address.isDefaultShipping}
 							onclick={() => makeDefault(address)}
 						>

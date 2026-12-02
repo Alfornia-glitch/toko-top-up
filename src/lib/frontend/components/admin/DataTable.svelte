@@ -50,7 +50,7 @@
 </script>
 
 <div class="space-y-3">
-	<div class="overflow-hidden rounded-lg border bg-card">
+	<div class="min-w-0 overflow-hidden rounded-lg border bg-card">
 		<Table.Root>
 			<Table.Header>
 				<Table.Row>

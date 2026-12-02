@@ -1,4 +1,4 @@
-import { systemClock, type Clock } from '#shared';
+import { systemClock, type Clock, type EventBus } from '#shared';
 import type { PostgresDb, SqliteDb } from '#db/core.ts';
 import { createOrdersService, type OrdersService } from './application/orders-service.ts';
 import { createReturnsService, type ReturnsService } from './application/returns-service.ts';
@@ -20,6 +20,8 @@ interface OrdersServiceCommon {
 	shipping?: ShipmentProvider;
 	/** Releases reserved stock when a payment fails. Optional for callers that never fail payments. */
 	stock?: OrderStock;
+	/** Publishes payment, cancellation, refund and return events after their writes commit. */
+	events?: EventBus;
 }
 
 type OrdersServiceOptions =
@@ -39,7 +41,14 @@ export function createOrdersServices(options: OrdersServiceOptions): OrdersServi
 			: createSqliteReturnsRepository(options.db);
 
 	return {
-		orders: createOrdersService(repository, options.users, clock, options.shipping, options.stock),
-		returns: createReturnsService(returnsRepository, options.users, clock)
+		orders: createOrdersService(
+			repository,
+			options.users,
+			clock,
+			options.shipping,
+			options.stock,
+			options.events
+		),
+		returns: createReturnsService(returnsRepository, options.users, clock, options.events)
 	};
 }

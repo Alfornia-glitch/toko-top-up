@@ -24,9 +24,14 @@
 	const columns = $derived([
 		{ key: 'name', label: m.common_customer(), sortable: true },
 		{ key: 'email', label: m.common_email(), sortable: true },
-		{ key: 'orderCount', label: m.common_orders(), class: 'text-right' },
+		{ key: 'orderCount', label: m.common_orders(), class: 'text-right hidden md:table-cell' },
 		{ key: 'spent', label: m.admin_ops_customers_col_spent(), class: 'text-right' },
-		{ key: 'createdAt', label: m.admin_ops_customers_col_joined(), sortable: true },
+		{
+			key: 'createdAt',
+			label: m.admin_ops_customers_col_joined(),
+			sortable: true,
+			class: 'hidden md:table-cell'
+		},
 		{ key: 'actions', label: '', class: 'text-right' }
 	]);
 

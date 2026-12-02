@@ -92,7 +92,7 @@
 
 			{#if cart.loading && !cart.cart}
 				<div
-					class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
+					class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
 					aria-busy="true"
 					aria-live="polite"
 				>
@@ -113,7 +113,7 @@
 					</div>
 				{/if}
 
-				<div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+				<div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
 					<div class="flex min-w-0 flex-col gap-4">
 						<Button
 							variant="outline"
@@ -182,7 +182,7 @@
 													<Button
 														variant="ghost"
 														size="icon-sm"
-														class="text-muted-foreground hover:text-destructive"
+														class="size-10 text-muted-foreground hover:text-destructive sm:size-8"
 														aria-label={m.cart_remove_item({ name: item.productName })}
 														onclick={() => void cart.remove(item.id)}
 														disabled={cart.loading}
@@ -208,7 +208,7 @@
 															<Button
 																variant="ghost"
 																size="icon-sm"
-																class="rounded-r-none"
+																class="size-10 rounded-r-none sm:size-8"
 																aria-label={m.cart_decrease_item({ name: item.productName })}
 																onclick={() => void cart.update(item.id, item.quantity - 1)}
 																disabled={cart.loading || item.quantity <= 1}
@@ -216,7 +216,7 @@
 																<Minus class="size-3.5" />
 															</Button>
 															<span
-																class="min-w-8 text-center text-sm font-medium text-foreground"
+																class="min-w-10 text-center text-sm font-medium text-foreground sm:min-w-8"
 																aria-live="polite"
 															>
 																{item.quantity}
@@ -224,7 +224,7 @@
 															<Button
 																variant="ghost"
 																size="icon-sm"
-																class="rounded-l-none"
+																class="size-10 rounded-l-none sm:size-8"
 																aria-label={m.cart_increase_item({ name: item.productName })}
 																onclick={() => void cart.update(item.id, item.quantity + 1)}
 																disabled={cart.loading || item.quantity >= item.stock}
@@ -253,7 +253,7 @@
 						{/if}
 					</div>
 
-					<Card.Root class="lg:sticky lg:top-24">
+					<Card.Root class="w-full min-w-0 lg:sticky lg:top-24">
 						<Card.Header>
 							<Card.Title>{m.cart_order_summary()}</Card.Title>
 							{#if cart.loading}
@@ -303,14 +303,14 @@
 											placeholder={m.cart_coupon_placeholder()}
 											aria-label={m.cart_coupon()}
 											autocomplete="off"
-											class="h-9 bg-background"
+											class="h-10 min-w-0 flex-1 bg-background sm:h-9"
 											disabled={cart.loading}
 											oninput={() => (couponError = '')}
 										/>
 										<Button
 											type="submit"
 											size="sm"
-											class="h-9 shrink-0 px-4"
+											class="h-10 shrink-0 px-4 sm:h-9"
 											disabled={cart.loading || couponCode.trim().length === 0}
 										>
 											{m.common_apply()}

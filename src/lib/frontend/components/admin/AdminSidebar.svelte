@@ -6,6 +6,7 @@
 		CreditCard,
 		AlertTriangle,
 		BarChart3,
+		Calculator,
 		Boxes,
 		ClipboardList,
 		Database,
@@ -22,6 +23,7 @@
 		RotateCcw,
 		ScrollText,
 		Server,
+		Search,
 		Settings,
 		Shield,
 		QrCode,
@@ -59,6 +61,11 @@
 		{ label: () => m.components_admin_sidebar_newsletter(), href: '/admin/newsletter', icon: Mail },
 		{ label: () => m.components_admin_sidebar_content(), href: '/admin/content', icon: ImageIcon },
 		{ label: () => m.components_admin_sidebar_media(), href: '/admin/media', icon: ImageIcon },
+		{
+			label: () => m.components_admin_sidebar_accounting(),
+			href: '/admin/accounting',
+			icon: Calculator
+		},
 		{ label: () => m.components_admin_sidebar_reports(), href: '/admin/reports', icon: BarChart3 }
 	];
 
@@ -83,6 +90,7 @@
 			icon: ClipboardList
 		},
 		{ label: () => m.components_admin_sidebar_theme(), href: '/admin/super/theme', icon: Palette },
+		{ label: () => m.components_admin_sidebar_seo(), href: '/admin/super/seo', icon: Search },
 		{
 			label: () => m.components_admin_sidebar_payment_methods(),
 			href: '/admin/super/payment-options',

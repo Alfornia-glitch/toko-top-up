@@ -168,7 +168,7 @@
 							</Card.Description>
 						</Card.Header>
 						<Card.Footer class="mt-auto justify-start bg-transparent">
-							<Button variant="link" href={topic.href} class="px-0"
+							<Button variant="link" href={topic.href} class="h-10 px-0 sm:h-8"
 								>{m.storefront_help_learn_more()}</Button
 							>
 						</Card.Footer>
@@ -235,10 +235,14 @@
 					<p class="max-w-xl font-['Geist:Regular'] text-sm text-muted-foreground sm:text-base">
 						{m.storefront_help_still_need_desc()}
 					</p>
-					<div class="flex flex-wrap items-center justify-center gap-3">
-						<Button href="/account/support-tickets">{m.storefront_help_contact_support()}</Button>
-						<Button variant="outline" href="/account/order-tracking"
-							>{m.storefront_help_track_order()}</Button
+					<div class="flex w-full flex-wrap items-center justify-center gap-3 sm:w-auto">
+						<Button href="/account/support-tickets" class="h-10 w-full sm:h-8 sm:w-auto"
+							>{m.storefront_help_contact_support()}</Button
+						>
+						<Button
+							variant="outline"
+							href="/account/order-tracking"
+							class="h-10 w-full sm:h-8 sm:w-auto">{m.storefront_help_track_order()}</Button
 						>
 					</div>
 				</Card.Content>

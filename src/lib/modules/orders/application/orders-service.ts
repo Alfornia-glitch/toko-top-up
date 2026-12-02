@@ -5,6 +5,7 @@ import {
 	UnprocessableError,
 	assertActor,
 	assertPermission,
+	createEvent,
 	err,
 	hasPermission,
 	newId,
@@ -14,8 +15,10 @@ import {
 	type Actor,
 	type AppError,
 	type Clock,
+	type EventBus,
 	type Result
 } from '#shared';
+import { ORDER_EVENTS } from '../contracts.ts';
 import {
 	FINAL_SHIPMENT_STATUSES,
 	MANUAL_PROVIDER,
@@ -224,7 +227,8 @@ export function createOrdersService(
 	users: OrdersUserDirectory,
 	clock: Clock = systemClock,
 	shipping?: ShipmentProvider,
-	stock?: OrderStock
+	stock?: OrderStock,
+	eventBus?: EventBus
 ): OrdersService {
 	async function run<T>(action: () => Promise<T>): Outcome<T> {
 		try {
@@ -488,7 +492,7 @@ export function createOrdersService(
 			)
 		);
 
-		return repository.settlePayment(
+		const settled = await repository.settlePayment(
 			payment.id,
 			order.id,
 			{
@@ -507,6 +511,15 @@ export function createOrdersService(
 			},
 			events
 		);
+		if (settled) {
+			await eventBus?.publish(
+				createEvent(ORDER_EVENTS.paymentSettled, {
+					orderId: order.id,
+					paidAt: (input.paidAt ?? now).toISOString()
+				})
+			);
+		}
+		return settled;
 	}
 
 	/** Cancels the order and records the reason on its payments: paid money is refunded, unpaid attempts fail. */
@@ -539,6 +552,9 @@ export function createOrdersService(
 			},
 			[event(order.id, 'status_change', `Order cancelled: ${reason}`, actorUserId, now)],
 			paymentPatches
+		);
+		await eventBus?.publish(
+			createEvent(ORDER_EVENTS.orderCancelled, { orderId: order.id, wasPaid: paidMoney })
 		);
 	}
 
@@ -659,6 +675,9 @@ export function createOrdersService(
 
 				if (events.length || Object.keys(patch).length > 1) {
 					await repository.updateOrder(id, patch, events);
+				}
+				if (input.status === 'refunded' && existing.status !== 'refunded') {
+					await eventBus?.publish(createEvent(ORDER_EVENTS.orderRefunded, { orderId: id }));
 				}
 				return adminDetail(await requireOrder(id));
 			}),

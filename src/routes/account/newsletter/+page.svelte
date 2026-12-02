@@ -108,24 +108,24 @@
 >
 	<SiteHeader />
 	<div
-		class="relative flex w-full max-w-[1440px] shrink-0 flex-col content-stretch items-center justify-center bg-card py-[56px] max-[480px]:py-9"
+		class="relative flex w-full max-w-[1440px] shrink-0 flex-col content-stretch items-center justify-center bg-card py-9 sm:py-14"
 		data-name="Email Newsletter"
 	>
 		<div
-			class="relative flex w-full max-w-[1280px] min-w-[328px] shrink-0 content-stretch items-start gap-[24px] px-[32px] max-[480px]:px-3.5"
+			class="relative flex w-full max-w-[1280px] min-w-0 shrink-0 flex-col content-stretch items-start gap-6 px-4 sm:px-8 lg:flex-row"
 			data-name="Flex Horizontal"
 		>
 			<AccountSidebar />
 			<div
-				class="relative flex w-[893px] max-w-full shrink-0 flex-col content-stretch items-start gap-[14px]"
+				class="relative flex w-full min-w-0 flex-col content-stretch items-start gap-[14px] lg:flex-1"
 				data-name="Flex Vertical"
 			>
 				<div
-					class="relative flex w-full shrink-0 content-stretch items-center gap-[10px] overflow-clip rounded-[6px] bg-muted p-[24px]"
+					class="relative flex w-full shrink-0 content-stretch items-center gap-[10px] overflow-clip rounded-[6px] bg-muted p-4 sm:p-6"
 					data-name="Flex Horizontal"
 				>
 					<div
-						class="relative flex w-[536px] max-w-full shrink-0 flex-col content-stretch items-start gap-[16px]"
+						class="relative flex w-full max-w-full min-w-0 shrink-0 flex-col content-stretch items-start gap-[16px] md:w-[536px]"
 						data-name="Flex Vertical"
 					>
 						<div
@@ -165,7 +165,7 @@
 						</a>
 					</div>
 					<div
-						class="absolute top-[7.41px] left-[634.81px] hidden h-[258.525px] w-[243.56px] items-center justify-center lg:flex"
+						class="absolute top-[7.41px] left-[634.81px] hidden h-[258.525px] w-[243.56px] items-center justify-center xl:flex"
 					>
 						<div class="flex-none rotate-[10.52deg]">
 							<div class="relative h-[224.693px] w-[206.003px]" data-name="Hero Image">
@@ -187,7 +187,7 @@
 					data-name="Card"
 				>
 					<div
-						class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[14px] px-[24px]"
+						class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[14px] px-4 sm:px-6"
 						data-name="card-body"
 					>
 						<p

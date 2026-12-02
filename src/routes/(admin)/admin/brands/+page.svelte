@@ -24,7 +24,12 @@
 	const columns = $derived([
 		{ key: 'logoUrl', label: m.admin_catalog_brands_col_logo() },
 		{ key: 'name', label: m.common_name(), sortable: true },
-		{ key: 'slug', label: m.admin_catalog_brands_col_slug(), sortable: true },
+		{
+			key: 'slug',
+			label: m.admin_catalog_brands_col_slug(),
+			sortable: true,
+			class: 'hidden md:table-cell'
+		},
 		{
 			key: 'productCount',
 			label: m.admin_catalog_brands_col_products(),
@@ -32,7 +37,12 @@
 			class: 'text-right'
 		},
 		{ key: 'status', label: m.common_status() },
-		{ key: 'updatedAt', label: m.admin_catalog_brands_col_updated(), sortable: true },
+		{
+			key: 'updatedAt',
+			label: m.admin_catalog_brands_col_updated(),
+			sortable: true,
+			class: 'hidden md:table-cell'
+		},
 		{ key: 'actions', label: '', class: 'text-right' }
 	]);
 

@@ -26,8 +26,17 @@
 
 	const columns = $derived([
 		{ key: 'name', label: m.common_name(), sortable: true },
-		{ key: 'slug', label: m.admin_catalog_categories_col_slug(), sortable: true },
-		{ key: 'parentName', label: m.admin_catalog_categories_col_parent() },
+		{
+			key: 'slug',
+			label: m.admin_catalog_categories_col_slug(),
+			sortable: true,
+			class: 'hidden md:table-cell'
+		},
+		{
+			key: 'parentName',
+			label: m.admin_catalog_categories_col_parent(),
+			class: 'hidden md:table-cell'
+		},
 		{
 			key: 'productCount',
 			label: m.admin_catalog_categories_col_products(),
@@ -38,10 +47,15 @@
 			key: 'position',
 			label: m.admin_catalog_categories_col_position(),
 			sortable: true,
-			class: 'text-right'
+			class: 'text-right hidden md:table-cell'
 		},
 		{ key: 'status', label: m.common_status() },
-		{ key: 'updatedAt', label: m.admin_catalog_categories_col_updated(), sortable: true },
+		{
+			key: 'updatedAt',
+			label: m.admin_catalog_categories_col_updated(),
+			sortable: true,
+			class: 'hidden md:table-cell'
+		},
 		{ key: 'actions', label: '', class: 'text-right' }
 	]);
 

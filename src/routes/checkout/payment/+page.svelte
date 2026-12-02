@@ -193,7 +193,7 @@
 
 			{#if !ready}
 				<div
-					class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
+					class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
 					aria-busy="true"
 					aria-live="polite"
 				>
@@ -204,7 +204,7 @@
 					<Skeleton class="h-96 w-full rounded-xl" />
 				</div>
 			{:else}
-				<div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+				<div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
 					<div class="flex min-w-0 flex-col gap-6">
 						{#if formSummary.length > 0}
 							<Card.Root>
@@ -240,7 +240,7 @@
 									</div>
 									<a
 										href="/checkout/account"
-										class="text-sm font-medium underline-offset-4 hover:underline"
+										class="inline-flex min-h-10 items-center text-sm font-medium underline-offset-4 hover:underline"
 									>
 										{m.checkout_payment_change()}
 									</a>
@@ -268,7 +268,7 @@
 											</p>
 										</div>
 									</div>
-									<div class="flex items-center gap-3 sm:flex-col sm:items-end">
+									<div class="flex flex-wrap items-center gap-3 sm:flex-col sm:items-end">
 										<div class="flex items-center gap-1.5 text-sm text-muted-foreground">
 											<Truck class="size-4" />
 											{#if liveRate}
@@ -290,7 +290,7 @@
 										</div>
 										<a
 											href="/checkout/address"
-											class="text-sm font-medium underline-offset-4 hover:underline"
+											class="inline-flex min-h-10 items-center text-sm font-medium underline-offset-4 hover:underline"
 										>
 											{m.checkout_payment_change()}
 										</a>
@@ -330,7 +330,7 @@
 						</Card.Root>
 					</div>
 
-					<Card.Root class="lg:sticky lg:top-24">
+					<Card.Root class="w-full min-w-0 lg:sticky lg:top-24">
 						<Card.Header>
 							<Card.Title>{m.cart_order_summary()}</Card.Title>
 							<Card.Description>

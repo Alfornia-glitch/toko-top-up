@@ -58,7 +58,9 @@
 	>
 		<div
 			class={`relative shrink-0 overflow-hidden bg-muted ${
-				layout === 'list' ? 'h-[200px] w-full sm:h-[220px] sm:w-[201px]' : 'h-[280px] w-full'
+				layout === 'list'
+					? 'h-[200px] w-full sm:h-[220px] sm:w-[201px]'
+					: 'h-[200px] w-full sm:h-[280px]'
 			}`}
 		>
 			{#if product.imageUrl && failedUrl !== product.imageUrl}

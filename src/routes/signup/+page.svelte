@@ -82,6 +82,7 @@
 				<Field.Field>
 					<Field.Label for="name">{m.common_full_name()}</Field.Label>
 					<Input
+						class="h-10 sm:h-8"
 						id="name"
 						type="text"
 						placeholder={m.auth_signup_name_placeholder()}
@@ -93,6 +94,7 @@
 				<Field.Field>
 					<Field.Label for="email">{m.common_email()}</Field.Label>
 					<Input
+						class="h-10 sm:h-8"
 						id="email"
 						type="email"
 						placeholder={m.auth_email_placeholder()}
@@ -130,7 +132,7 @@
 					<span class="font-medium text-foreground">{m.auth_signup_terms_link()}</span>
 				</Field.Label>
 			</div>
-			<Button type="submit" class="w-full" disabled={loading}>
+			<Button type="submit" class="h-10 w-full sm:h-8" disabled={loading}>
 				{#if loading}
 					<Spinner />
 					{m.auth_signup_submitting()}

@@ -3,22 +3,29 @@
 	import ImagePlaceholder from '#lib/frontend/components/ui/ImagePlaceholder.svelte';
 	import StorefrontProductCard from '#lib/frontend/components/storefront/StorefrontProductCard.svelte';
 	import { home } from '#lib/frontend/modules/commerce/home.svelte.ts';
+	import { onMount } from 'svelte';
 
 	const imgIcon4 = '/assets/b9233.svg';
 	const imgIcon5 = '/assets/785e8.svg';
 	const imgRightIcon1 = '/assets/c6b74.svg';
 
-	let now = $state(Date.now());
+	// `null` until mounted: the server cannot know the visitor's clock, so the countdown is only
+	// drawn in the browser and the server-rendered markup never shows a stale time.
+	let now = $state<number | null>(null);
 
-	const dealEndsAt = $derived(
-		home.deals
-			.map((deal) => deal.dealEndsAt)
-			.filter((value): value is string => typeof value === 'string' && value.length > 0)
-			.map((value) => new Date(value).getTime())
-			.filter((time) => Number.isFinite(time) && time > now)
-			.sort((a, b) => a - b)[0] ?? null
-	);
-	const remaining = $derived(dealEndsAt ? Math.max(0, dealEndsAt - now) : 0);
+	const dealEndsAt = $derived.by(() => {
+		const current = now;
+		if (current === null) return null;
+		return (
+			home.deals
+				.map((deal) => deal.dealEndsAt)
+				.filter((value): value is string => typeof value === 'string' && value.length > 0)
+				.map((value) => new Date(value).getTime())
+				.filter((time) => Number.isFinite(time) && time > current)
+				.sort((a, b) => a - b)[0] ?? null
+		);
+	});
+	const remaining = $derived(dealEndsAt && now !== null ? Math.max(0, dealEndsAt - now) : 0);
 	const hasCountdown = $derived(dealEndsAt !== null && remaining > 0);
 	const days = $derived(String(Math.floor(remaining / 86400000)).padStart(2, '0'));
 	const hours = $derived(String(Math.floor((remaining % 86400000) / 3600000)).padStart(2, '0'));
@@ -33,6 +40,10 @@
 	const featuredHref = $derived(promoBanner?.ctaUrl ?? '/products?deal=true');
 	const featuredCta = $derived(promoBanner?.ctaLabel ?? m.components_landing_deals_cta());
 
+	onMount(() => {
+		now = Date.now();
+	});
+
 	$effect(() => {
 		if (dealEndsAt === null) return;
 
@@ -45,19 +56,19 @@
 </script>
 
 <div
-	class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center bg-card py-[96px] max-[480px]:py-9"
+	class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center bg-card py-14 md:py-[96px]"
 	data-name="Feature"
 >
 	<div
-		class="relative flex w-full max-w-[1280px] shrink-0 flex-col content-stretch items-center justify-center gap-[32px] px-[32px] max-[480px]:px-3.5"
+		class="relative flex w-full max-w-[1280px] shrink-0 flex-col content-stretch items-center justify-center gap-8 px-4 sm:px-8"
 		data-name="Flex Vertical"
 	>
 		<div
-			class="relative flex w-full shrink-0 content-stretch items-center justify-between gap-[16px]"
+			class="relative flex w-full shrink-0 flex-wrap content-stretch items-center justify-between gap-4"
 			data-name="Flex Horizontal"
 		>
 			<p
-				class="relative min-w-px flex-[1_0_0] font-['Geist:Bold'] text-[30px] leading-[36px] font-bold [word-break:break-word] text-foreground max-[480px]:text-2xl max-[480px]:leading-8"
+				class="relative max-w-full min-w-px flex-[1_0_auto] font-['Geist:Bold'] text-[30px] leading-[36px] font-bold [word-break:break-word] text-foreground max-[480px]:text-2xl max-[480px]:leading-8"
 			>
 				{m.components_landing_deals_title()}
 			</p>
@@ -103,7 +114,7 @@
 		>
 			{#if featuredTitle}
 				<div
-					class="relative flex min-w-px flex-[1_0_0] flex-col content-stretch items-start self-stretch overflow-clip rounded-[14px] py-[24px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]"
+					class="relative flex min-h-72 min-w-px flex-[1_0_0] flex-col content-stretch items-start self-stretch overflow-clip rounded-[14px] py-[24px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] lg:min-h-0"
 					data-name="Card"
 				>
 					{#if featuredImage}

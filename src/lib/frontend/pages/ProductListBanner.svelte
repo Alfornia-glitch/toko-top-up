@@ -170,26 +170,26 @@
 	<SiteHeader />
 	{#if banner}
 		<div
-			class="relative flex w-full shrink-0 content-stretch items-center justify-center overflow-clip py-[56px] max-[480px]:py-9"
+			class="relative flex w-full shrink-0 content-stretch items-center justify-center overflow-clip py-9 md:py-[56px]"
 			data-name="Hero"
 		>
 			<div
-				class="relative flex max-w-[1280px] min-w-px flex-[1_0_0] content-stretch items-start px-[32px] max-[480px]:px-3.5"
+				class="relative flex max-w-[1280px] min-w-px flex-[1_0_0] content-stretch items-start px-4 md:px-[32px]"
 				data-name="Flex Horizontal"
 			>
 				<div
-					class="relative flex h-[370px] min-w-px flex-[1_0_0] content-stretch items-start justify-between overflow-clip rounded-[8px] bg-primary pt-[40px] pl-[40px]"
+					class="relative flex min-w-0 flex-[1_0_0] flex-col content-stretch items-start justify-between gap-6 overflow-clip rounded-[8px] bg-primary p-5 lg:h-[370px] lg:flex-row lg:gap-0 lg:pt-[40px] lg:pl-[40px]"
 					data-name="Flex Horizontal"
 				>
 					<div
-						class="relative flex min-w-[328px] shrink-0 flex-col content-stretch items-start justify-center gap-[16px]"
+						class="relative flex w-full min-w-0 shrink-0 flex-col content-stretch items-start justify-center gap-[16px] md:min-w-[328px] lg:w-auto lg:min-w-0"
 						data-name="block-heading"
 					>
 						<div
 							class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[8px] [word-break:break-word] text-black"
 						>
 							<p
-								class="relative w-[628px] shrink-0 font-['Geist:Bold'] text-[48px] leading-[normal] font-bold"
+								class="relative w-full max-w-[628px] shrink-0 font-['Geist:Bold'] text-[28px] leading-[normal] font-bold break-words sm:text-[36px] lg:text-[48px]"
 							>
 								{banner.title}
 							</p>
@@ -222,7 +222,10 @@
 							</a>
 						{/if}
 					</div>
-					<div class="absolute top-[85px] left-[712px] h-[285px] w-[443px]" data-name="image 121">
+					<div
+						class="relative mt-2 h-[200px] w-full lg:absolute lg:top-[85px] lg:left-[712px] lg:mt-0 lg:h-[285px] lg:w-[443px]"
+						data-name="image 121"
+					>
 						<img
 							loading="lazy"
 							decoding="async"
@@ -236,11 +239,11 @@
 		</div>
 	{/if}
 	<div
-		class="relative flex w-full max-w-[1440px] shrink-0 content-stretch items-center justify-center bg-card py-[56px] max-[480px]:py-9"
+		class="relative flex w-full max-w-[1440px] shrink-0 content-stretch items-center justify-center bg-card py-9 md:py-[56px]"
 		data-name="Category filter"
 	>
 		<div
-			class="relative flex max-w-[1280px] min-w-[328px] flex-[1_0_0] content-stretch items-start overflow-clip px-[32px] max-[480px]:px-3.5"
+			class="relative flex max-w-[1280px] min-w-0 flex-[1_0_0] content-stretch items-start overflow-clip px-4 md:min-w-[328px] md:px-[32px]"
 			data-name="Flex Horizontal"
 		>
 			<div
@@ -252,11 +255,11 @@
 					data-name="Flex Vertical"
 				>
 					<div
-						class="relative flex w-full shrink-0 content-stretch items-center"
+						class="relative flex w-full shrink-0 flex-wrap content-stretch items-center gap-3 md:flex-nowrap"
 						data-name="Flex Horizontal"
 					>
 						<div
-							class="relative flex w-[468px] shrink-0 content-stretch items-center gap-[12px]"
+							class="relative flex w-full min-w-0 flex-wrap content-stretch items-center gap-[12px] md:w-[468px] md:shrink-0 md:flex-nowrap"
 							data-name="Flex Horizontal"
 						>
 							{#each result?.facets.categories ?? [] as category (category.id)}
@@ -286,7 +289,7 @@
 							{/each}
 						</div>
 						<div
-							class="relative flex min-w-px flex-[1_0_0] content-stretch items-center justify-end gap-[16px]"
+							class="relative flex w-full min-w-0 flex-auto flex-wrap content-stretch items-center justify-start gap-[16px] md:flex-[1_0_0] md:justify-end"
 							data-name="Flex Horizontal"
 						>
 							<div
@@ -298,7 +301,7 @@
 									data-name="Advance Tabs"
 								>
 									<div
-										class="relative z-[1] flex w-[358px] shrink-0 content-stretch items-center"
+										class="relative z-[1] flex shrink-0 content-stretch items-center"
 										data-name="Items"
 									>
 										<a
@@ -342,7 +345,7 @@
 							</div>
 							<div class="flex flex-row items-center self-stretch">
 								<div
-									class="relative flex h-full w-[160px] shrink-0 flex-col content-stretch items-start gap-[8px]"
+									class="relative flex h-full min-h-10 w-[180px] shrink-0 flex-col content-stretch items-start gap-[8px]"
 									data-name="Default Select"
 								>
 									<div
@@ -520,7 +523,9 @@
 							</div>
 						{/each}
 					</div>
-					<Pagination class="relative flex shrink-0 content-stretch items-start">
+					<Pagination
+						class="relative flex max-w-full shrink-0 flex-wrap content-stretch items-center justify-center gap-1"
+					>
 						<button
 							type="button"
 							disabled={page <= 1}

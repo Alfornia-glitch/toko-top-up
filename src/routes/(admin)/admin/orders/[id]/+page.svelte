@@ -809,7 +809,7 @@
 					<Table.Header>
 						<Table.Row>
 							<Table.Head>{m.common_product()}</Table.Head>
-							<Table.Head>SKU</Table.Head>
+							<Table.Head class="hidden md:table-cell">SKU</Table.Head>
 							<Table.Head class="text-right">{m.admin_ops_order_col_qty()}</Table.Head>
 							<Table.Head class="text-right">{m.admin_ops_order_col_unit_price()}</Table.Head>
 							<Table.Head class="text-right">{m.common_total()}</Table.Head>
@@ -835,10 +835,10 @@
 												<Package class="size-4" />
 											</div>
 										{/if}
-										<span class="font-medium">{item.productNameSnapshot}</span>
+										<span class="min-w-0 font-medium break-words">{item.productNameSnapshot}</span>
 									</div>
 								</Table.Cell>
-								<Table.Cell>
+								<Table.Cell class="hidden md:table-cell">
 									<code class="text-xs text-muted-foreground">{item.skuSnapshot}</code>
 								</Table.Cell>
 								<Table.Cell class="text-right">{item.quantity}</Table.Cell>
@@ -1286,7 +1286,7 @@
 	</div>
 
 	<Dialog.Root bind:open={shipOpen}>
-		<Dialog.Content class="sm:max-w-md">
+		<Dialog.Content class="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-md">
 			<Dialog.Header>
 				<Dialog.Title>{m.admin_ops_order_ship()}</Dialog.Title>
 				<Dialog.Description>{m.admin_ops_order_ship_dialog_desc()}</Dialog.Description>
@@ -1351,7 +1351,7 @@
 	</Dialog.Root>
 
 	<Dialog.Root bind:open={updateOpen}>
-		<Dialog.Content class="sm:max-w-md">
+		<Dialog.Content class="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-md">
 			<Dialog.Header>
 				<Dialog.Title>{m.admin_ops_order_update_status_title()}</Dialog.Title>
 				<Dialog.Description>{m.admin_ops_order_update_status_desc()}</Dialog.Description>
@@ -1417,7 +1417,7 @@
 	</Dialog.Root>
 
 	<Dialog.Root bind:open={cancelOpen}>
-		<Dialog.Content class="sm:max-w-md">
+		<Dialog.Content class="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-md">
 			<Dialog.Header>
 				<Dialog.Title>{m.admin_ops_order_kiriminaja_cancel_title()}</Dialog.Title>
 				<Dialog.Description>{m.admin_ops_order_kiriminaja_cancel_desc()}</Dialog.Description>

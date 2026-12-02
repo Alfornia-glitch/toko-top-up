@@ -70,7 +70,7 @@
 
 <header class="sticky top-0 z-40 w-full bg-background" data-name="Header">
 	<div class="w-full">
-		<div class="flex h-16 items-center gap-3 px-2 md:gap-5 md:px-8">
+		<div class="flex h-16 items-center gap-3 px-4 md:gap-5 md:px-8">
 			<Sheet.Root bind:open={mobileOpen}>
 				<Sheet.Trigger>
 					{#snippet child({ props })}
@@ -78,18 +78,30 @@
 							{...props}
 							variant="ghost"
 							size="icon"
-							class="md:hidden"
+							class="size-10 md:hidden"
 							aria-label={m.components_site_header_menu()}
 						>
 							<Menu />
 						</Button>
 					{/snippet}
 				</Sheet.Trigger>
-				<Sheet.Content side="left" class="w-72">
+				<Sheet.Content side="left" class="w-72 max-w-[85vw] overflow-y-auto">
 					<Sheet.Header>
 						<Sheet.Title>{site.storeName}</Sheet.Title>
 					</Sheet.Header>
-					<nav class="flex flex-col gap-1 px-4">
+					<form onsubmit={submitSearch} class="px-4" role="search">
+						<InputGroup.Root>
+							<InputGroup.Addon>
+								<Search />
+							</InputGroup.Addon>
+							<InputGroup.Input
+								placeholder={m.components_site_header_search_placeholder()}
+								aria-label={m.components_site_header_search_label()}
+								bind:value={query}
+							/>
+						</InputGroup.Root>
+					</form>
+					<nav class="flex flex-col gap-1 px-4" aria-label={m.components_site_header_main_nav()}>
 						{#each HEADER_NAV_LINKS as link (link.href)}
 							{@const Icon = icons[link.icon]}
 							<a
@@ -106,6 +118,70 @@
 							</a>
 						{/each}
 					</nav>
+					<div class="mt-auto flex flex-col gap-1 border-t px-4 pt-4">
+						<a
+							href="/cart"
+							onclick={() => (mobileOpen = false)}
+							class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
+						>
+							<ShoppingCart class="size-4" />
+							{m.components_site_header_cart()}
+							{#if cart.count > 0}
+								<span
+									class="ml-auto rounded-full bg-primary px-2 text-xs leading-5 text-primary-foreground"
+								>
+									{cart.count}
+								</span>
+							{/if}
+						</a>
+						{#if user}
+							<a
+								href="/account"
+								onclick={() => (mobileOpen = false)}
+								class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
+							>
+								<User class="size-4" />
+								{m.components_site_header_my_account()}
+							</a>
+							<a
+								href="/account/orders"
+								onclick={() => (mobileOpen = false)}
+								class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
+							>
+								<Package class="size-4" />
+								{m.components_site_header_my_orders()}
+							</a>
+							<a
+								href="/account/wishlist"
+								onclick={() => (mobileOpen = false)}
+								class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
+							>
+								<Heart class="size-4" />
+								{m.common_wishlist()}
+							</a>
+							<button
+								type="button"
+								onclick={() => void signOutUser('/login')}
+								class="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium text-destructive hover:bg-accent"
+							>
+								<LogOut class="size-4" />
+								{m.common_logout()}
+							</button>
+						{:else}
+							<div class="flex gap-2 pt-2">
+								<Button href="/login" variant="secondary" class="h-10 flex-1">
+									{m.common_login()}
+								</Button>
+								<Button href="/login?mode=register" class="h-10 flex-1">
+									{m.common_signup()}
+								</Button>
+							</div>
+						{/if}
+						<div class="flex items-center gap-2 pt-3">
+							<LanguageSwitcher />
+							<ThemeToggle />
+						</div>
+					</div>
 				</Sheet.Content>
 			</Sheet.Root>
 
@@ -127,7 +203,7 @@
 				<span class="hidden tracking-wide uppercase sm:inline">{site.storeName}</span>
 			</a>
 
-			<form onsubmit={submitSearch} class="max-w-2xl flex-1" role="search">
+			<form onsubmit={submitSearch} class="hidden max-w-2xl min-w-0 flex-1 md:block" role="search">
 				<InputGroup.Root>
 					<InputGroup.Addon>
 						<Search />
@@ -141,13 +217,24 @@
 			</form>
 
 			<div class="ml-auto flex items-center gap-2">
-				<LanguageSwitcher />
-				<ThemeToggle />
+				<Button
+					variant="ghost"
+					size="icon"
+					href="/products"
+					class="size-10 md:hidden"
+					aria-label={m.components_site_header_search_label()}
+				>
+					<Search />
+				</Button>
+				<div class="hidden sm:contents">
+					<LanguageSwitcher />
+					<ThemeToggle />
+				</div>
 				<Button
 					variant="ghost"
 					size="icon"
 					href="/cart"
-					class="relative"
+					class="relative size-10"
 					aria-label={m.components_site_header_cart()}
 				>
 					<ShoppingCart />
@@ -208,8 +295,10 @@
 						</DropdownMenu.Content>
 					</DropdownMenu.Root>
 				{:else}
-					<Button variant="secondary" size="sm" href="/login">{m.common_login()}</Button>
-					<Button size="sm" href="/login?mode=register" class="hidden sm:inline-flex">
+					<Button variant="secondary" size="sm" href="/login" class="h-10 sm:h-8">
+						{m.common_login()}
+					</Button>
+					<Button size="sm" href="/login?mode=register" class="hidden h-10 sm:inline-flex sm:h-8">
 						{m.common_signup()}
 					</Button>
 				{/if}

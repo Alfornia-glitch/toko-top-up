@@ -43,7 +43,7 @@
 </script>
 
 <section
-	class="mx-auto mt-8 w-full px-8"
+	class="mx-auto mt-4 w-full px-4 sm:mt-8 sm:px-8"
 	data-name="Hero"
 	aria-label={m.components_landing_hero_promo()}
 	onmouseenter={() => (paused = true)}
@@ -82,7 +82,7 @@
 								/>
 							</picture>
 							<div
-								class="absolute inset-0 flex flex-col justify-center gap-3 bg-gradient-to-r from-background/90 via-background/50 to-transparent p-6 md:p-12"
+								class="absolute inset-0 flex flex-col justify-center gap-3 bg-gradient-to-r from-background/90 via-background/50 to-transparent p-4 sm:p-6 md:p-12"
 							>
 								<Badge class="w-fit">{m.components_landing_hero_badge()}</Badge>
 								<h2 class="max-w-xl text-2xl leading-tight font-bold italic md:text-5xl">

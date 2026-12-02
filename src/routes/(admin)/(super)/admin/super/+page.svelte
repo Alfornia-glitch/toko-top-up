@@ -188,7 +188,7 @@
 		</div>
 
 		<Card.Root>
-			<Card.Header class="flex flex-row items-start justify-between gap-3 space-y-0">
+			<Card.Header class="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
 				<div>
 					<Card.Title>{m.admin_super_overview_recent_title()}</Card.Title>
 					<Card.Description>{m.admin_super_overview_recent_desc()}</Card.Description>

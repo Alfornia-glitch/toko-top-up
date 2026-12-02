@@ -31,6 +31,7 @@
 	"components_admin_sidebar_newsletter": "Newsletter",
 	"components_admin_sidebar_content": "Content",
 	"components_admin_sidebar_media": "Media",
+	"components_admin_sidebar_accounting": "Accounting",
 	"components_admin_sidebar_reports": "Reports",
 	"components_admin_sidebar_overview": "Overview",
 	"components_admin_sidebar_users": "Users",
@@ -457,5 +458,6 @@
 	"components_product_forms_max": "Up to {max} forms per product.",
 	"components_product_forms_load_failed": "Could not load form templates",
 	"components_product_forms_attach_failed": "Could not attach the template",
-	"components_admin_sidebar_payment_methods": "Payment methods"
+	"components_admin_sidebar_payment_methods": "Payment methods",
+	"components_admin_sidebar_seo": "SEO"
 }

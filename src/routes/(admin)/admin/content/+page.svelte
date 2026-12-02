@@ -56,10 +56,18 @@
 				{ key: 'imageUrl', label: m.admin_catalog_content_col_image() },
 				{ key: 'title', label: m.admin_catalog_content_col_title() },
 				{ key: 'key', label: m.admin_catalog_content_col_placement() },
-				{ key: 'position', label: m.admin_catalog_content_col_position(), class: 'text-right' },
+				{
+					key: 'position',
+					label: m.admin_catalog_content_col_position(),
+					class: 'text-right hidden md:table-cell'
+				},
 				{ key: 'active', label: m.common_active() },
-				{ key: 'startsAt', label: m.admin_catalog_content_col_starts() },
-				{ key: 'endsAt', label: m.admin_catalog_content_col_ends() },
+				{
+					key: 'startsAt',
+					label: m.admin_catalog_content_col_starts(),
+					class: 'hidden md:table-cell'
+				},
+				{ key: 'endsAt', label: m.admin_catalog_content_col_ends(), class: 'hidden md:table-cell' },
 				{ key: 'actions', label: '', class: 'text-right' }
 			];
 		}
@@ -67,10 +75,18 @@
 		if (activeTab === 'announcements') {
 			return [
 				{ key: 'text', label: m.admin_catalog_content_col_text() },
-				{ key: 'position', label: m.admin_catalog_content_col_position(), class: 'text-right' },
+				{
+					key: 'position',
+					label: m.admin_catalog_content_col_position(),
+					class: 'text-right hidden md:table-cell'
+				},
 				{ key: 'active', label: m.common_active() },
-				{ key: 'startsAt', label: m.admin_catalog_content_col_starts() },
-				{ key: 'endsAt', label: m.admin_catalog_content_col_ends() },
+				{
+					key: 'startsAt',
+					label: m.admin_catalog_content_col_starts(),
+					class: 'hidden md:table-cell'
+				},
+				{ key: 'endsAt', label: m.admin_catalog_content_col_ends(), class: 'hidden md:table-cell' },
 				{ key: 'actions', label: '', class: 'text-right' }
 			];
 		}
@@ -78,7 +94,11 @@
 		return [
 			{ key: 'imageUrl', label: m.admin_catalog_content_col_image() },
 			{ key: 'caption', label: m.admin_catalog_content_col_caption() },
-			{ key: 'position', label: m.admin_catalog_content_col_position(), class: 'text-right' },
+			{
+				key: 'position',
+				label: m.admin_catalog_content_col_position(),
+				class: 'text-right hidden md:table-cell'
+			},
 			{ key: 'active', label: m.common_active() },
 			{ key: 'actions', label: '', class: 'text-right' }
 		];

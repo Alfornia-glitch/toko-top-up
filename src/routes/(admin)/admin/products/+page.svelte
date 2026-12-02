@@ -39,7 +39,12 @@
 
 	const columns = $derived([
 		{ key: 'name', label: m.admin_catalog_products_col_product(), sortable: true },
-		{ key: 'sku', label: m.admin_catalog_products_col_sku(), sortable: true },
+		{
+			key: 'sku',
+			label: m.admin_catalog_products_col_sku(),
+			sortable: true,
+			class: 'hidden md:table-cell'
+		},
 		{ key: 'status', label: m.common_status() },
 		{
 			key: 'price',
@@ -48,7 +53,12 @@
 			class: 'text-right'
 		},
 		{ key: 'stock', label: m.admin_catalog_products_col_stock(), class: 'text-right' },
-		{ key: 'updatedAt', label: m.admin_catalog_products_col_updated(), sortable: true },
+		{
+			key: 'updatedAt',
+			label: m.admin_catalog_products_col_updated(),
+			sortable: true,
+			class: 'hidden md:table-cell'
+		},
 		{ key: 'actions', label: '', class: 'text-right' }
 	]);
 

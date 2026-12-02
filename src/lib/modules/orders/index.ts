@@ -1,3 +1,11 @@
+export { ORDER_EVENTS } from './contracts.ts';
+export type {
+	OrderCancelledPayload,
+	OrderRefundedPayload,
+	OrdersEventMap,
+	PaymentSettledPayload,
+	ReturnUpdatedPayload
+} from './contracts.ts';
 export {
 	ORDER_TRANSITIONS,
 	REVENUE_STATUSES,

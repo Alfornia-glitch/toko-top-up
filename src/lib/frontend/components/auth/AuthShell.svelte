@@ -27,8 +27,10 @@
 
 <div class={cn('flex min-h-screen w-full flex-col items-center bg-background', className)}>
 	<SiteHeader />
-	<main class="flex w-full flex-1 items-center justify-center bg-muted/40 px-4 py-12 sm:py-16">
-		<Card.Root class="w-full max-w-md shadow-sm">
+	<main
+		class="flex w-full min-w-0 flex-1 items-center justify-center bg-muted/40 px-4 py-8 sm:py-16"
+	>
+		<Card.Root class="w-full max-w-md min-w-0 shadow-sm">
 			<Card.Header class="items-center justify-items-center gap-4 text-center">
 				{#if icon}
 					{@render icon()}
@@ -38,7 +40,8 @@
 				{/if}
 				<div class="grid w-full gap-1.5">
 					<Card.Title class="text-2xl font-semibold tracking-tight">{title}</Card.Title>
-					<Card.Description class="text-sm text-balance">{description}</Card.Description>
+					<Card.Description class="text-sm text-balance break-words">{description}</Card.Description
+					>
 				</div>
 			</Card.Header>
 			<Card.Content>

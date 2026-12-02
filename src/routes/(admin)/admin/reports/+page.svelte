@@ -155,7 +155,7 @@
 
 	const topProductColumns = $derived([
 		{ key: 'name', label: m.common_product() },
-		{ key: 'sku', label: m.admin_catalog_products_col_sku() },
+		{ key: 'sku', label: m.admin_catalog_products_col_sku(), class: 'hidden md:table-cell' },
 		{ key: 'quantity', label: m.admin_catalog_reports_col_units(), class: 'text-right' },
 		{ key: 'total', label: m.admin_catalog_reports_col_revenue(), class: 'text-right' }
 	]);
@@ -163,14 +163,22 @@
 	const lowStockColumns = $derived([
 		{ key: 'productName', label: m.common_product() },
 		{ key: 'name', label: m.admin_catalog_reports_col_variant() },
-		{ key: 'sku', label: m.admin_catalog_products_col_sku() },
+		{ key: 'sku', label: m.admin_catalog_products_col_sku(), class: 'hidden md:table-cell' },
 		{ key: 'stock', label: m.admin_catalog_inventory_col_stock(), class: 'text-right' }
 	]);
 
 	const movementColumns = $derived([
-		{ key: 'variantId', label: m.admin_catalog_reports_col_variant() },
+		{
+			key: 'variantId',
+			label: m.admin_catalog_reports_col_variant(),
+			class: 'hidden md:table-cell'
+		},
 		{ key: 'delta', label: m.admin_catalog_reports_col_net_change(), class: 'text-right' },
-		{ key: 'entries', label: m.admin_catalog_reports_col_entries(), class: 'text-right' }
+		{
+			key: 'entries',
+			label: m.admin_catalog_reports_col_entries(),
+			class: 'text-right hidden md:table-cell'
+		}
 	]);
 
 	onMount(() => {

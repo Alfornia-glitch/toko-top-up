@@ -1,4 +1,5 @@
 import { DEFAULT_THEME, sanitizeTheme, type Theme } from '#shared/theme.ts';
+import { DEFAULT_SEO_SETTINGS, sanitizeSeo, type SeoSettings } from '#shared/seo.ts';
 
 export {
 	ACCOUNT_FIELD_TYPES,
@@ -47,6 +48,8 @@ export interface SiteSettings {
 	logoUrl: string | null;
 	/** Colour overrides for the whole site, edited by superadmins at `/admin/super/theme`. */
 	theme: Theme;
+	/** Search and social-sharing settings, edited by superadmins at `/admin/super/seo`. */
+	seo: SeoSettings;
 }
 
 const defaultSettings: SiteSettings = {
@@ -88,7 +91,8 @@ const defaultSettings: SiteSettings = {
 	storefrontLayout: 'regular',
 	storeName: DEFAULT_STORE_NAME,
 	logoUrl: null,
-	theme: DEFAULT_THEME
+	theme: DEFAULT_THEME,
+	seo: DEFAULT_SEO_SETTINGS
 };
 
 function isStorefrontLayout(value: unknown): value is StorefrontLayout {
@@ -140,7 +144,8 @@ export function resolveSiteSettings(
 		storefrontLayout: defaultSettings.storefrontLayout,
 		storeName: defaultSettings.storeName,
 		logoUrl: defaultSettings.logoUrl,
-		theme: defaultSettings.theme
+		theme: defaultSettings.theme,
+		seo: sanitizeSeo(undefined)
 	};
 
 	for (const row of rows) {
@@ -178,6 +183,9 @@ export function resolveSiteSettings(
 			}
 			case 'theme':
 				settings.theme = sanitizeTheme(value);
+				break;
+			case 'seo':
+				settings.seo = sanitizeSeo(value);
 				break;
 		}
 	}

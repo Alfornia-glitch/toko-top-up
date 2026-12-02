@@ -27,8 +27,16 @@
 	const columns = $derived([
 		{ key: 'email', label: m.common_email() },
 		{ key: 'status', label: m.common_status() },
-		{ key: 'source', label: m.admin_catalog_newsletter_col_source() },
-		{ key: 'createdAt', label: m.admin_catalog_newsletter_col_subscribed() },
+		{
+			key: 'source',
+			label: m.admin_catalog_newsletter_col_source(),
+			class: 'hidden md:table-cell'
+		},
+		{
+			key: 'createdAt',
+			label: m.admin_catalog_newsletter_col_subscribed(),
+			class: 'hidden md:table-cell'
+		},
 		{ key: 'actions', label: '', class: 'text-right' }
 	]);
 

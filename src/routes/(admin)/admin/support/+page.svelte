@@ -32,9 +32,9 @@
 		{ key: 'ticketNumber', label: m.admin_ops_support_col_ticket() },
 		{ key: 'subject', label: m.admin_ops_support_col_subject() },
 		{ key: 'customerName', label: m.common_customer() },
-		{ key: 'priority', label: m.admin_ops_support_priority() },
+		{ key: 'priority', label: m.admin_ops_support_priority(), class: 'hidden md:table-cell' },
 		{ key: 'status', label: m.common_status() },
-		{ key: 'updatedAt', label: m.admin_ops_support_col_updated() },
+		{ key: 'updatedAt', label: m.admin_ops_support_col_updated(), class: 'hidden md:table-cell' },
 		{ key: 'actions', label: '', class: 'text-right' }
 	]);
 

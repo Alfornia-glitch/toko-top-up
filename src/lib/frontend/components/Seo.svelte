@@ -1,15 +1,23 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { jsonLdText, metaTags, type PageMeta } from '#lib/frontend/modules/seo/index.ts';
+	import {
+		jsonLdText,
+		metaTags,
+		pageOrigin,
+		type PageMeta
+	} from '#lib/frontend/modules/seo/index.ts';
 	import { site } from '#lib/frontend/modules/commerce/site.svelte.ts';
 
 	let { meta }: { meta: PageMeta } = $props();
 
-	const url = $derived(`${page.url.origin}${page.url.pathname}`);
-	const tags = $derived(metaTags(meta, url, page.url.origin, site.storeName));
+	const origin = $derived(pageOrigin(site.seo, page.data.publicOrigin, page.url.origin));
+	const url = $derived(`${origin}${page.url.pathname}`);
+	const tags = $derived(metaTags(meta, { url, origin, siteName: site.storeName, seo: site.seo }));
 	const jsonLd = $derived(
-		meta.jsonLd ? `<script type="application/ld+json">${jsonLdText(meta.jsonLd)}</` + 'script>' : ''
+		(meta.jsonLd ?? [])
+			.map((block) => `<script type="application/ld+json">${jsonLdText(block)}</` + 'script>')
+			.join('')
 	);
 
 	// The shell arrives with server-injected tags; replace them so client navigation stays accurate.

@@ -23,7 +23,7 @@
 
 {#if home.testimonials.length > 0}
 	<div
-		class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center gap-[32px] overflow-clip bg-card py-[96px] max-[480px]:py-9"
+		class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center gap-8 overflow-clip bg-card px-4 py-14 sm:px-8 md:py-[96px]"
 		data-name="Testimonials"
 	>
 		<p
@@ -32,7 +32,7 @@
 			{m.components_regular_testimonials_title()}
 		</p>
 		<div
-			class="relative flex w-[1600px] shrink-0 content-stretch items-center gap-[16px]"
+			class="relative grid w-full max-w-[1280px] shrink-0 grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6"
 			data-name="Flex Horizontal"
 		>
 			{#each home.testimonials as testimonial (testimonial.id)}

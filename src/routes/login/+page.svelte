@@ -61,6 +61,7 @@
 				<Field.Field>
 					<Field.Label for="email">{m.common_email()}</Field.Label>
 					<Input
+						class="h-10 sm:h-8"
 						id="email"
 						type="email"
 						placeholder={m.auth_email_placeholder()}
@@ -80,7 +81,7 @@
 			{#if error}
 				<Field.Error>{error}</Field.Error>
 			{/if}
-			<div class="flex items-center justify-between gap-4">
+			<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
 				<div class="flex items-center gap-2">
 					<Checkbox id="remember" bind:checked={remember} />
 					<Field.Label for="remember" class="font-normal text-muted-foreground">
@@ -91,7 +92,7 @@
 					{m.auth_forgot_title()}
 				</a>
 			</div>
-			<Button type="submit" class="w-full" disabled={loading}>
+			<Button type="submit" class="h-10 w-full sm:h-8" disabled={loading}>
 				{#if loading}
 					<Spinner />
 					{m.auth_login_submitting()}

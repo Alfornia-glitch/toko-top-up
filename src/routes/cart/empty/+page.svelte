@@ -38,14 +38,17 @@
 >
 	<SiteHeader />
 	<div
-		class="relative flex w-full max-w-[1440px] shrink-0 flex-col content-stretch items-center justify-center bg-card py-[56px] max-[480px]:py-9"
+		class="relative flex w-full max-w-[1440px] shrink-0 flex-col content-stretch items-center justify-center bg-card px-4 py-[56px] max-[480px]:py-9 sm:px-6"
 		data-name="Error"
 	>
 		<div
-			class="relative flex w-full max-w-[1216px] shrink-0 flex-col content-stretch items-center justify-center gap-[24px] overflow-clip rounded-[6px] bg-muted px-[24px] py-[48px]"
+			class="relative flex w-full max-w-[1216px] shrink-0 flex-col content-stretch items-center justify-center gap-[24px] overflow-clip rounded-[6px] bg-muted px-[24px] py-8 sm:py-[48px]"
 			data-name="Flex Horizontal"
 		>
-			<div class="relative h-[233px] w-[288px] shrink-0" data-name="image 27">
+			<div
+				class="relative h-[180px] w-[220px] max-w-full shrink-0 sm:h-[233px] sm:w-[288px]"
+				data-name="image 27"
+			>
 				<img
 					loading="lazy"
 					decoding="async"
@@ -55,7 +58,7 @@
 				/>
 			</div>
 			<div
-				class="relative flex w-[530px] shrink-0 flex-col content-stretch items-start gap-[8px] text-center [word-break:break-word]"
+				class="relative flex w-full max-w-[530px] shrink-0 flex-col content-stretch items-start gap-[8px] text-center [word-break:break-word]"
 				data-name="Product details"
 			>
 				<p
@@ -76,7 +79,7 @@
 				{#if cart.count > 0}
 					<a
 						href="/cart"
-						class="inline-flex items-center justify-center self-center rounded-[10px] border border-solid border-primary bg-primary px-[16px] py-[8px] font-['Geist:Medium'] text-[14px] leading-[20px] font-medium text-primary-foreground transition hover:bg-primary/90"
+						class="inline-flex min-h-10 items-center justify-center self-center rounded-[10px] border border-solid border-primary bg-primary px-[16px] py-[8px] font-['Geist:Medium'] text-[14px] leading-[20px] font-medium text-primary-foreground transition hover:bg-primary/90"
 					>
 						{m.cart_empty_page_view_cart()}
 					</a>

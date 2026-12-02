@@ -4,6 +4,7 @@ import { auditRequest } from '#lib/server/http/audit.ts';
 import { settingsWriteSchema } from '#lib/server/http/admin-validation.ts';
 import { unwrap } from '#shared';
 import { PAYMENT_METHODS_SETTING_KEY } from '#shared/payment-methods.ts';
+import { SEO_SETTING_KEY } from '#shared/seo.ts';
 
 export const GET: RequestHandler = async ({ locals }) => {
 	const denied = requireSuperadmin(locals.user);
@@ -36,6 +37,12 @@ export const PUT: RequestHandler = async (event) => {
 				error: 'Payment methods are saved from the payment methods page',
 				code: 'payment_methods_reserved'
 			},
+			{ status: 422 }
+		);
+	// SEO settings have their own validated route (`/api/admin/super/seo`).
+	if (SEO_SETTING_KEY in parsed.data)
+		return Response.json(
+			{ error: 'SEO settings are saved from the SEO page', code: 'seo_reserved' },
 			{ status: 422 }
 		);
 	const data = unwrap(

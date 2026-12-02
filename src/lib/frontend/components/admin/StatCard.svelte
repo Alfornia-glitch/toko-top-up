@@ -19,16 +19,16 @@
 </script>
 
 <Card.Root class={cn('gap-2 py-4', className)}>
-	<Card.Header class="flex flex-row items-center justify-between space-y-0">
-		<Card.Description class="text-sm font-medium">{title}</Card.Description>
+	<Card.Header class="flex flex-row items-center justify-between gap-2 space-y-0">
+		<Card.Description class="min-w-0 text-sm font-medium break-words">{title}</Card.Description>
 		{#if Icon}
 			<Icon class="size-4 text-muted-foreground" />
 		{/if}
 	</Card.Header>
 	<Card.Content>
-		<div class="text-2xl font-semibold tracking-tight">{value}</div>
+		<div class="text-xl font-semibold tracking-tight break-words sm:text-2xl">{value}</div>
 		{#if hint}
-			<p class="text-xs text-muted-foreground">{hint}</p>
+			<p class="text-xs break-words text-muted-foreground">{hint}</p>
 		{/if}
 	</Card.Content>
 </Card.Root>

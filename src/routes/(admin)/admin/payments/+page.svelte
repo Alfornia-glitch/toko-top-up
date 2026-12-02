@@ -29,8 +29,12 @@
 		{ key: 'customer', label: m.common_customer() },
 		{ key: 'total', label: m.common_total(), class: 'text-right' },
 		{ key: 'status', label: m.common_status() },
-		{ key: 'uploadedAt', label: m.admin_ops_payments_col_uploaded() },
-		{ key: 'age', label: m.admin_ops_payments_col_age() }
+		{
+			key: 'uploadedAt',
+			label: m.admin_ops_payments_col_uploaded(),
+			class: 'hidden md:table-cell'
+		},
+		{ key: 'age', label: m.admin_ops_payments_col_age(), class: 'hidden md:table-cell' }
 	]);
 
 	const statuses = ['awaiting_verification', 'pending_payment', 'rejected', 'paid', 'expired'];

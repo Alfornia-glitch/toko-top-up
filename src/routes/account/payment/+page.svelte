@@ -200,16 +200,16 @@
 >
 	<SiteHeader />
 	<div
-		class="relative flex w-full max-w-[1440px] shrink-0 flex-col content-stretch items-center justify-center bg-card py-[56px] max-[480px]:py-9"
+		class="relative flex w-full max-w-[1440px] shrink-0 flex-col content-stretch items-center justify-center bg-card py-9 sm:py-14"
 		data-name="Payment"
 	>
 		<div
-			class="relative flex w-full max-w-[1280px] min-w-[328px] shrink-0 content-stretch items-start gap-[24px] px-[32px] max-[480px]:px-3.5"
+			class="relative flex w-full max-w-[1280px] min-w-0 shrink-0 flex-col content-stretch items-start gap-6 px-4 sm:px-8 lg:flex-row"
 			data-name="Flex Horizontal"
 		>
 			<AccountSidebar />
 			<div
-				class="relative flex w-[893px] max-w-full shrink-0 flex-col content-stretch items-start gap-[14px]"
+				class="relative flex w-full min-w-0 flex-col content-stretch items-start gap-[14px] lg:flex-1"
 				data-name="Flex Vertical"
 			>
 				<p
@@ -318,7 +318,7 @@
 					>
 						{#if methods.length === 0}
 							<div
-								class="relative flex min-w-[300px] flex-[1_0_0] flex-col content-stretch items-start gap-[16px] overflow-clip rounded-[14px] bg-card py-[16px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]"
+								class="relative flex min-w-[min(300px,100%)] flex-[1_0_0] flex-col content-stretch items-start gap-[16px] overflow-clip rounded-[14px] bg-card py-[16px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]"
 								data-name="Card"
 							>
 								<div class="px-[16px]" data-name="card-body">
@@ -333,7 +333,7 @@
 
 						{#each methods as method (method.id)}
 							<div
-								class="relative flex min-w-[300px] flex-[1_0_0] flex-col content-stretch items-start gap-[16px] overflow-clip rounded-[14px] bg-card py-[16px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]"
+								class="relative flex min-w-[min(300px,100%)] flex-[1_0_0] flex-col content-stretch items-start gap-[16px] overflow-clip rounded-[14px] bg-card py-[16px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]"
 								data-name="Card"
 							>
 								<div
@@ -345,7 +345,7 @@
 										data-name="Flex Horizontal"
 									>
 										<div
-											class="relative flex min-w-[300px] flex-[1_0_0] flex-col content-stretch items-start gap-[4px] font-['Geist:Medium'] text-[16px] leading-[24px] font-medium [word-break:break-word]"
+											class="relative flex min-w-[min(300px,100%)] flex-[1_0_0] flex-col content-stretch items-start gap-[4px] font-['Geist:Medium'] text-[16px] leading-[24px] font-medium [word-break:break-word]"
 											data-name="Flex Vertical"
 										>
 											<p class="relative w-full shrink-0 text-foreground">
@@ -418,7 +418,7 @@
 
 						<button
 							type="button"
-							class="relative flex h-[172px] min-w-[300px] flex-[1_0_0] cursor-pointer flex-col content-stretch items-start gap-[16px] overflow-clip rounded-[14px] bg-card py-[16px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]"
+							class="relative flex h-[172px] min-w-[min(300px,100%)] flex-[1_0_0] cursor-pointer flex-col content-stretch items-start gap-[16px] overflow-clip rounded-[14px] bg-card py-[16px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]"
 							data-name="Card"
 							onclick={startAdd}
 						>

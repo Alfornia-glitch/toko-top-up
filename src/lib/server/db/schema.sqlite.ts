@@ -9,3 +9,4 @@ export * from '#modules/cart/infra/sqlite/schema.ts';
 export * from '#modules/orders/infra/sqlite/schema.ts';
 export * from '#modules/audit/infra/sqlite/schema.ts';
 export * from '#modules/payments/infra/sqlite/schema.ts';
+export * from '#modules/accounting/infra/sqlite/schema.ts';

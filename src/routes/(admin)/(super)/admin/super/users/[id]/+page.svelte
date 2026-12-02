@@ -401,11 +401,13 @@
 					</div>
 					<div class="flex items-center justify-between gap-3">
 						<span class="text-muted-foreground">{m.admin_super_user_reason()}</span>
-						<span class="text-right">{profile.banReason ?? m.common_dash()}</span>
+						<span class="min-w-0 text-right break-words"
+							>{profile.banReason ?? m.common_dash()}</span
+						>
 					</div>
 					<div class="flex items-center justify-between gap-3">
 						<span class="text-muted-foreground">{m.admin_super_user_expires()}</span>
-						<span class="text-right">{formatDate(profile.banExpires)}</span>
+						<span class="min-w-0 text-right break-words">{formatDate(profile.banExpires)}</span>
 					</div>
 					<div class="flex items-center justify-between gap-3">
 						<span class="text-muted-foreground">{m.admin_super_user_active_sessions()}</span>

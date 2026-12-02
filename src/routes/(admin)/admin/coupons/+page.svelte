@@ -37,16 +37,16 @@
 
 	const columns = $derived([
 		{ key: 'code', label: m.admin_catalog_coupons_col_code() },
-		{ key: 'type', label: m.admin_catalog_coupons_col_type() },
+		{ key: 'type', label: m.admin_catalog_coupons_col_type(), class: 'hidden md:table-cell' },
 		{ key: 'value', label: m.admin_catalog_coupons_col_value(), class: 'text-right' },
 		{
 			key: 'minSubtotal',
 			label: m.admin_catalog_coupons_col_min_subtotal(),
-			class: 'text-right'
+			class: 'text-right hidden md:table-cell'
 		},
 		{ key: 'usage', label: m.admin_catalog_coupons_col_usage(), class: 'text-right' },
 		{ key: 'status', label: m.common_status() },
-		{ key: 'endsAt', label: m.admin_catalog_coupons_col_ends() },
+		{ key: 'endsAt', label: m.admin_catalog_coupons_col_ends(), class: 'hidden md:table-cell' },
 		{ key: 'actions', label: '', class: 'text-right' }
 	]);
 

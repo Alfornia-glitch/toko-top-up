@@ -118,10 +118,14 @@
 				<p class="max-w-2xl text-base text-muted-foreground sm:text-lg">
 					{m.storefront_pp_intro()}
 				</p>
-				<div class="flex flex-wrap items-center gap-3">
-					<Button href="/products">{m.storefront_pp_start_shopping()}</Button>
-					<Button variant="outline" href="/account/support-tickets"
-						>{m.storefront_pp_file_claim()}</Button
+				<div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+					<Button class="h-10 w-full sm:h-8 sm:w-auto" href="/products"
+						>{m.storefront_pp_start_shopping()}</Button
+					>
+					<Button
+						class="h-10 w-full sm:h-8 sm:w-auto"
+						variant="outline"
+						href="/account/support-tickets">{m.storefront_pp_file_claim()}</Button
 					>
 				</div>
 			</section>
@@ -229,9 +233,14 @@
 					<p class="max-w-xl text-sm text-muted-foreground sm:text-base">
 						{m.storefront_pp_cta_desc()}
 					</p>
-					<div class="flex flex-wrap items-center justify-center gap-3">
-						<Button href="/account/support-tickets">{m.storefront_pp_contact_support()}</Button>
-						<Button variant="outline" href="/account/orders">{m.storefront_pp_view_orders()}</Button
+					<div
+						class="flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row sm:flex-wrap"
+					>
+						<Button class="h-10 w-full sm:h-8 sm:w-auto" href="/account/support-tickets"
+							>{m.storefront_pp_contact_support()}</Button
+						>
+						<Button class="h-10 w-full sm:h-8 sm:w-auto" variant="outline" href="/account/orders"
+							>{m.storefront_pp_view_orders()}</Button
 						>
 					</div>
 				</Card.Content>

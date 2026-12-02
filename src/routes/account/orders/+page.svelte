@@ -193,7 +193,7 @@
 									<Table.Cell class="pr-6 text-right">
 										<a
 											href={`/account/orders/${order.orderNumber}`}
-											class="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+											class="inline-flex size-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:size-8"
 											aria-label={m.account_orders_view_order_label({
 												orderNumber: order.orderNumber
 											})}

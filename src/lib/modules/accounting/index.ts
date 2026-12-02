@@ -1,0 +1,57 @@
+// Client-safe exports: constants and DTO types for the admin UI and the HTTP API.
+export {
+	ACCOUNT_SUBTYPES_BY_TYPE,
+	ACCOUNT_TYPES,
+	CASH_PROVIDERS,
+	DEFAULT_NORMAL_BALANCE,
+	JOURNAL_CATEGORIES,
+	JOURNAL_KINDS,
+	JOURNAL_SOURCE_EVENTS,
+	JOURNAL_SOURCE_TYPES,
+	NORMAL_BALANCES,
+	SETTING_KEYS
+} from './domain/accounting.ts';
+export type {
+	Account,
+	AccountCreateInput,
+	AccountSubtype,
+	AccountType,
+	AccountUpdateInput,
+	AccountWithBalance,
+	AccountingPage,
+	AccountingSettings,
+	AccountingSettingsInput,
+	AccountingSyncResult,
+	Journal,
+	JournalCategory,
+	JournalDetail,
+	JournalKind,
+	JournalLine,
+	JournalLineDetail,
+	JournalListItem,
+	JournalListQuery,
+	JournalSourceEvent,
+	JournalSourceType,
+	ManualJournalInput,
+	ManualJournalLineInput,
+	NormalBalance,
+	PostingOutcome,
+	VariantCost,
+	VariantCostQuery,
+	VariantCostUpdate
+} from './domain/accounting.ts';
+export type {
+	AccountingSummary,
+	BalanceSheetReport,
+	CashFlowBucket,
+	CashFlowReport,
+	CashFlowRow,
+	DateRangeFilter,
+	IncomeStatementReport,
+	LedgerReport,
+	LedgerRow,
+	StatementLine,
+	StatementSection,
+	TrialBalanceReport,
+	TrialBalanceRow
+} from './domain/accounting.ts';

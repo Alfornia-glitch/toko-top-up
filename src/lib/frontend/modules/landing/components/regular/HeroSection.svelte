@@ -11,7 +11,7 @@
 
 {#if mainBanner}
 	<div
-		class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px] px-[32px] pt-8 max-[480px]:px-3.5 lg:flex-row lg:items-start"
+		class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px] px-4 pt-6 sm:px-8 md:pt-8 lg:flex-row lg:items-start"
 		data-name="Flex Horizontal"
 	>
 		<div
@@ -19,7 +19,7 @@
 			data-name="Card"
 		>
 			<div
-				class="relative flex w-full shrink-0 flex-col content-stretch items-start px-[24px]"
+				class="relative flex w-full shrink-0 flex-col content-stretch items-start px-4 md:px-6"
 				data-name="card-body"
 			>
 				<div
@@ -91,7 +91,7 @@
 						data-name="Card"
 					>
 						<div
-							class="relative flex w-full shrink-0 flex-col content-stretch items-start px-[24px]"
+							class="relative flex w-full shrink-0 flex-col content-stretch items-start px-4 md:px-6"
 							data-name="card-body"
 						>
 							<div

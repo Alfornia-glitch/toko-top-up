@@ -45,10 +45,22 @@
 	const columns = $derived([
 		{ key: 'code', label: m.admin_ops_gift_cards_col_code() },
 		{ key: 'balance', label: m.admin_ops_gift_cards_col_balance(), class: 'text-right' },
-		{ key: 'initialAmount', label: m.admin_ops_gift_cards_col_initial(), class: 'text-right' },
+		{
+			key: 'initialAmount',
+			label: m.admin_ops_gift_cards_col_initial(),
+			class: 'text-right hidden md:table-cell'
+		},
 		{ key: 'status', label: m.common_status() },
-		{ key: 'recipient', label: m.admin_ops_gift_cards_col_recipient() },
-		{ key: 'expiresAt', label: m.admin_ops_gift_cards_col_expires() },
+		{
+			key: 'recipient',
+			label: m.admin_ops_gift_cards_col_recipient(),
+			class: 'hidden md:table-cell'
+		},
+		{
+			key: 'expiresAt',
+			label: m.admin_ops_gift_cards_col_expires(),
+			class: 'hidden md:table-cell'
+		},
 		{ key: 'actions', label: '', class: 'text-right' }
 	]);
 
@@ -288,7 +300,7 @@
 {/if}
 
 <Sheet.Root bind:open={detailOpen}>
-	<Sheet.Content class="sm:max-w-lg">
+	<Sheet.Content class="overflow-y-auto sm:max-w-lg">
 		<Sheet.Header>
 			<Sheet.Title
 				>{detailCard

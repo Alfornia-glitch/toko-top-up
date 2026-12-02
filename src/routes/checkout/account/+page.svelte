@@ -92,7 +92,7 @@
 
 			{#if !ready}
 				<div
-					class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
+					class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
 					aria-busy="true"
 					aria-live="polite"
 				>
@@ -100,7 +100,7 @@
 					<Skeleton class="h-96 w-full rounded-xl" />
 				</div>
 			{:else if cart.items.length === 0}
-				<Card.Root class="mt-8">
+				<Card.Root class="mt-8 w-full">
 					<Card.Content class="flex flex-col items-center gap-4 py-12 text-center">
 						<Card.Title class="text-lg">{m.cart_empty_title()}</Card.Title>
 						<Card.Description>{m.checkout_address_empty_description()}</Card.Description>
@@ -109,7 +109,7 @@
 				</Card.Root>
 			{:else}
 				<form
-					class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
+					class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
 					novalidate
 					onsubmit={continueToNext}
 				>
@@ -135,7 +135,7 @@
 						{/each}
 					</div>
 
-					<Card.Root class="lg:sticky lg:top-24">
+					<Card.Root class="w-full min-w-0 lg:sticky lg:top-24">
 						<Card.Header>
 							<Card.Title>{m.cart_order_summary()}</Card.Title>
 							<Card.Description>{m.cart_items_in_cart({ count: cart.count })}</Card.Description>

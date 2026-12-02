@@ -1,0 +1,19 @@
+ALTER TABLE "shop"."catalog_product_variants" RENAME COLUMN "price_cents" TO "price";--> statement-breakpoint
+ALTER TABLE "shop"."catalog_product_variants" RENAME COLUMN "compare_at_price_cents" TO "compare_at_price";--> statement-breakpoint
+ALTER TABLE "shop"."catalog_products" RENAME COLUMN "price_cents" TO "price";--> statement-breakpoint
+ALTER TABLE "shop"."catalog_products" RENAME COLUMN "compare_at_price_cents" TO "compare_at_price";--> statement-breakpoint
+ALTER TABLE "shop"."marketing_coupon_redemptions" RENAME COLUMN "amount_cents" TO "amount";--> statement-breakpoint
+ALTER TABLE "shop"."marketing_coupons" RENAME COLUMN "min_subtotal_cents" TO "min_subtotal";--> statement-breakpoint
+ALTER TABLE "shop"."marketing_gift_card_transactions" RENAME COLUMN "amount_cents" TO "amount";--> statement-breakpoint
+ALTER TABLE "shop"."marketing_gift_cards" RENAME COLUMN "initial_amount_cents" TO "initial_amount";--> statement-breakpoint
+ALTER TABLE "shop"."marketing_gift_cards" RENAME COLUMN "balance_cents" TO "balance";--> statement-breakpoint
+ALTER TABLE "shop"."cart_items" RENAME COLUMN "unit_price_cents" TO "unit_price";--> statement-breakpoint
+ALTER TABLE "shop"."orders_items" RENAME COLUMN "unit_price_cents" TO "unit_price";--> statement-breakpoint
+ALTER TABLE "shop"."orders_items" RENAME COLUMN "total_cents" TO "total";--> statement-breakpoint
+ALTER TABLE "shop"."orders_orders" RENAME COLUMN "subtotal_cents" TO "subtotal";--> statement-breakpoint
+ALTER TABLE "shop"."orders_orders" RENAME COLUMN "discount_cents" TO "discount";--> statement-breakpoint
+ALTER TABLE "shop"."orders_orders" RENAME COLUMN "shipping_cents" TO "shipping";--> statement-breakpoint
+ALTER TABLE "shop"."orders_orders" RENAME COLUMN "tax_cents" TO "tax";--> statement-breakpoint
+ALTER TABLE "shop"."orders_orders" RENAME COLUMN "grand_total_cents" TO "grand_total";--> statement-breakpoint
+ALTER TABLE "shop"."orders_payments" RENAME COLUMN "amount_cents" TO "amount";--> statement-breakpoint
+ALTER TABLE "shop"."orders_returns" RENAME COLUMN "refund_amount_cents" TO "refund_amount";

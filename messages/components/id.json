@@ -31,6 +31,7 @@
 	"components_admin_sidebar_newsletter": "Newsletter",
 	"components_admin_sidebar_content": "Konten",
 	"components_admin_sidebar_media": "Media",
+	"components_admin_sidebar_accounting": "Akuntansi",
 	"components_admin_sidebar_reports": "Laporan",
 	"components_admin_sidebar_overview": "Ringkasan",
 	"components_admin_sidebar_users": "Pengguna",
@@ -439,5 +440,6 @@
 	"components_product_forms_max": "Maksimal {max} formulir per produk.",
 	"components_product_forms_load_failed": "Gagal memuat template formulir",
 	"components_product_forms_attach_failed": "Gagal memasang template",
-	"components_admin_sidebar_payment_methods": "Metode pembayaran"
+	"components_admin_sidebar_payment_methods": "Metode pembayaran",
+	"components_admin_sidebar_seo": "SEO"
 }

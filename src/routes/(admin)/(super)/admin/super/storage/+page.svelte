@@ -73,14 +73,14 @@
 	{/if}
 
 	{#if loading}
-		<div class="grid gap-4 sm:grid-cols-3">
+		<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 			{#each Array(3) as _, index (index)}
 				<Skeleton class="h-28 w-full rounded-xl" />
 			{/each}
 		</div>
 		<Skeleton class="h-64 w-full rounded-xl" />
 	{:else if storage}
-		<div class="grid gap-4 sm:grid-cols-3">
+		<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 			<StatCard
 				title={m.admin_super_storage_assets()}
 				value={storage.assets}

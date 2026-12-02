@@ -13,14 +13,14 @@
 >
 	{#if banner}
 		<div
-			class="relative flex h-[400px] w-full max-w-[1280px] shrink-0 flex-col content-stretch items-start px-[32px] max-[480px]:px-3.5"
+			class="relative flex min-h-[320px] w-full max-w-[1280px] shrink-0 flex-col content-stretch items-start px-4 sm:px-8 md:h-[400px]"
 			data-name="Flex Vertrical"
 		>
 			<div
-				class="relative flex h-[400px] w-full shrink-0 flex-col content-stretch items-center justify-center overflow-clip rounded-[8px]"
+				class="relative flex min-h-[320px] w-full shrink-0 flex-col content-stretch items-center justify-center overflow-clip rounded-[8px] md:h-[400px]"
 				data-name="Flex Vertrical"
 			>
-				<div class="absolute top-0 left-0 h-[400px] w-full" data-name="Background Image">
+				<div class="absolute inset-0 h-full w-full" data-name="Background Image">
 					{#if banner.imageUrl}
 						<img
 							loading="lazy"
@@ -34,7 +34,7 @@
 					{/if}
 				</div>
 				<div
-					class="absolute top-[210px] left-[461px] flex h-[190px] w-[755px] items-center justify-center"
+					class="absolute top-[210px] left-[461px] hidden h-[190px] w-[755px] items-center justify-center lg:flex"
 				>
 					<div class="flex-none -rotate-90">
 						<div class="relative h-[755px] w-[190px] blur-[12px]" data-name="Layer Blur image">
@@ -43,7 +43,7 @@
 					</div>
 				</div>
 				<div
-					class="relative flex h-[400px] w-full max-w-[1280px] shrink-0 flex-col content-stretch items-start justify-center gap-[16px] pl-[40px]"
+					class="relative flex min-h-[320px] w-full max-w-[1280px] shrink-0 flex-col content-stretch items-start justify-center gap-4 px-6 py-10 md:h-[400px] md:gap-[16px] md:py-0 md:pl-[40px]"
 					data-name="Flex Horizontal"
 				>
 					<div
@@ -51,7 +51,7 @@
 						data-name="Flex Vertical"
 					>
 						<p
-							class="relative w-full shrink-0 font-['Geist:Bold'] text-[48px] leading-[normal] font-bold"
+							class="relative w-full shrink-0 font-['Geist:Bold'] text-3xl leading-tight font-bold sm:text-4xl md:text-[48px] md:leading-[normal]"
 						>
 							{banner.title}
 						</p>
