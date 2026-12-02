@@ -2,6 +2,7 @@ import { errorMessage } from '#lib/frontend/i18n/index.ts';
 import { api, unwrap } from '../shared/http.ts';
 import { DEFAULT_THEME } from '#shared/theme.ts';
 import { DEFAULT_SEO_SETTINGS } from '#shared/seo.ts';
+import { DEFAULT_STORE_CONTACT } from '#shared/contact.ts';
 import type { SiteSettings } from './models.ts';
 
 /** Store name until the server answers; the superadmin's value replaces it. */
@@ -11,12 +12,7 @@ export const STORE_NAME_MAX_LENGTH = 80;
 export const STORE_LOGO_FOLDER = 'store';
 
 const DEFAULTS: SiteSettings = {
-	contact: {
-		address1: 'Shop 009A, Level 4, Block A',
-		address2: 'Demo Park, Ottawa',
-		phone: '+1-613-598-6981',
-		email: 'shopix@gmail.com'
-	},
+	contact: DEFAULT_STORE_CONTACT,
 	social: { instagram: '', facebook: '', twitter: '' },
 	downloads: { appStore: '', googlePlay: '' },
 	shipping: [],

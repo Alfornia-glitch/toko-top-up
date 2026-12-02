@@ -6,6 +6,7 @@
 	import HelpHomeEditor from '#lib/frontend/components/admin/super/help/HelpHomeEditor.svelte';
 	import HelpFaqEditor from '#lib/frontend/components/admin/super/help/HelpFaqEditor.svelte';
 	import HelpArticlesEditor from '#lib/frontend/components/admin/super/help/HelpArticlesEditor.svelte';
+	import HelpFooterEditor from '#lib/frontend/components/admin/super/help/HelpFooterEditor.svelte';
 	import {
 		articleIndexOf,
 		clone,
@@ -14,6 +15,7 @@
 		type ConfirmSpec
 	} from '#lib/frontend/components/admin/super/help/draft.ts';
 	import { starterHelp } from '#lib/frontend/components/admin/super/help/starter.ts';
+	import { help } from '#lib/frontend/modules/commerce/help.svelte.ts';
 	import * as Tabs from '#lib/frontend/components/ui/tabs/index.ts';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
 	import { Skeleton } from '#lib/frontend/components/ui/skeleton/index.ts';
@@ -84,6 +86,8 @@
 			editingId = draft.articles[article]?.id ?? null;
 		} else if (path.startsWith('home.faq')) {
 			tab = 'faq';
+		} else if (path.startsWith('footer.')) {
+			tab = 'footer';
 		} else {
 			tab = 'home';
 		}
@@ -125,6 +129,8 @@
 			}
 
 			apply(readHelp(body));
+			// The storefront footer and help pages read the cached copy; the next visit reads the new one.
+			help.invalidate();
 			toast.success(m.admin_super_help_saved());
 		} catch (cause) {
 			saveError = errorMessage(cause, 'admin_super_help_save_failed');
@@ -259,6 +265,9 @@
 				<Tabs.Trigger value="articles" class="h-11 flex-1 md:h-8 md:flex-none">
 					{m.admin_super_help_tab_articles()}
 				</Tabs.Trigger>
+				<Tabs.Trigger value="footer" class="h-11 flex-1 md:h-8 md:flex-none">
+					{m.admin_super_help_tab_footer()}
+				</Tabs.Trigger>
 			</Tabs.List>
 
 			<Tabs.Content value="home" class="pt-4">
@@ -275,6 +284,9 @@
 					errors={fieldErrors}
 					onAsk={ask}
 				/>
+			</Tabs.Content>
+			<Tabs.Content value="footer" class="pt-4">
+				<HelpFooterEditor bind:footer={draft.footer} errors={fieldErrors} onAsk={ask} />
 			</Tabs.Content>
 		</Tabs.Root>
 	{/if}

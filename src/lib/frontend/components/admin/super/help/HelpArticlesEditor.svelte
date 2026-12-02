@@ -6,7 +6,7 @@
 	import { Switch } from '#lib/frontend/components/ui/switch/index.ts';
 	import HelpArticleEditor from './HelpArticleEditor.svelte';
 	import { articleGaps, newArticle, type ConfirmSpec } from './draft.ts';
-	import { HELP_LIMITS, type HelpArticle } from '#shared/help.ts';
+	import { HELP_LIMITS, articlePath, type HelpArticle } from '#shared/help.ts';
 
 	let {
 		articles = $bindable(),
@@ -92,7 +92,7 @@
 									{article.title.en || article.title.id || m.admin_super_help_untitled()}
 								</p>
 								<p class="truncate font-mono text-xs text-muted-foreground">
-									/help/{article.slug || '…'}
+									{article.slug ? articlePath(article.slug) : '/help/…'}
 								</p>
 							</div>
 							<label

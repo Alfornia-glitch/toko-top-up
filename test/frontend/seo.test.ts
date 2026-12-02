@@ -113,10 +113,10 @@ describe('metaForRoute', () => {
 
 	it('noindexes a page whose override says so', () => {
 		const seo = seoWith({
-			pages: { '/privacy-policy': { title: '', description: '', imageUrl: null, noindex: true } }
+			pages: { '/help': { title: '', description: '', imageUrl: null, noindex: true } }
 		});
-		expect(metaForRoute('/privacy-policy', SITE, seo).noindex).toBe(true);
-		expect(metaForRoute('/help', SITE, seo).noindex).toBe(false);
+		expect(metaForRoute('/help', SITE, seo).noindex).toBe(true);
+		expect(metaForRoute('/products', SITE, seo).noindex).toBe(false);
 	});
 
 	it('noindexes every page when the whole site is noindexed', () => {
@@ -314,6 +314,23 @@ describe('help pages', () => {
 		const meta = helpArticleMeta(article, SITE, seo, 'id');
 		expect(meta.title).toBe(`Pengiriman | ${SITE}`);
 		expect(meta.description).toBe('Ringkasan');
+	});
+
+	it('serves the privacy policy as a dynamic route with the article meta at /privacy-policy', () => {
+		expect(DYNAMIC_SEO_ROUTES.has('/privacy-policy')).toBe(true);
+		const privacy: HelpArticle = {
+			...article,
+			slug: 'privacy-policy',
+			title: { id: 'Kebijakan privasi', en: 'Privacy policy' },
+			summary: { id: 'Ringkasan privasi', en: 'How we handle your data' },
+			seoTitle: null,
+			coverImage: null
+		};
+		const meta = helpArticleMeta(privacy, SITE, DEFAULT_SEO_SETTINGS, 'en');
+		expect(meta.title).toBe(`Privacy policy | ${SITE}`);
+		expect(meta.description).toBe('How we handle your data');
+		const tags = metaTags(meta, context(DEFAULT_SEO_SETTINGS, `${ORIGIN}/privacy-policy`));
+		expect(tagValue(tags, 'og:url')).toBe(`${ORIGIN}/privacy-policy`);
 	});
 
 	it('uses the default image when the article has no cover', () => {

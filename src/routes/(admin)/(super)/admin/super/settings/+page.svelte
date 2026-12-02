@@ -17,6 +17,12 @@
 		STORE_NAME_MAX_LENGTH,
 		site
 	} from '#lib/frontend/modules/commerce/site.svelte.ts';
+	import {
+		CONTACT_LIMITS,
+		isContactEmail,
+		isContactPhone,
+		type StoreContact
+	} from '#shared/contact.ts';
 
 	type SettingRow = {
 		key: string;
@@ -78,6 +84,99 @@
 		storeNameInput = site.storeName;
 		storeLogoUrl = site.logoUrl;
 		pendingLogoId = undefined;
+		syncContact();
+	}
+
+	type ContactField = keyof StoreContact;
+	const CONTACT_FIELDS: ContactField[] = ['address1', 'address2', 'phone', 'email'];
+
+	let contactForm = $state<StoreContact>({ address1: '', address2: '', phone: '', email: '' });
+	/** The saved values; the form is dirty when it differs. */
+	let contactBaseline = $state<StoreContact | null>(null);
+	let contactFieldErrors = $state<Partial<Record<ContactField, string>>>({});
+	let contactSaving = $state(false);
+	let contactSaved = $state(false);
+	let contactError = $state('');
+	const contactDirty = $derived(
+		contactBaseline !== null &&
+			CONTACT_FIELDS.some((field) => contactForm[field].trim() !== contactBaseline![field])
+	);
+
+	/** Copies the stored contact (already resolved by the server) into the form. */
+	function syncContact() {
+		contactBaseline = { ...site.contact };
+		contactForm = { ...site.contact };
+		contactFieldErrors = {};
+	}
+
+	function validateContact(values: StoreContact): Partial<Record<ContactField, string>> {
+		const errors: Partial<Record<ContactField, string>> = {};
+		for (const field of ['address1', 'address2'] as const) {
+			if (values[field].length > CONTACT_LIMITS.address) {
+				errors[field] = m.admin_super_contact_too_long({ max: CONTACT_LIMITS.address });
+			}
+		}
+		if (values.phone.length > CONTACT_LIMITS.phone) {
+			errors.phone = m.admin_super_contact_too_long({ max: CONTACT_LIMITS.phone });
+		} else if (!isContactPhone(values.phone)) {
+			errors.phone = m.admin_super_contact_phone_invalid();
+		}
+		if (values.email.length > CONTACT_LIMITS.email) {
+			errors.email = m.admin_super_contact_too_long({ max: CONTACT_LIMITS.email });
+		} else if (!isContactEmail(values.email)) {
+			errors.email = m.admin_super_contact_email_invalid();
+		}
+		return errors;
+	}
+
+	async function saveContact(event: SubmitEvent) {
+		event.preventDefault();
+		contactError = '';
+		contactSaved = false;
+
+		const values: StoreContact = {
+			address1: contactForm.address1.trim(),
+			address2: contactForm.address2.trim(),
+			phone: contactForm.phone.trim(),
+			email: contactForm.email.trim()
+		};
+		const errors = validateContact(values);
+		contactFieldErrors = errors;
+		if (Object.keys(errors).length > 0) return;
+
+		contactSaving = true;
+
+		try {
+			const response = await fetch('/api/admin/super/contact', {
+				method: 'PUT',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(values)
+			});
+			const payload = await response.json().catch(() => ({}));
+
+			if (!response.ok) {
+				// The server reports field errors by name; show the generic field message on each.
+				if (payload.details && typeof payload.details === 'object') {
+					const serverErrors: Partial<Record<ContactField, string>> = {};
+					for (const field of CONTACT_FIELDS) {
+						if (field in payload.details)
+							serverErrors[field] = m.admin_super_contact_field_invalid();
+					}
+					contactFieldErrors = serverErrors;
+					contactError = m.admin_super_contact_save_failed();
+					return;
+				}
+				throw payload;
+			}
+
+			contactSaved = true;
+			await site.load();
+			syncContact();
+		} catch (err) {
+			contactError = errorMessage(err, 'admin_super_contact_save_failed');
+		} finally {
+			contactSaving = false;
+		}
 	}
 
 	function pickLogo(asset: { id: string; url: string }) {
@@ -375,6 +474,102 @@
 			<div>
 				<Button type="submit" disabled={storeSaving} class="h-10 w-full md:w-auto">
 					{storeSaving ? m.common_saving() : m.admin_super_store_save()}
+				</Button>
+			</div>
+		</form>
+	</section>
+
+	<section
+		class="space-y-4 rounded-xl border bg-card p-4 md:rounded-lg"
+		aria-labelledby="store-contact-heading"
+	>
+		<div>
+			<h2 id="store-contact-heading" class="text-base font-medium">
+				{m.admin_super_contact_title()}
+			</h2>
+			<p class="text-sm text-muted-foreground">
+				{m.admin_super_contact_desc()}
+			</p>
+		</div>
+
+		<form class="grid gap-4 sm:max-w-xl" novalidate onsubmit={saveContact}>
+			<Field.Group>
+				<Field.Field>
+					<Field.Label for="contact-address1">{m.admin_super_contact_address1_label()}</Field.Label>
+					<Input
+						id="contact-address1"
+						bind:value={contactForm.address1}
+						maxlength={CONTACT_LIMITS.address}
+						aria-invalid={contactFieldErrors.address1 ? 'true' : undefined}
+					/>
+					{#if contactFieldErrors.address1}
+						<Field.Error>{contactFieldErrors.address1}</Field.Error>
+					{:else}
+						<Field.Description>{m.admin_super_contact_address_hint()}</Field.Description>
+					{/if}
+				</Field.Field>
+
+				<Field.Field>
+					<Field.Label for="contact-address2">{m.admin_super_contact_address2_label()}</Field.Label>
+					<Input
+						id="contact-address2"
+						bind:value={contactForm.address2}
+						maxlength={CONTACT_LIMITS.address}
+						aria-invalid={contactFieldErrors.address2 ? 'true' : undefined}
+					/>
+					{#if contactFieldErrors.address2}
+						<Field.Error>{contactFieldErrors.address2}</Field.Error>
+					{:else}
+						<Field.Description>{m.admin_super_contact_address_hint()}</Field.Description>
+					{/if}
+				</Field.Field>
+
+				<Field.Field>
+					<Field.Label for="contact-phone">{m.admin_super_contact_phone_label()}</Field.Label>
+					<Input
+						id="contact-phone"
+						type="tel"
+						bind:value={contactForm.phone}
+						maxlength={CONTACT_LIMITS.phone}
+						aria-invalid={contactFieldErrors.phone ? 'true' : undefined}
+					/>
+					{#if contactFieldErrors.phone}
+						<Field.Error>{contactFieldErrors.phone}</Field.Error>
+					{:else}
+						<Field.Description>{m.admin_super_contact_phone_hint()}</Field.Description>
+					{/if}
+				</Field.Field>
+
+				<Field.Field>
+					<Field.Label for="contact-email">{m.admin_super_contact_email_label()}</Field.Label>
+					<Input
+						id="contact-email"
+						type="email"
+						bind:value={contactForm.email}
+						maxlength={CONTACT_LIMITS.email}
+						aria-invalid={contactFieldErrors.email ? 'true' : undefined}
+					/>
+					{#if contactFieldErrors.email}
+						<Field.Error>{contactFieldErrors.email}</Field.Error>
+					{/if}
+				</Field.Field>
+			</Field.Group>
+
+			{#if contactError}
+				<Field.Error>{contactError}</Field.Error>
+			{/if}
+
+			{#if contactSaved}
+				<p class="text-sm text-primary" role="status">{m.admin_super_contact_saved()}</p>
+			{/if}
+
+			<div>
+				<Button
+					type="submit"
+					disabled={contactSaving || !contactDirty}
+					class="h-10 w-full md:w-auto"
+				>
+					{contactSaving ? m.common_saving() : m.admin_super_contact_save()}
 				</Button>
 			</div>
 		</form>

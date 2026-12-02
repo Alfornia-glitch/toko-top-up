@@ -124,6 +124,7 @@
 	"errors_payment_methods_reserved": "Payment methods are saved from the payment methods page.",
 	"errors_seo_reserved": "SEO settings are saved from the SEO page.",
 	"errors_help_reserved": "Help content is saved from the help page.",
+	"errors_contact_reserved": "Contact details are saved from the settings page.",
 	"errors_help_too_large": "The help content is too large to save. Shorten some text and try again.",
 	"errors_help_translation_missing": "Add text in both languages to save.",
 	"errors_help_slug_locked": "Saved article URLs cannot change. Delete the article to use a new URL."

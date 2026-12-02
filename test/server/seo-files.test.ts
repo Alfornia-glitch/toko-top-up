@@ -60,12 +60,19 @@ describe('renderSitemap', () => {
 
 	it('skips pages whose override is noindex', () => {
 		const seo = sanitizeSeo({
-			pages: { '/privacy-policy': { title: '', description: '', imageUrl: null, noindex: true } }
+			pages: { '/help': { title: '', description: '', imageUrl: null, noindex: true } }
 		});
 		const xml = renderSitemap(ORIGIN, seo, []);
 
-		expect(xml).not.toContain('/privacy-policy');
-		expect(xml).toContain(`<loc>${ORIGIN}/help</loc>`);
+		expect(xml).not.toContain(`<loc>${ORIGIN}/help</loc>`);
+		expect(xml).toContain(`<loc>${ORIGIN}/products</loc>`);
+	});
+
+	it('lists the privacy policy at /privacy-policy, never under /help', () => {
+		const xml = renderSitemap(ORIGIN, DEFAULT_SEO_SETTINGS, ['/privacy-policy']);
+
+		expect(xml).toContain(`<loc>${ORIGIN}/privacy-policy</loc>`);
+		expect(xml).not.toContain(`${ORIGIN}/help/privacy-policy`);
 	});
 
 	it('adds published help article paths beside the catalog', () => {

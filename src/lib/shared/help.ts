@@ -112,9 +112,19 @@ export interface HelpHome {
 	emptyState: Localized;
 }
 
+/**
+ * The "Terms & Policies" block of the storefront footer. Shown only when it has a title and at
+ * least one link; otherwise the storefront keeps its built-in links.
+ */
+export interface HelpFooter {
+	title: Localized;
+	links: HelpLink[];
+}
+
 export interface HelpContent {
 	home: HelpHome;
 	articles: HelpArticle[];
+	footer: HelpFooter;
 }
 
 /** Limits from the plan's section 3.4. Lengths are per locale. */
@@ -140,6 +150,8 @@ export const HELP_LIMITS = {
 	imageUrl: 500,
 	imageAlt: 120,
 	imageCaption: 300,
+	/** Links in the footer's terms block. */
+	footerLinks: 8,
 	/** Whole JSON body, checked on PUT. */
 	payloadBytes: 200 * 1024
 } as const;
@@ -147,6 +159,8 @@ export const HELP_LIMITS = {
 /** Slugs that would collide with the help routes. */
 export const RESERVED_HELP_SLUGS = ['index', 'new', 'help'] as const;
 export const HELP_SLUG_PATTERN = /^[a-z0-9-]{1,60}$/;
+/** The privacy policy is an article too, but it is served at its own public path. */
+export const PRIVACY_POLICY_SLUG = 'privacy-policy';
 /** Topic, category and FAQ ids. */
 export const HELP_ITEM_ID_PATTERN = /^[a-z0-9-]{1,40}$/;
 export const HELP_ARTICLE_ID_PATTERN =
@@ -175,7 +189,8 @@ export const EMPTY_HELP: HelpContent = {
 		},
 		emptyState: { id: '', en: '' }
 	},
-	articles: []
+	articles: [],
+	footer: { title: { id: '', en: '' }, links: [] }
 };
 
 /** A fresh deep copy of `EMPTY_HELP`, safe to mutate. */
@@ -185,6 +200,14 @@ export function emptyHelp(): HelpContent {
 
 export function emptyLocalized(): Localized {
 	return { id: '', en: '' };
+}
+
+/**
+ * Public path of an article: `/privacy-policy` for the privacy policy, else `/help/<slug>`. Every
+ * link, sitemap entry and breadcrumb to an article goes through here.
+ */
+export function articlePath(slug: string): string {
+	return slug === PRIVACY_POLICY_SLUG ? '/privacy-policy' : `/help/${slug}`;
 }
 
 /** English when it is filled in, otherwise Indonesian. */
@@ -326,6 +349,14 @@ function sanitizeFaq(value: unknown, categoryIds: ReadonlySet<string>): HelpFaq 
 		categoryId: value.categoryId,
 		question: localized(value.question, HELP_LIMITS.shortText),
 		answer: localized(value.answer, HELP_LIMITS.longText, true)
+	};
+}
+
+function sanitizeFooter(value: unknown): HelpFooter {
+	const source = isRecord(value) ? value : {};
+	return {
+		title: localized(source.title, HELP_LIMITS.shortText),
+		links: list(source.links, HELP_LIMITS.footerLinks, link)
 	};
 }
 
@@ -507,7 +538,7 @@ export function sanitizeHelp(value: unknown): HelpContent {
 		slugs.add(article.slug);
 		return true;
 	});
-	return { home: sanitizeHome(value.home), articles: unique };
+	return { home: sanitizeHome(value.home), articles: unique, footer: sanitizeFooter(value.footer) };
 }
 
 /** Only published articles, for the public payload. */
@@ -529,7 +560,13 @@ export function helpMissingTranslations(
 		if (text.en.trim() === '') missing.push({ path: `${path}.en`, locale: 'en' });
 	};
 
-	const { home } = content;
+	const { home, footer } = content;
+	// The footer is checked only once it has something in it: an empty footer means "use the
+	// built-in links", so it must stay saveable.
+	if (isNonEmptyLocalized(footer.title) || footer.links.length > 0) {
+		check('footer.title', footer.title);
+		footer.links.forEach((link, i) => check(`footer.links.${i}.label`, link.label));
+	}
 	check('home.hero.badge', home.hero.badge);
 	check('home.hero.title', home.hero.title);
 	check('home.hero.subtitle', home.hero.subtitle);
@@ -622,6 +659,8 @@ export function isEmptyHelp(content: HelpContent): boolean {
 	const { home } = content;
 	return (
 		content.articles.length === 0 &&
+		content.footer.links.length === 0 &&
+		!isNonEmptyLocalized(content.footer.title) &&
 		home.topics.length === 0 &&
 		home.faqCategories.length === 0 &&
 		home.faqs.length === 0 &&

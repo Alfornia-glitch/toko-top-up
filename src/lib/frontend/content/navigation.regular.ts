@@ -20,21 +20,34 @@ export const FOOTER_EXPLORE = [
   }
 ];
 
-export const FOOTER_TERMS = [
+/**
+ * Built-in links of the footer's terms block. The storefront shows them until the superadmin sets
+ * the block's title and links on the help page. Returns point to the public returns policy.
+ */
+export const FOOTER_TERMS_DEFAULT = [
+  {
+    get label() {
+      return m.components_regular_footer_returns();
+    },
+    href: '/help/returns-exchanges'
+  },
   {
     get label() {
       return m.storefront_nav_privacy();
-    }
+    },
+    href: '/privacy-policy'
   },
   {
     get label() {
       return m.storefront_nav_purchase_protection();
-    }
+    },
+    href: '/help/purchase-protection'
   },
   {
     get label() {
       return m.storefront_nav_help();
-    }
+    },
+    href: '/help'
   }
 ];
 

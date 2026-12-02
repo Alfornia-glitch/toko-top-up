@@ -8,6 +8,8 @@ import type { HelpContent } from '#shared/help.ts';
 
 const PLACEHOLDER_ID_SHIPPING = '00000000-0000-4000-8000-000000000001';
 const PLACEHOLDER_ID_PROTECTION = '00000000-0000-4000-8000-000000000002';
+const PLACEHOLDER_ID_PRIVACY = '00000000-0000-4000-8000-000000000003';
+const PLACEHOLDER_ID_RETURNS = '00000000-0000-4000-8000-000000000004';
 
 const HELP_STARTER_CONTENT: HelpContent = {
 	home: {
@@ -49,7 +51,7 @@ const HELP_STARTER_CONTENT: HelpContent = {
 					id: 'Ajukan pengembalian, cek kelayakan, dan pantau status pengembalian dana Anda.',
 					en: 'Start a return, check eligibility and follow the status of your refund.'
 				},
-				href: '/account/returns-refunds'
+				href: '/help/returns-exchanges'
 			},
 			{
 				id: 'tracking',
@@ -505,8 +507,480 @@ const HELP_STARTER_CONTENT: HelpContent = {
 					}
 				}
 			]
+		},
+		{
+			id: PLACEHOLDER_ID_PRIVACY,
+			slug: 'privacy-policy',
+			published: true,
+			icon: 'shield-check',
+			title: { id: 'Kebijakan privasi', en: 'Privacy policy' },
+			summary: {
+				id: 'Cara kami mengumpulkan, menggunakan, dan melindungi informasi pribadi Anda.',
+				en: 'How we collect, use and protect your personal information.'
+			},
+			coverImage: null,
+			seoTitle: null,
+			seoDescription: null,
+			blocks: [
+				{
+					type: 'heading',
+					text: { id: 'Informasi yang kami kumpulkan', en: 'Information we collect' }
+				},
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Kami mengumpulkan informasi yang Anda berikan secara langsung, informasi yang dihasilkan saat Anda berbelanja di toko kami, serta data teknis terbatas dari perangkat yang Anda gunakan. Data yang tepat bergantung pada cara Anda berinteraksi dengan toko kami.',
+						en: 'We collect information you provide directly, information generated when you shop with us, and limited technical data from the devices you use. The exact data depends on how you interact with our store.'
+					}
+				},
+				{
+					type: 'list',
+					style: 'bullet',
+					items: [
+						{
+							id: 'Detail akun. Nama, alamat email, nomor telepon, alamat tersimpan, dan kredensial login Anda.',
+							en: 'Account details. Your name, email address, phone number, saved addresses and login credentials.'
+						},
+						{
+							id: 'Informasi pesanan. Produk yang dibeli, alamat pengiriman dan penagihan, riwayat pesanan, serta catatan pengembalian dan pengembalian dana.',
+							en: 'Order information. Products purchased, delivery and billing addresses, order history, returns and refund records.'
+						},
+						{
+							id: 'Metadata pembayaran. Merek kartu, empat digit terakhir, masa berlaku, dan alamat penagihan. Nomor kartu lengkap ditangani oleh penyedia pembayaran kami dan tidak pernah disimpan di server kami.',
+							en: 'Payment metadata. Card brand, last four digits, expiry and billing address. Full card numbers are handled by our payment processors and are never stored on our servers.'
+						},
+						{
+							id: 'Data perangkat dan penggunaan. Alamat IP, jenis browser, sistem operasi, halaman rujukan, serta halaman dan produk yang Anda lihat.',
+							en: 'Device and usage data. IP address, browser type, operating system, referring pages, and the pages and products you view.'
+						},
+						{
+							id: 'Komunikasi. Pesan yang Anda kirim ke dukungan, ulasan produk, jawaban survei, dan preferensi pemasaran.',
+							en: 'Communications. Messages you send to support, product reviews, survey responses and marketing preferences.'
+						}
+					]
+				},
+				{
+					type: 'heading',
+					text: { id: 'Cara kami menggunakan informasi', en: 'How we use information' }
+				},
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Kami menggunakan informasi pribadi untuk mengoperasikan toko kami dan membuat pengalaman belanja Anda andal, aman, dan relevan. Secara khusus, kami menggunakannya untuk:',
+						en: 'We use personal information to operate our store and to make your shopping experience reliable, secure and relevant. Specifically, we use it to:'
+					}
+				},
+				{
+					type: 'list',
+					style: 'bullet',
+					items: [
+						{
+							id: 'Memenuhi pesanan. Memproses pembayaran, mengatur pengiriman, menangani pengembalian, dan memberi pembaruan pesanan.',
+							en: 'Fulfil orders. Process payments, arrange delivery, handle returns and provide order updates.'
+						},
+						{
+							id: 'Memberikan dukungan. Menjawab pertanyaan, menyelesaikan sengketa, dan mengatasi masalah akun.',
+							en: 'Provide support. Respond to questions, resolve disputes and troubleshoot account issues.'
+						},
+						{
+							id: 'Mencegah penipuan dan penyalahgunaan. Mendeteksi aktivitas mencurigakan, memverifikasi transaksi, serta melindungi pelanggan dan toko kami.',
+							en: 'Prevent fraud and abuse. Detect suspicious activity, verify transactions and protect customers and our store.'
+						},
+						{
+							id: 'Personalisasi pengalaman Anda. Merekomendasikan produk, mengingat preferensi, dan menyesuaikan penawaran, sesuai pilihan Anda.',
+							en: 'Personalize your experience. Recommend products, remember preferences and tailor offers, subject to your choices.'
+						},
+						{
+							id: 'Memenuhi kewajiban hukum. Mematuhi hukum perpajakan, akuntansi, perlindungan konsumen, dan peraturan lain yang berlaku.',
+							en: 'Meet legal obligations. Comply with tax, accounting, consumer protection and other applicable laws.'
+						}
+					]
+				},
+				{
+					type: 'heading',
+					text: { id: 'Berbagi dan penyedia layanan', en: 'Sharing and service providers' }
+				},
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Kami hanya membagikan informasi pribadi kepada penyedia layanan yang membantu menjalankan toko, dan hanya sebatas yang diperlukan untuk pekerjaan mereka. Kami tidak menjual informasi pribadi Anda.',
+						en: 'We share personal information only with service providers that help us run the store, and only to the extent needed for their work. We do not sell your personal information.'
+					}
+				},
+				{
+					type: 'list',
+					style: 'bullet',
+					items: [
+						{
+							id: 'Penyedia pembayaran yang mengotorisasi dan menyelesaikan transaksi.',
+							en: 'Payment processors that authorize and settle transactions.'
+						},
+						{
+							id: 'Kurir pengiriman yang mengantarkan pesanan dan memberikan pembaruan pelacakan.',
+							en: 'Shipping carriers that deliver orders and provide tracking updates.'
+						},
+						{
+							id: 'Penyedia hosting dan analitik yang menjaga situs tetap tersedia dan membantu kami memahami cara situs digunakan.',
+							en: 'Hosting and analytics providers that keep the site available and help us understand how it is used.'
+						},
+						{
+							id: 'Permintaan hukum dan regulasi saat kami wajib mengungkapkan informasi atau perlu melindungi hak kami dan para pengguna.',
+							en: 'Legal and regulatory requests where we are required to disclose information or must protect our rights and users.'
+						}
+					]
+				},
+				{
+					type: 'callout',
+					tone: 'info',
+					text: {
+						id: 'Kami tidak pernah menjual data pribadi Anda. Kami mungkin membagikan wawasan agregat yang tidak teridentifikasi, tetapi tidak pernah informasi yang dapat mengidentifikasi Anda.',
+						en: 'We never sell your personal data. We may share aggregated, de-identified insights, but never information that identifies you.'
+					}
+				},
+				{ type: 'heading', text: { id: 'Cookie dan pelacakan', en: 'Cookies and tracking' } },
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Cookie dan teknologi serupa membantu kami menjaga Anda tetap masuk, mengingat keranjang Anda, dan memahami kinerja toko. Kami menggunakan tiga kategori besar:',
+						en: 'Cookies and similar technologies help us keep you signed in, remember your cart and understand how the store performs. We use three broad categories:'
+					}
+				},
+				{
+					type: 'list',
+					style: 'bullet',
+					items: [
+						{
+							id: 'Cookie esensial yang dibutuhkan untuk checkout, keamanan, dan fungsi inti situs. Cookie ini tidak dapat dinonaktifkan.',
+							en: 'Essential cookies needed for checkout, security and core site functions. These cannot be switched off.'
+						},
+						{
+							id: 'Cookie analitik yang menunjukkan halaman mana yang dikunjungi dan bagaimana pelanggan bergerak di dalam toko, sehingga kami dapat meningkatkannya.',
+							en: 'Analytics cookies that show us which pages are visited and how customers move through the store, so we can improve it.'
+						},
+						{
+							id: 'Cookie preferensi yang mengingat pilihan seperti mata uang, bahasa, dan produk yang baru dilihat.',
+							en: 'Preference cookies that remember choices such as currency, language and recently viewed items.'
+						}
+					]
+				},
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Anda dapat mengelola atau menghapus cookie melalui pengaturan browser. Memblokir cookie esensial dapat membuat fitur checkout dan akun tidak berfungsi dengan benar.',
+						en: 'You can manage or delete cookies through your browser settings. Blocking essential cookies may prevent checkout and account features from working correctly.'
+					}
+				},
+				{ type: 'heading', text: { id: 'Keamanan data', en: 'Data security' } },
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Kami melindungi informasi pribadi dengan enkripsi saat transmisi, kontrol akses, dan pemantauan yang dirancang untuk mencegah akses tanpa izin, kehilangan, atau penyalahgunaan.',
+						en: 'We protect personal information with encryption in transit, access controls and monitoring designed to prevent unauthorized access, loss or misuse.'
+					}
+				},
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Hanya anggota tim dan penyedia layanan yang membutuhkan informasi untuk bekerja yang dapat mengaksesnya, dan kami meninjau izin akses secara berkala. Kami menyimpan data pribadi hanya selama diperlukan untuk menyediakan layanan, memenuhi kewajiban hukum, menyelesaikan sengketa, dan menegakkan perjanjian.',
+						en: 'Only team members and service providers who need information to perform their work can access it, and we review permissions regularly. We retain personal data only for as long as needed to provide our services, meet legal obligations, resolve disputes and enforce agreements.'
+					}
+				},
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Tidak ada metode transmisi atau penyimpanan yang sepenuhnya aman. Jika Anda yakin akun Anda telah disusupi, segera hubungi kami.',
+						en: 'No method of transmission or storage is completely secure. If you believe your account has been compromised, contact us right away.'
+					}
+				},
+				{ type: 'heading', text: { id: 'Hak Anda', en: 'Your rights' } },
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Bergantung pada tempat tinggal Anda, Anda mungkin memiliki hak untuk mengakses, memperbaiki, menghapus, atau memindahkan informasi pribadi Anda, serta menolak atau membatasi pemrosesan tertentu.',
+						en: 'Depending on where you live, you may have the right to access, correct, delete or port your personal information, and to object to or restrict certain processing.'
+					}
+				},
+				{
+					type: 'list',
+					style: 'bullet',
+					items: [
+						{
+							id: 'Akses salinan informasi pribadi yang kami simpan tentang Anda.',
+							en: 'Access a copy of the personal information we hold about you.'
+						},
+						{
+							id: 'Perbaikan atas data yang tidak akurat atau tidak lengkap.',
+							en: 'Correction of inaccurate or incomplete details.'
+						},
+						{
+							id: 'Penghapusan informasi yang tidak lagi kami butuhkan untuk tujuan yang sah.',
+							en: 'Deletion of information we no longer need for a lawful purpose.'
+						},
+						{
+							id: 'Portabilitas data yang Anda berikan, dalam format terstruktur yang umum digunakan.',
+							en: 'Portability of data you provided, in a structured, commonly used format.'
+						},
+						{
+							id: 'Keberatan terhadap pemrosesan berdasarkan kepentingan yang sah, termasuk sebagian aktivitas pemasaran.',
+							en: 'Objection to processing based on legitimate interests, including some marketing.'
+						}
+					]
+				},
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Untuk menggunakan hak Anda, hubungi kami melalui tiket dukungan. Kami mungkin meminta Anda memverifikasi identitas, dan kami akan menanggapi dalam jangka waktu yang diwajibkan oleh hukum yang berlaku.',
+						en: 'To exercise a right, contact us through a support ticket. We may ask you to verify your identity, and we will respond within the timeframe required by applicable law.'
+					}
+				},
+				{ type: 'heading', text: { id: 'Privasi anak', en: "Children's privacy" } },
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Toko kami tidak ditujukan untuk anak di bawah 13 tahun, atau di bawah 16 tahun di wilayah yang menetapkan usia lebih tinggi. Kami tidak dengan sengaja mengumpulkan informasi pribadi dari anak di bawah usia tersebut.',
+						en: 'Our store is not intended for children under 13, or under 16 in regions where a higher age applies. We do not knowingly collect personal information from children below these ages.'
+					}
+				},
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Jika Anda yakin seorang anak telah memberikan informasi pribadi kepada kami, silakan hubungi kami dan kami akan mengambil langkah untuk menghapusnya.',
+						en: 'If you believe a child has provided us with personal information, please contact us and we will take steps to delete it.'
+					}
+				},
+				{ type: 'heading', text: { id: 'Perubahan kebijakan ini', en: 'Changes to this policy' } },
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Kami dapat memperbarui kebijakan ini untuk mencerminkan perubahan praktik, teknologi, atau persyaratan hukum. Saat itu terjadi, kami akan menayangkan versi terbaru di halaman ini.',
+						en: 'We may update this policy to reflect changes in our practices, technology or legal requirements. When we do, we will post the revised version on this page.'
+					}
+				},
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Jika perubahan secara signifikan memengaruhi cara kami menggunakan informasi pribadi Anda, kami akan memberikan pemberitahuan yang lebih jelas, seperti email atau banner di situs, sebelum perubahan berlaku.',
+						en: 'If a change materially affects how we use your personal information, we will provide a clearer notice, such as an email or a banner on the site, before it takes effect.'
+					}
+				},
+				{ type: 'heading', text: { id: 'Hubungi kami', en: 'Contact us' } },
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Jika Anda memiliki pertanyaan tentang kebijakan ini atau cara informasi Anda ditangani, tim kami siap membantu.',
+						en: 'If you have questions about this policy or how your information is handled, our team is happy to help.'
+					}
+				},
+				{
+					type: 'cta',
+					title: { id: 'Ada pertanyaan privasi?', en: 'Privacy questions?' },
+					body: {
+						id: 'Buka tiket dukungan dan tim kami akan membantu Anda.',
+						en: 'Open a support ticket and our team will help you.'
+					},
+					primary: {
+						label: { id: 'Buka tiket dukungan', en: 'Open a support ticket' },
+						href: '/account/support-tickets'
+					}
+				}
+			]
+		},
+		{
+			id: PLACEHOLDER_ID_RETURNS,
+			slug: 'returns-exchanges',
+			published: true,
+			icon: 'rotate-ccw',
+			title: { id: 'Pengembalian & penukaran', en: 'Returns & exchanges' },
+			summary: {
+				id: 'Syarat pengembalian dan penukaran, cara mengajukannya, dan kapan pengembalian dana diproses.',
+				en: 'Eligibility for returns and exchanges, how to request one, and when refunds are issued.'
+			},
+			coverImage: null,
+			seoTitle: null,
+			seoDescription: null,
+			blocks: [
+				{ type: 'heading', text: { id: 'Kelayakan', en: 'Eligibility' } },
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Barang dapat dikembalikan atau ditukar dalam jangka waktu yang tertera di halaman produk atau di pesanan Anda. Barang harus belum dipakai, dalam kondisi asli, dan disertakan dengan kemasan, label, serta aksesorinya.',
+						en: 'Items can be returned or exchanged within the period stated on the product page or in your order. Items must be unused, in their original condition, and returned with their packaging, tags and accessories.'
+					}
+				},
+				{
+					type: 'list',
+					style: 'check',
+					items: [
+						{
+							id: 'Barang belum dipakai dan dalam kondisi seperti saat diterima.',
+							en: 'The item is unused and in the condition it was delivered.'
+						},
+						{
+							id: 'Kemasan, label, dan aksesori asli masih lengkap.',
+							en: 'Original packaging, tags and accessories are complete.'
+						},
+						{
+							id: 'Permintaan diajukan dalam jangka waktu yang tertera untuk pesanan tersebut.',
+							en: 'The request is made within the period stated for that order.'
+						},
+						{
+							id: 'Nomor pesanan atau bukti pembelian tersedia.',
+							en: 'Your order number or proof of purchase is available.'
+						}
+					]
+				},
+				{
+					type: 'heading',
+					text: { id: 'Barang yang tidak dapat dikembalikan', en: 'Items that cannot be returned' }
+				},
+				{
+					type: 'list',
+					style: 'cross',
+					items: [
+						{
+							id: 'Barang yang sudah dipakai, dicuci, atau rusak karena penyalahgunaan.',
+							en: 'Items that have been used, washed or damaged through misuse.'
+						},
+						{
+							id: 'Barang higienis yang segelnya sudah dibuka.',
+							en: 'Hygiene-sealed items once the seal has been broken.'
+						},
+						{
+							id: 'Barang digital, kartu hadiah, dan konten yang dapat diunduh.',
+							en: 'Digital goods, gift cards and downloadable content.'
+						},
+						{
+							id: 'Permintaan yang diajukan setelah jangka waktu pengembalian berakhir.',
+							en: 'Requests made after the return period has ended.'
+						}
+					]
+				},
+				{
+					type: 'callout',
+					tone: 'info',
+					text: {
+						id: 'Barang yang rusak atau keliru saat diterima dapat diajukan dengan foto kemasan dan barangnya agar kami bisa memprosesnya lebih cepat.',
+						en: 'Damaged or incorrect items can be claimed with photos of the packaging and the item so we can process them faster.'
+					}
+				},
+				{
+					type: 'heading',
+					text: {
+						id: 'Cara mengajukan pengembalian atau penukaran',
+						en: 'How to request a return or exchange'
+					}
+				},
+				{
+					type: 'steps',
+					items: [
+						{
+							title: { id: 'Masuk ke akun Anda', en: 'Sign in to your account' },
+							description: {
+								id: 'Buka riwayat pesanan Anda dan pilih pesanan yang ingin dikembalikan atau ditukar.',
+								en: 'Open your order history and choose the order you want to return or exchange.'
+							}
+						},
+						{
+							title: { id: 'Pilih barang dan alasannya', en: 'Choose the item and the reason' },
+							description: {
+								id: 'Tentukan barang, jumlah, dan alasan pengembalian atau penukaran. Lampirkan foto jika barang rusak atau tidak sesuai.',
+								en: 'Select the item, quantity and reason for the return or exchange. Attach photos if the item is damaged or not as described.'
+							}
+						},
+						{
+							title: { id: 'Tunggu persetujuan', en: 'Wait for approval' },
+							description: {
+								id: 'Tim kami meninjau permintaan Anda dan memberi tahu langkah berikutnya, termasuk cara mengirim barang kembali.',
+								en: 'Our team reviews your request and tells you the next steps, including how to send the item back.'
+							}
+						},
+						{
+							title: { id: 'Kirim barang kembali', en: 'Send the item back' },
+							description: {
+								id: 'Kirim barang sesuai petunjuk dan simpan resi pengiriman sebagai bukti.',
+								en: 'Ship the item as instructed and keep the shipping receipt as proof.'
+							}
+						}
+					]
+				},
+				{
+					type: 'cta',
+					title: { id: 'Ajukan pengembalian', en: 'Request a return' },
+					body: {
+						id: 'Mulai permintaan dari halaman pengembalian di akun Anda.',
+						en: 'Start your request from the returns page in your account.'
+					},
+					primary: {
+						label: { id: 'Ajukan pengembalian', en: 'Request a return' },
+						href: '/account/returns-refunds'
+					},
+					secondary: {
+						label: { id: 'Lihat pesanan Anda', en: 'View your orders' },
+						href: '/account/orders'
+					}
+				},
+				{ type: 'heading', text: { id: 'Penukaran', en: 'Exchanges' } },
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Penukaran bergantung pada ketersediaan stok. Jika barang pengganti tidak tersedia, kami akan menghubungi Anda untuk memilih pengembalian dana atau kredit toko.',
+						en: 'Exchanges depend on stock availability. If the replacement is not available, we will contact you so you can choose a refund or store credit.'
+					}
+				},
+				{ type: 'heading', text: { id: 'Pengembalian dana', en: 'Refunds' } },
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Setelah barang kami terima dan periksa, pengembalian dana dikirim ke metode pembayaran asli Anda. Waktu hingga dana tampil di rekening bergantung pada penyedia pembayaran dan bank Anda.',
+						en: 'After we receive and inspect the item, the refund is sent to your original payment method. How long it takes to appear in your account depends on your payment provider and bank.'
+					}
+				},
+				{
+					type: 'callout',
+					tone: 'info',
+					text: {
+						id: 'Siapa yang menanggung ongkos kirim pengembalian dijelaskan saat permintaan diajukan.',
+						en: 'Who pays the return shipping is shown when you submit your request.'
+					}
+				},
+				{ type: 'heading', text: { id: 'Hubungi kami', en: 'Contact us' } },
+				{
+					type: 'paragraph',
+					text: {
+						id: 'Jika ada pertanyaan tentang pengembalian atau penukaran, tim dukungan kami siap membantu.',
+						en: 'If you have questions about a return or exchange, our support team is ready to help.'
+					}
+				},
+				{
+					type: 'cta',
+					title: { id: 'Butuh bantuan?', en: 'Need help?' },
+					body: {
+						id: 'Buka tiket dukungan dan kami akan membantu menyelesaikan kasus Anda.',
+						en: 'Open a support ticket and we will help resolve your case.'
+					},
+					primary: {
+						label: { id: 'Hubungi dukungan', en: 'Contact support' },
+						href: '/account/support-tickets'
+					}
+				}
+			]
 		}
-	]
+	],
+	footer: {
+		title: { id: 'Syarat & kebijakan', en: 'Terms & Policies' },
+		links: [
+			{
+				label: { id: 'Pengembalian & penukaran', en: 'Returns & Exchanges' },
+				href: '/help/returns-exchanges'
+			},
+			{ label: { id: 'Kebijakan Privasi', en: 'Privacy policy' }, href: '/privacy-policy' },
+			{
+				label: { id: 'Perlindungan Pembelian', en: 'Purchase protection' },
+				href: '/help/purchase-protection'
+			},
+			{ label: { id: 'Bantuan', en: 'Help' }, href: '/help' }
+		]
+	}
 };
 
 /** A fresh copy of the starter content with new article ids (`newId()` style, see 3.5). */

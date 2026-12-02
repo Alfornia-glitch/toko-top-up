@@ -219,3 +219,18 @@ describe('seoWriteSchema', () => {
 		).toBe(false);
 	});
 });
+
+describe('privacy policy', () => {
+	it('is an article now, so the static SEO page keys no longer include it', () => {
+		expect(SEO_PAGE_KEYS).not.toContain('/privacy-policy');
+	});
+
+	it('drops a stored SEO override for /privacy-policy', () => {
+		const seo = sanitizeSeo({
+			pages: {
+				'/privacy-policy': { title: 'Old', description: '', imageUrl: null, noindex: true }
+			}
+		});
+		expect(seo.pages).not.toHaveProperty('/privacy-policy');
+	});
+});

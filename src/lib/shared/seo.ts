@@ -5,7 +5,7 @@
  */
 
 /** Routes with an editable override. Dynamic pages (products, categories) use their own templates. */
-export const SEO_PAGE_KEYS = ['/', '/products', '/categories', '/help', '/privacy-policy'] as const;
+export const SEO_PAGE_KEYS = ['/', '/products', '/categories', '/help'] as const;
 export type SeoPageKey = (typeof SEO_PAGE_KEYS)[number];
 
 /** Key of the SEO settings row in the site settings table. */

@@ -13,6 +13,7 @@ import {
 	type PageMeta
 } from '#lib/frontend/modules/seo/index.ts';
 import type { SeoSettings } from '#shared/seo.ts';
+import { PRIVACY_POLICY_SLUG } from '#shared/help.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { siteSettingsFor } from './site-settings.ts';
 
@@ -39,7 +40,15 @@ export function siteOrigin(event: RequestEvent, seo: SeoSettings): string {
 }
 
 /** Routes whose head text follows the request locale, so their shells are never shared-cached. */
-const LOCALE_DEPENDENT_ROUTES = new Set(['/help', '/help/[slug]']);
+const LOCALE_DEPENDENT_ROUTES = new Set(['/help', '/help/[slug]', '/privacy-policy']);
+
+/** One published help article by slug, for the article routes. */
+async function publishedArticle(event: RequestEvent, slug: string) {
+	const help = await event.locals.services.storefront.storefront.getHelpContent();
+	return help.ok
+		? help.value.articles.find((item) => item.slug === slug && item.published)
+		: undefined;
+}
 
 async function dynamicMeta(
 	event: RequestEvent,
@@ -48,15 +57,19 @@ async function dynamicMeta(
 ): Promise<PageMeta | null> {
 	if (event.route.id === '/help') return metaForRoute('/help', siteName, seo);
 
+	// The privacy policy is served at /privacy-policy; its /help/ URL redirects, so it is not indexed.
+	if (event.route.id === '/privacy-policy') {
+		const article = await publishedArticle(event, PRIVACY_POLICY_SLUG);
+		return article ? helpArticleMeta(article, siteName, seo, getLocale()) : null;
+	}
+
 	const slug = event.params.slug;
 	if (!slug) return null;
 	const browse = event.locals.services.catalog.browse;
 
 	if (event.route.id === '/help/[slug]') {
-		const help = await event.locals.services.storefront.storefront.getHelpContent();
-		const article = help.ok
-			? help.value.articles.find((item) => item.slug === slug && item.published)
-			: undefined;
+		if (slug === PRIVACY_POLICY_SLUG) return null;
+		const article = await publishedArticle(event, slug);
 		return article ? helpArticleMeta(article, siteName, seo, getLocale()) : null;
 	}
 

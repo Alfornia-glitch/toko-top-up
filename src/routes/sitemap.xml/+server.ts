@@ -4,6 +4,7 @@ import { storefrontCacheHeaders } from '#lib/server/http/cdn-cache.ts';
 import { siteOrigin } from '#lib/server/http/seo.ts';
 import { siteSettingsFor } from '#lib/server/http/site-settings.ts';
 import { renderSitemap } from '#lib/server/http/seo-files.ts';
+import { articlePath } from '#shared/help.ts';
 
 const PAGE_SIZE = 100;
 /** Stops a runaway loop if the catalog reports an inconsistent total. */
@@ -33,7 +34,7 @@ export const GET: RequestHandler = async (event) => {
 		catalogPaths.push(
 			...categories.map((category) => `/categories/${encodeURIComponent(category.slug)}`),
 			...productSlugs.map((slug) => `/products/${encodeURIComponent(slug)}`),
-			...articleSlugs.map((slug) => `/help/${encodeURIComponent(slug)}`)
+			...articleSlugs.map((slug) => articlePath(slug))
 		);
 	}
 

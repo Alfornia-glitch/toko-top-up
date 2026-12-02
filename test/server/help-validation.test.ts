@@ -5,6 +5,7 @@ import {
 	HELP_LIMITS,
 	type HelpArticle,
 	type HelpContent,
+	type HelpFooter,
 	type Localized
 } from '#shared/help.ts';
 
@@ -68,8 +69,15 @@ function filledHome(): HelpContent['home'] {
 	};
 }
 
+function filledFooter(): HelpFooter {
+	return {
+		title: t('Syarat & kebijakan', 'Terms & policies'),
+		links: [{ label: t('Privasi', 'Privacy'), href: '/privacy-policy' }]
+	};
+}
+
 function content(overrides: Partial<HelpContent> = {}): HelpContent {
-	return { home: filledHome(), articles: [article()], ...overrides };
+	return { home: filledHome(), articles: [article()], footer: filledFooter(), ...overrides };
 }
 
 /** Dotted paths of the zod issues, the same keys the route returns in `details`. */
@@ -217,5 +225,31 @@ describe('helpWriteSchema publish rule', () => {
 	it('does not apply the publish rule to the clear-all payload', () => {
 		const cleared = { ...EMPTY_HELP, articles: [] };
 		expect(helpWriteSchema.safeParse(cleared).success).toBe(true);
+	});
+});
+
+describe('helpWriteSchema footer', () => {
+	it('accepts an empty footer, so the storefront keeps its built-in links', () => {
+		expect(helpWriteSchema.safeParse(content({ footer: EMPTY_HELP.footer })).success).toBe(true);
+	});
+
+	it('rejects a footer with more than the link limit', () => {
+		const links = Array.from({ length: HELP_LIMITS.footerLinks + 1 }, () => ({
+			label: t('Bantuan', 'Help'),
+			href: '/help'
+		}));
+		expect(issuePaths(content({ footer: { ...filledFooter(), links } }))).toEqual(['footer.links']);
+	});
+
+	it('rejects a footer link with an unsafe href', () => {
+		const footer = filledFooter();
+		footer.links[0].href = 'javascript:alert(1)';
+		expect(issuePaths(content({ footer }))).toEqual(['footer.links.0.href']);
+	});
+
+	it('requires both translations once the footer has a title or a link', () => {
+		const footer = filledFooter();
+		footer.title = t('Syarat', '');
+		expect(issuePaths(content({ footer }))).toEqual(['footer.title.en']);
 	});
 });

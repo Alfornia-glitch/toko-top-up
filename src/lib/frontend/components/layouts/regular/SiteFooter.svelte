@@ -3,11 +3,14 @@
 	import { ChevronDown } from '@lucide/svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { site } from '#lib/frontend/modules/commerce/site.svelte.ts';
+	import { help } from '#lib/frontend/modules/commerce/help.svelte.ts';
+	import { currentLocale } from '#lib/frontend/i18n/locale.ts';
+	import { localize } from '#shared/help.ts';
 	import * as Collapsible from '#lib/frontend/components/ui/collapsible/index.ts';
 	import {
 		FOOTER_EXPLORE,
 		footerLegal,
-		FOOTER_TERMS
+		FOOTER_TERMS_DEFAULT
 	} from '#lib/frontend/content/navigation.regular.ts';
 	import {
 		imgEllipse90,
@@ -38,6 +41,27 @@
 	let exploreOpen = $state(false);
 	let termsOpen = $state(false);
 
+	const locale = currentLocale();
+	// The superadmin's terms block replaces the built-in one only when it has a title and links.
+	const customTerms = $derived.by(() => {
+		const footer = help.content?.footer;
+		return footer && localize(footer.title, locale) !== '' && footer.links.length > 0
+			? footer
+			: null;
+	});
+	const termsTitle = $derived(
+		customTerms ? localize(customTerms.title, locale) : m.components_regular_footer_terms()
+	);
+	const termsItems = $derived(
+		customTerms
+			? customTerms.links.map((link) => ({ href: link.href, label: localize(link.label, locale) }))
+			: FOOTER_TERMS_DEFAULT.map((item) => ({ href: item.href, label: item.label }))
+	);
+
+	function isExternal(href: string): boolean {
+		return href.startsWith('https:');
+	}
+
 	const socials = $derived([
 		{ name: 'instagram', href: site.social.instagram, icon: imgIcon7 },
 		{ name: 'facebook', href: site.social.facebook, icon: imgIcon8 },
@@ -46,6 +70,7 @@
 
 	onMount(() => {
 		void site.ensure();
+		void help.ensure().catch(() => undefined);
 	});
 
 	async function subscribe(event: SubmitEvent) {
@@ -144,46 +169,56 @@
 					class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[12px] max-md:gap-2"
 					data-name="Contact Information"
 				>
-					<div
-						class="relative flex w-full shrink-0 content-stretch items-start gap-[8px]"
-						data-name="Location"
-					>
-						<div class="relative size-[20px] shrink-0 max-md:size-4" data-name="Icon">
-							<img alt="" class="absolute inset-0 block size-full max-w-none" src={imgIcon4} />
-						</div>
+					{#if site.contact.address1 || site.contact.address2}
 						<div
-							class="relative min-w-0 flex-1 font-['Geist:Regular'] text-[16px] leading-[0] font-normal [word-break:break-word] text-foreground max-md:text-sm md:w-[255px] md:flex-none"
+							class="relative flex w-full shrink-0 content-stretch items-start gap-[8px]"
+							data-name="Location"
 						>
-							<p class="mb-0 leading-[24px] max-md:leading-5">{site.contact.address1}</p>
-							<p class="leading-[24px] max-md:leading-5">{site.contact.address2}</p>
+							<div class="relative size-[20px] shrink-0 max-md:size-4" data-name="Icon">
+								<img alt="" class="absolute inset-0 block size-full max-w-none" src={imgIcon4} />
+							</div>
+							<div
+								class="relative min-w-0 flex-1 font-['Geist:Regular'] text-[16px] leading-[0] font-normal [word-break:break-word] text-foreground max-md:text-sm md:w-[255px] md:flex-none"
+							>
+								{#if site.contact.address1}<p class="mb-0 leading-[24px] max-md:leading-5">
+										{site.contact.address1}
+									</p>{/if}
+								{#if site.contact.address2}<p class="leading-[24px] max-md:leading-5">
+										{site.contact.address2}
+									</p>{/if}
+							</div>
 						</div>
-					</div>
-					<div
-						class="relative flex w-full shrink-0 content-stretch items-center gap-[8px]"
-						data-name="Phone"
-					>
-						<div class="relative size-[20px] shrink-0 max-md:size-4" data-name="Icon">
-							<img alt="" class="absolute inset-0 block size-full max-w-none" src={imgIcon5} />
-						</div>
-						<p
-							class="relative min-w-px flex-[1_0_0] font-['Geist:Regular'] text-[16px] leading-[24px] font-normal [word-break:break-word] text-foreground max-md:text-sm max-md:leading-5"
+					{/if}
+					{#if site.contact.phone}
+						<div
+							class="relative flex w-full shrink-0 content-stretch items-center gap-[8px]"
+							data-name="Phone"
 						>
-							{site.contact.phone}
-						</p>
-					</div>
-					<div
-						class="relative flex w-full shrink-0 content-stretch items-center gap-[8px]"
-						data-name="Email"
-					>
-						<div class="relative size-[20px] shrink-0 max-md:size-4" data-name="Icon">
-							<img alt="" class="absolute inset-0 block size-full max-w-none" src={imgIcon6} />
+							<div class="relative size-[20px] shrink-0 max-md:size-4" data-name="Icon">
+								<img alt="" class="absolute inset-0 block size-full max-w-none" src={imgIcon5} />
+							</div>
+							<p
+								class="relative min-w-px flex-[1_0_0] font-['Geist:Regular'] text-[16px] leading-[24px] font-normal [word-break:break-word] text-foreground max-md:text-sm max-md:leading-5"
+							>
+								{site.contact.phone}
+							</p>
 						</div>
-						<p
-							class="relative min-w-px flex-[1_0_0] font-['Geist:Regular'] text-[16px] leading-[24px] font-normal [word-break:break-word] text-foreground max-md:text-sm max-md:leading-5"
+					{/if}
+					{#if site.contact.email}
+						<div
+							class="relative flex w-full shrink-0 content-stretch items-center gap-[8px]"
+							data-name="Email"
 						>
-							{site.contact.email}
-						</p>
-					</div>
+							<div class="relative size-[20px] shrink-0 max-md:size-4" data-name="Icon">
+								<img alt="" class="absolute inset-0 block size-full max-w-none" src={imgIcon6} />
+							</div>
+							<p
+								class="relative min-w-px flex-[1_0_0] font-['Geist:Regular'] text-[16px] leading-[24px] font-normal [word-break:break-word] text-foreground max-md:text-sm max-md:leading-5"
+							>
+								{site.contact.email}
+							</p>
+						</div>
+					{/if}
 				</div>
 			</div>
 			<Collapsible.Root
@@ -244,7 +279,7 @@
 					<span
 						class="min-w-px flex-[1_0_0] font-['Geist:SemiBold'] text-base leading-[28px] font-semibold [word-break:break-word] text-foreground md:text-[20px]"
 					>
-						{m.components_regular_footer_terms()}
+						{termsTitle}
 					</span>
 					<ChevronDown
 						class="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180 md:hidden"
@@ -255,29 +290,16 @@
 					forceMount
 					class="flex w-full flex-col gap-[12px] max-md:gap-0 max-md:pt-1 max-md:pb-3 max-md:data-[state=closed]:hidden"
 				>
-					<a
-						href="/account/returns-refunds"
-						class="relative w-full shrink-0 font-['Geist:Regular'] text-[16px] leading-[24px] font-normal [word-break:break-word] text-muted-foreground hover:text-foreground hover:underline max-md:flex max-md:min-h-10 max-md:items-center max-md:text-sm"
-						>{m.components_regular_footer_returns()}</a
-					>
-					<a
-						href="/privacy-policy"
-						class="relative w-full shrink-0 font-['Geist:Regular'] text-[16px] leading-[24px] font-normal [word-break:break-word] text-muted-foreground hover:text-foreground hover:underline max-md:flex max-md:min-h-10 max-md:items-center max-md:text-sm"
-					>
-						{FOOTER_TERMS[0].label}
-					</a>
-					<a
-						href="/help/purchase-protection"
-						class="relative w-full shrink-0 font-['Geist:Regular'] text-[16px] leading-[24px] font-normal [word-break:break-word] text-muted-foreground hover:text-foreground hover:underline max-md:flex max-md:min-h-10 max-md:items-center max-md:text-sm"
-					>
-						{FOOTER_TERMS[1].label}
-					</a>
-					<a
-						href="/help"
-						class="relative w-full shrink-0 font-['Geist:Regular'] text-[16px] leading-[24px] font-normal [word-break:break-word] text-muted-foreground hover:text-foreground hover:underline max-md:flex max-md:min-h-10 max-md:items-center max-md:text-sm"
-					>
-						{FOOTER_TERMS[2].label}
-					</a>
+					{#each termsItems as item}
+						<a
+							href={item.href}
+							target={isExternal(item.href) ? '_blank' : undefined}
+							rel={isExternal(item.href) ? 'noopener noreferrer nofollow' : undefined}
+							class="relative w-full shrink-0 font-['Geist:Regular'] text-[16px] leading-[24px] font-normal [word-break:break-word] text-muted-foreground hover:text-foreground hover:underline max-md:flex max-md:min-h-10 max-md:items-center max-md:text-sm"
+						>
+							{item.label}
+						</a>
+					{/each}
 				</Collapsible.Content>
 			</Collapsible.Root>
 			<div

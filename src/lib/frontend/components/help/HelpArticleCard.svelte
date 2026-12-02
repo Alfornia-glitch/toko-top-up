@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { currentLocale } from '#lib/frontend/i18n/locale.ts';
-	import { localize, type HelpArticle } from '#shared/help.ts';
+	import { articlePath, localize, type HelpArticle } from '#shared/help.ts';
 	import HelpIcon from './HelpIcon.svelte';
 
 	let { article }: { article: HelpArticle } = $props();
@@ -11,7 +11,7 @@
 </script>
 
 <a
-	href={`/help/${article.slug}`}
+	href={articlePath(article.slug)}
 	class="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:bg-muted"
 	data-name="Help article card"
 >

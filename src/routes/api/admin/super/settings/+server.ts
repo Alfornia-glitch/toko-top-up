@@ -6,6 +6,7 @@ import { unwrap } from '#shared';
 import { PAYMENT_METHODS_SETTING_KEY } from '#shared/payment-methods.ts';
 import { SEO_SETTING_KEY } from '#shared/seo.ts';
 import { HELP_SETTING_KEY } from '#shared/help.ts';
+import { CONTACT_SETTING_KEY } from '#shared/contact.ts';
 
 export const GET: RequestHandler = async ({ locals }) => {
 	const denied = requireSuperadmin(locals.user);
@@ -50,6 +51,12 @@ export const PUT: RequestHandler = async (event) => {
 	if (HELP_SETTING_KEY in parsed.data)
 		return Response.json(
 			{ error: 'Help content is saved from the help page', code: 'help_reserved' },
+			{ status: 422 }
+		);
+	// Contact details have their own validated route (`/api/admin/super/contact`).
+	if (CONTACT_SETTING_KEY in parsed.data)
+		return Response.json(
+			{ error: 'Contact details are saved from the settings page', code: 'contact_reserved' },
 			{ status: 422 }
 		);
 	const data = unwrap(

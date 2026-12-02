@@ -11,6 +11,7 @@ import {
 	type HelpArticle,
 	type HelpBlock,
 	type HelpContent,
+	type HelpLink,
 	type Localized
 } from '#shared/help.ts';
 
@@ -76,8 +77,10 @@ export function translationGaps(content: HelpContent) {
 
 /** Missing translations of one article, as if it were published. Paths start with `articles.0.`. */
 export function articleGaps(article: HelpArticle): string[] {
+	const empty = emptyHelp();
 	const content = tidyHelp({
-		home: emptyHelp().home,
+		home: empty.home,
+		footer: empty.footer,
 		articles: [{ ...article, published: true }]
 	});
 	return helpMissingTranslations(content)
@@ -121,6 +124,10 @@ export function newArticle(): HelpArticle {
 		seoDescription: null,
 		blocks: []
 	};
+}
+
+export function newFooterLink(): HelpLink {
+	return { label: emptyLocalized(), href: '/' };
 }
 
 export function newBlock(type: BlockType): HelpBlock {

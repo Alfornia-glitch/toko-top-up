@@ -3,6 +3,7 @@ import {
 	EMPTY_HELP,
 	HELP_ARTICLE_ID_PATTERN,
 	HELP_LIMITS,
+	articlePath,
 	emptyHelp,
 	findLockedSlugs,
 	helpMissingTranslations,
@@ -14,6 +15,7 @@ import {
 	sanitizeHelp,
 	type HelpArticle,
 	type HelpContent,
+	type HelpFooter,
 	type Localized
 } from '#shared/help.ts';
 
@@ -77,8 +79,15 @@ function filledHome(): HelpContent['home'] {
 	};
 }
 
+function filledFooter(): HelpFooter {
+	return {
+		title: t('Syarat & kebijakan', 'Terms & policies'),
+		links: [{ label: t('Privasi', 'Privacy'), href: '/privacy-policy' }]
+	};
+}
+
 function content(overrides: Partial<HelpContent> = {}): HelpContent {
-	return { home: filledHome(), articles: [article()], ...overrides };
+	return { home: filledHome(), articles: [article()], footer: filledFooter(), ...overrides };
 }
 
 describe('sanitizeHelp', () => {
@@ -413,5 +422,78 @@ describe('emptyHelp', () => {
 
 		expect(EMPTY_HELP.home.hero.title.id).toBe('');
 		expect(EMPTY_HELP.articles).toEqual([]);
+	});
+});
+
+describe('articlePath', () => {
+	it('serves the privacy policy at its own path', () => {
+		expect(articlePath('privacy-policy')).toBe('/privacy-policy');
+	});
+
+	it('serves every other article under /help', () => {
+		expect(articlePath('shipping')).toBe('/help/shipping');
+		expect(articlePath('returns-exchanges')).toBe('/help/returns-exchanges');
+	});
+});
+
+describe('footer', () => {
+	it('keeps a valid footer and drops unsafe links', () => {
+		const clean = sanitizeHelp({
+			footer: {
+				title: t('Syarat', 'Terms'),
+				links: [
+					{ label: t('Privasi', 'Privacy'), href: '/privacy-policy' },
+					{ label: t('Buruk', 'Bad'), href: 'javascript:alert(1)' },
+					{ label: t('Luar', 'External'), href: 'https://example.com/terms' }
+				]
+			}
+		});
+
+		expect(clean.footer.title).toEqual(t('Syarat', 'Terms'));
+		expect(clean.footer.links.map((link) => link.href)).toEqual([
+			'/privacy-policy',
+			'https://example.com/terms'
+		]);
+	});
+
+	it('reads stored content without a footer as an empty footer', () => {
+		expect(sanitizeHelp({ home: {}, articles: [] }).footer).toEqual({
+			title: t('', ''),
+			links: []
+		});
+	});
+
+	it('caps the links at the footer limit', () => {
+		const links = Array.from({ length: HELP_LIMITS.footerLinks + 3 }, (_, i) => ({
+			label: t(`Tautan ${i}`, `Link ${i}`),
+			href: '/help'
+		}));
+		expect(sanitizeHelp({ footer: { title: t('T', 'T'), links } }).footer.links).toHaveLength(
+			HELP_LIMITS.footerLinks
+		);
+	});
+
+	it('checks the footer only once it has a title or links', () => {
+		expect(helpMissingTranslations(content({ footer: emptyHelp().footer }))).toEqual([]);
+
+		const partial = content({ footer: { title: t('Syarat', ''), links: [] } });
+		expect(helpMissingTranslations(partial)).toEqual([{ path: 'footer.title.en', locale: 'en' }]);
+
+		const gap = content({
+			footer: { title: t('Syarat', 'Terms'), links: [{ label: t('Privasi', ''), href: '/' }] }
+		});
+		expect(helpMissingTranslations(gap)).toEqual([
+			{ path: 'footer.links.0.label.en', locale: 'en' }
+		]);
+	});
+
+	it('counts a footer with a title or a link as content', () => {
+		const titled = emptyHelp();
+		titled.footer.title = t('Syarat', '');
+		expect(isEmptyHelp(titled)).toBe(false);
+
+		const linked = emptyHelp();
+		linked.footer.links.push({ label: t('', ''), href: '/help' });
+		expect(isEmptyHelp(linked)).toBe(false);
 	});
 });

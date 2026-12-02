@@ -89,10 +89,6 @@ const PAGE_COPY: Record<
 		title: () => m.storefront_seo_help_title(),
 		description: (site) => m.storefront_seo_help_description({ site })
 	},
-	'/privacy-policy': {
-		title: () => m.storefront_seo_privacy_title(),
-		description: (site) => m.storefront_seo_privacy_description({ site })
-	}
 };
 
 /** Route ids whose page component renders its own `<Seo>` from loaded data. */
@@ -100,7 +96,8 @@ export const DYNAMIC_SEO_ROUTES = new Set([
 	'/products/[slug]',
 	'/categories/[slug]',
 	'/help',
-	'/help/[slug]'
+	'/help/[slug]',
+	'/privacy-policy'
 ]);
 
 function isKnownPage(routeId: string | null): routeId is SeoPageKey {

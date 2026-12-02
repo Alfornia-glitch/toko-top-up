@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { STORE_NAME_MAX_LENGTH } from '#modules/storefront/index.ts';
 import { THEME_MODES } from '#shared/theme.ts';
+import { CONTACT_LIMITS, isContactPhone } from '#shared/contact.ts';
 import {
 	SEO_LIMITS,
 	SEO_ORGANIZATION_TYPES,
@@ -236,6 +237,19 @@ export const storeIdentityWriteSchema = z.object({
 	storeName: z.string().trim().min(1).max(STORE_NAME_MAX_LENGTH),
 	logoMediaId: z.string().trim().min(1).max(100).nullable().optional()
 });
+/** Store contact details (`PUT /api/admin/super/contact`). Empty strings hide the line on the storefront. */
+export const contactWriteSchema = z
+	.object({
+		address1: z.string().trim().max(CONTACT_LIMITS.address),
+		address2: z.string().trim().max(CONTACT_LIMITS.address),
+		phone: z
+			.string()
+			.trim()
+			.max(CONTACT_LIMITS.phone)
+			.refine(isContactPhone, 'Use digits, spaces and + - ( ) . only'),
+		email: z.union([z.literal(''), z.email().max(CONTACT_LIMITS.email)])
+	})
+	.strict();
 /** Unknown tokens and invalid colours are dropped by `sanitizeTheme`; only the shape is checked here. */
 export const themeWriteSchema = z.object({
 	mode: z.enum(THEME_MODES),
@@ -431,6 +445,12 @@ const helpArticle = z
 		blocks: z.array(helpBlock).max(HELP_LIMITS.blocks)
 	})
 	.strict();
+const helpFooter = z
+	.object({
+		title: helpLocalized(HELP_LIMITS.shortText),
+		links: z.array(helpLink).max(HELP_LIMITS.footerLinks)
+	})
+	.strict();
 const helpHome = z
 	.object({
 		hero: z
@@ -492,7 +512,8 @@ const helpHome = z
 export const helpWriteSchema = z
 	.object({
 		home: helpHome,
-		articles: z.array(helpArticle).max(HELP_LIMITS.articles)
+		articles: z.array(helpArticle).max(HELP_LIMITS.articles),
+		footer: helpFooter
 	})
 	.strict()
 	.superRefine((content, ctx) => {

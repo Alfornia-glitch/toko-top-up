@@ -34,8 +34,7 @@
 		'/': () => m.admin_super_seo_page_home(),
 		'/products': () => m.admin_super_seo_page_products(),
 		'/categories': () => m.admin_super_seo_page_categories(),
-		'/help': () => m.admin_super_seo_page_help(),
-		'/privacy-policy': () => m.admin_super_seo_page_privacy()
+		'/help': () => m.admin_super_seo_page_help()
 	};
 
 	let draft = $state<SeoSettings>(clone(DEFAULT_SEO_SETTINGS));
