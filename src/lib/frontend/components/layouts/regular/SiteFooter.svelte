@@ -80,58 +80,6 @@
 	class="relative flex w-full max-w-[1440px] shrink-0 flex-col content-stretch items-center justify-center gap-[32px] bg-card max-md:gap-0"
 	data-name="Footer"
 >
-	{#if features}
-		<div
-			class="relative flex w-full max-w-[1280px] shrink-0 content-stretch items-start gap-[24px] px-[32px] max-md:grid max-md:grid-cols-3 max-md:gap-3 max-md:px-4 max-md:pt-5 max-md:pb-4"
-			data-name="Flex Horizontal"
-		>
-			{#each FOOTER_FEATURES as feature, i (i)}
-				<div
-					class="relative flex min-w-px flex-[1_0_0] flex-col content-stretch items-start gap-[16px] overflow-clip rounded-[14px] bg-card py-[16px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] max-md:w-full max-md:items-center max-md:gap-0 max-md:rounded-none max-md:py-0 max-md:shadow-none"
-					data-name="Card"
-				>
-					<div
-						class="relative flex w-full shrink-0 flex-col content-stretch items-start px-[16px] max-md:items-center max-md:px-0"
-						data-name="card-body"
-					>
-						<div
-							class="relative flex w-full shrink-0 content-stretch items-start gap-[24px] max-md:flex-col max-md:items-center max-md:gap-2"
-						>
-							<div
-								class="relative flex shrink-0 content-stretch items-center justify-center rounded-[9999px] bg-muted p-[12px] max-md:p-2"
-								data-name="icon"
-							>
-								<div class="relative size-[24px] shrink-0 max-md:size-4" data-name="ICON">
-									<img
-										alt=""
-										class="absolute inset-0 block size-full max-w-none {i === 2
-											? '-scale-y-100 rotate-180'
-											: ''}"
-										src={FEATURE_ICONS[i]}
-									/>
-								</div>
-							</div>
-							<div
-								class="relative flex min-w-px flex-[1_0_0] flex-col content-stretch items-center gap-[6px] leading-[28px] [word-break:break-word] max-md:flex-none max-md:gap-0 max-md:text-center max-md:leading-4"
-								data-name="Free delivery"
-							>
-								<p
-									class="relative w-full shrink-0 font-['Geist:SemiBold'] text-[20px] font-semibold text-foreground max-md:text-xs max-md:leading-4"
-								>
-									{feature.title}
-								</p>
-								<p
-									class="relative w-full shrink-0 font-['Geist:Regular'] text-[18px] font-normal text-muted-foreground max-md:hidden"
-								>
-									{feature.text}
-								</p>
-							</div>
-						</div>
-					</div>
-				</div>
-			{/each}
-		</div>
-	{/if}
 	<div
 		class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center border-t border-b border-solid border-border"
 		data-name="Flex Vertical"
