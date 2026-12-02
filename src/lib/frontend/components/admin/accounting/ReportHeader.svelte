@@ -16,7 +16,7 @@
 <div class="flex flex-wrap items-start justify-between gap-3">
 	<div>
 		<p class="hidden text-sm text-muted-foreground print:block">{site.storeName}</p>
-		<h1 class="text-2xl font-semibold tracking-tight">{title}</h1>
+		<h1 class="text-xl font-semibold tracking-tight md:text-2xl">{title}</h1>
 		{#if period}
 			<p class="text-sm font-medium">{period}</p>
 		{/if}

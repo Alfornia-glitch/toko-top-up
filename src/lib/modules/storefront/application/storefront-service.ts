@@ -14,6 +14,7 @@ import {
 	sanitizePaymentMethods,
 	type PaymentMethodsSettings
 } from '#shared/payment-methods.ts';
+import { HELP_SETTING_KEY, sanitizeHelp, type HelpContent } from '#shared/help.ts';
 import type {
 	PublicBrand,
 	PublicCategory,
@@ -71,6 +72,8 @@ export interface StorefrontService {
 	getProduct(slug: string): Outcome<ProductPage>;
 	listCategories(): Outcome<PublicCategory[]>;
 	getSiteSettings(): Outcome<SiteSettings>;
+	/** Help center content, drafts included. The public route filters to published articles. */
+	getHelpContent(): Outcome<HelpContent>;
 	/** Superadmin-controlled checkout payment methods. Kept out of the public site payload. */
 	getPaymentMethods(): Outcome<PaymentMethodsSettings>;
 
@@ -162,6 +165,14 @@ export function createStorefrontService(dependencies: StorefrontDependencies): S
 
 		getSiteSettings: () =>
 			run(async () => resolveSiteSettings(unwrap(await content.content.listSettings()))),
+
+		getHelpContent: () =>
+			run(async () => {
+				const row = unwrap(await content.content.listSettings()).find(
+					(setting) => setting.key === HELP_SETTING_KEY
+				);
+				return sanitizeHelp(row?.valueJson);
+			}),
 
 		getPaymentMethods: () =>
 			run(async () => {

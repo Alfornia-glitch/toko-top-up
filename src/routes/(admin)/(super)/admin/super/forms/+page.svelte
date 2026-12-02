@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Pencil, Plus, Trash2 } from '@lucide/svelte';
-	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
+	import DataTable, { type DataTableColumn } from '#lib/frontend/components/admin/DataTable.svelte';
 	import * as AlertDialog from '#lib/frontend/components/ui/alert-dialog/index.ts';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -17,12 +17,12 @@
 		updatedAt: string;
 	};
 
-	const columns = $derived([
-		{ key: 'name', label: m.common_name() },
-		{ key: 'fieldCount', label: m.admin_super_forms_col_fields() },
-		{ key: 'linkedProductCount', label: m.admin_super_forms_col_products() },
-		{ key: 'updatedAt', label: m.admin_super_col_updated() },
-		{ key: 'actions', label: '', class: 'text-right' }
+	const columns = $derived<DataTableColumn[]>([
+		{ key: 'name', label: m.common_name(), mobile: 'title' },
+		{ key: 'fieldCount', label: m.admin_super_forms_col_fields(), mobile: 'meta' },
+		{ key: 'linkedProductCount', label: m.admin_super_forms_col_products(), mobile: 'meta' },
+		{ key: 'updatedAt', label: m.admin_super_col_updated(), mobile: 'meta' },
+		{ key: 'actions', label: '', class: 'text-right', mobile: 'actions' }
 	]);
 
 	let templates = $state<TemplateRow[]>([]);
@@ -103,12 +103,14 @@
 </script>
 
 <div class="space-y-6">
-	<div class="flex flex-wrap items-start justify-between gap-3">
+	<div class="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-start md:justify-between">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_super_forms_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+				{m.admin_super_forms_title()}
+			</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_super_forms_desc()}</p>
 		</div>
-		<Button href="/admin/super/forms/new">
+		<Button href="/admin/super/forms/new" class="h-10 w-full md:h-9 md:w-auto">
 			<Plus class="size-4" />
 			{m.admin_super_forms_new()}
 		</Button>

@@ -12,10 +12,12 @@
 	} from '#modules/accounting/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import ErrorAlert from '#lib/frontend/components/admin/accounting/ErrorAlert.svelte';
+	import MoneyCell from '#lib/frontend/components/admin/accounting/MoneyCell.svelte';
 	import JournalLinesEditor from '#lib/frontend/components/admin/accounting/JournalLinesEditor.svelte';
 	import {
 		ACCOUNTING_BASE,
 		accountingFetch,
+		amount,
 		failure,
 		todayIso,
 		unwrap,
@@ -102,13 +104,13 @@
 	}
 </script>
 
-<div class="space-y-6">
+<div class="space-y-6 pb-28 md:pb-0">
 	<div class="space-y-2">
 		<Button variant="ghost" size="sm" href={`${ACCOUNTING_BASE}/journals`} class="-ml-2">
 			<ArrowLeft class="size-4" />
 			{m.admin_accounting_back_to_journals()}
 		</Button>
-		<h1 class="text-2xl font-semibold tracking-tight">
+		<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
 			{opening ? m.admin_accounting_opening_balance() : m.admin_accounting_journal_new()}
 		</h1>
 		<p class="text-sm text-muted-foreground">
@@ -126,7 +128,7 @@
 			</Card.Content>
 		</Card.Root>
 	{:else}
-		<form class="space-y-6" onsubmit={submit}>
+		<form id="journal-form" class="space-y-6" onsubmit={submit}>
 			<Card.Root>
 				<Card.Content>
 					<Field.Group>
@@ -138,7 +140,13 @@
 						<div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
 							<Field.Field>
 								<Field.Label for="journal-date">{m.common_date()}</Field.Label>
-								<Input id="journal-date" type="date" bind:value={entryDate} required />
+								<Input
+									id="journal-date"
+									type="date"
+									class="h-10 md:h-9"
+									bind:value={entryDate}
+									required
+								/>
 							</Field.Field>
 							<Field.Field>
 								<Field.Label for="journal-category">{m.admin_accounting_col_category()}</Field.Label
@@ -166,6 +174,7 @@
 								</Field.Label>
 								<Input
 									id="journal-counterparty"
+									class="h-10 md:h-9"
 									bind:value={counterparty}
 									placeholder={m.common_optional()}
 								/>
@@ -189,12 +198,34 @@
 				</Card.Content>
 			</Card.Root>
 
-			<div class="flex flex-wrap justify-end gap-2">
+			<div class="hidden flex-wrap justify-end gap-2 md:flex">
 				<Button variant="outline" href={`${ACCOUNTING_BASE}/journals`}>{m.common_cancel()}</Button>
 				<Button type="submit" disabled={!canSubmit}>
 					{saving ? m.admin_accounting_saving() : m.admin_accounting_journal_post()}
 				</Button>
 			</div>
 		</form>
+
+		<!-- Mobile: running totals and post action stay pinned to the bottom -->
+		<div class="fixed inset-x-0 bottom-0 z-20 space-y-2 border-t bg-background p-3 md:hidden">
+			<div class="grid grid-cols-2 gap-x-4 text-sm">
+				<div class="flex items-baseline justify-between gap-2">
+					<span class="text-muted-foreground">{m.admin_accounting_debit()}</span>
+					<MoneyCell value={totals.debit} plain bold />
+				</div>
+				<div class="flex items-baseline justify-between gap-2">
+					<span class="text-muted-foreground">{m.admin_accounting_credit()}</span>
+					<MoneyCell value={totals.credit} plain bold />
+				</div>
+			</div>
+			<p class="text-xs {totals.balanced ? 'text-muted-foreground' : 'text-warning'}">
+				{totals.balanced
+					? m.admin_accounting_balanced()
+					: m.admin_accounting_unbalanced_diff({ amount: amount(Math.abs(totals.difference)) })}
+			</p>
+			<Button type="submit" form="journal-form" class="h-11 w-full" disabled={!canSubmit}>
+				{saving ? m.admin_accounting_saving() : m.admin_accounting_journal_post()}
+			</Button>
+		</div>
 	{/if}
 </div>

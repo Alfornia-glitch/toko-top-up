@@ -9,6 +9,7 @@
 	import {
 		ACCOUNTING_BASE,
 		accountingFetch,
+		amount,
 		buildQuery,
 		dateOnly,
 		failure,
@@ -69,8 +70,43 @@
 		</Card.Root>
 	{:else if report}
 		<Card.Root>
-			<Card.Content class="overflow-x-auto px-0">
-				<table class="w-full min-w-[32rem] text-sm">
+			<Card.Content class="px-0">
+				<!-- Mobile: grouped list -->
+				<div class="text-sm md:hidden">
+					<div
+						class="flex items-baseline justify-between gap-3 bg-muted/30 px-4 py-2.5 font-semibold"
+					>
+						<span>{m.admin_accounting_cf_opening_cash()}</span>
+						<MoneyCell value={report.openingCash} plain bold />
+					</div>
+					{#each JOURNAL_CATEGORIES as category (category)}
+						{@const bucket = report.buckets[category]}
+						<div class="border-b border-border/50 px-4 py-2.5">
+							<div class="flex items-baseline justify-between gap-3">
+								<span class="min-w-0">{categoryLabel(category)}</span>
+								<MoneyCell value={bucket.net} plain />
+							</div>
+							<p class="mt-0.5 text-xs text-muted-foreground tabular-nums">
+								{m.admin_accounting_cf_inflow()}
+								{amount(bucket.inflow)} · {m.admin_accounting_cf_outflow()}
+								{amount(bucket.outflow)}
+							</p>
+						</div>
+					{/each}
+					<div class="flex items-baseline justify-between gap-3 border-t px-4 py-2.5 font-semibold">
+						<span>{m.admin_accounting_cf_net_change()}</span>
+						<MoneyCell value={report.netChange} plain bold />
+					</div>
+					<div
+						class="flex items-baseline justify-between gap-3 border-y-2 border-foreground bg-muted/60 px-4 py-3 text-base font-semibold"
+					>
+						<span>{m.admin_accounting_cf_closing_cash()}</span>
+						<MoneyCell value={report.closingCash} plain bold />
+					</div>
+				</div>
+
+				<!-- Desktop: table -->
+				<table class="hidden w-full min-w-[32rem] text-sm md:table">
 					<thead class="border-b bg-muted/50 text-xs text-muted-foreground">
 						<tr>
 							<th class="px-4 py-2 text-left font-medium"></th>
@@ -110,43 +146,69 @@
 			<Card.Header>
 				<Card.Title>{m.admin_accounting_cf_transactions()}</Card.Title>
 			</Card.Header>
-			<Card.Content class="overflow-x-auto px-0">
-				<table class="w-full min-w-[40rem] text-sm">
-					<thead class="border-y bg-muted/50 text-xs text-muted-foreground">
-						<tr>
-							<th class="px-4 py-2 text-left font-medium">{m.common_date()}</th>
-							<th class="px-4 py-2 text-left font-medium">{m.admin_accounting_col_number()}</th>
-							<th class="px-4 py-2 text-left font-medium">{m.common_description()}</th>
-							<th class="px-4 py-2 text-left font-medium">{m.admin_accounting_col_category()}</th>
-							<th class="px-4 py-2 text-right font-medium">{m.admin_accounting_cf_net()}</th>
-						</tr>
-					</thead>
-					<tbody class="divide-y">
-						{#if report.rows.length === 0}
+			<Card.Content class="px-0">
+				{#if report.rows.length === 0}
+					<p class="h-20 px-4 pt-6 text-center text-sm text-muted-foreground md:hidden">
+						{m.admin_accounting_report_empty()}
+					</p>
+				{/if}
+				<!-- Mobile: stacked rows -->
+				<ul class="divide-y md:hidden">
+					{#each report.rows as row (row.journalId)}
+						<li class="space-y-1 px-4 py-2.5 text-sm">
+							<div class="flex items-baseline justify-between gap-3">
+								<a
+									href={`${ACCOUNTING_BASE}/journals/${row.journalId}`}
+									class="font-medium hover:underline print:no-underline">{row.journalNumber}</a
+								>
+								<MoneyCell value={row.net} plain />
+							</div>
+							<p>{row.description}</p>
+							<p class="text-xs text-muted-foreground">
+								{dateOnly(row.entryDate)} · {categoryLabel(row.category)}
+							</p>
+						</li>
+					{/each}
+				</ul>
+				<!-- Desktop: table -->
+				<div class="hidden overflow-x-auto md:block">
+					<table class="w-full min-w-[40rem] text-sm">
+						<thead class="border-y bg-muted/50 text-xs text-muted-foreground">
 							<tr>
-								<td colspan="5" class="h-20 text-center text-muted-foreground">
-									{m.admin_accounting_report_empty()}
-								</td>
+								<th class="px-4 py-2 text-left font-medium">{m.common_date()}</th>
+								<th class="px-4 py-2 text-left font-medium">{m.admin_accounting_col_number()}</th>
+								<th class="px-4 py-2 text-left font-medium">{m.common_description()}</th>
+								<th class="px-4 py-2 text-left font-medium">{m.admin_accounting_col_category()}</th>
+								<th class="px-4 py-2 text-right font-medium">{m.admin_accounting_cf_net()}</th>
 							</tr>
-						{/if}
-						{#each report.rows as row (row.journalId)}
-							<tr>
-								<td class="px-4 py-1.5 whitespace-nowrap text-muted-foreground">
-									{dateOnly(row.entryDate)}
-								</td>
-								<td class="px-4 py-1.5 whitespace-nowrap">
-									<a
-										href={`${ACCOUNTING_BASE}/journals/${row.journalId}`}
-										class="font-medium hover:underline print:no-underline">{row.journalNumber}</a
-									>
-								</td>
-								<td class="px-4 py-1.5">{row.description}</td>
-								<td class="px-4 py-1.5 whitespace-nowrap">{categoryLabel(row.category)}</td>
-								<td class="px-4 py-1.5"><MoneyCell value={row.net} plain /></td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
+						</thead>
+						<tbody class="divide-y">
+							{#if report.rows.length === 0}
+								<tr>
+									<td colspan="5" class="h-20 text-center text-muted-foreground">
+										{m.admin_accounting_report_empty()}
+									</td>
+								</tr>
+							{/if}
+							{#each report.rows as row (row.journalId)}
+								<tr>
+									<td class="px-4 py-1.5 whitespace-nowrap text-muted-foreground">
+										{dateOnly(row.entryDate)}
+									</td>
+									<td class="px-4 py-1.5 whitespace-nowrap">
+										<a
+											href={`${ACCOUNTING_BASE}/journals/${row.journalId}`}
+											class="font-medium hover:underline print:no-underline">{row.journalNumber}</a
+										>
+									</td>
+									<td class="px-4 py-1.5">{row.description}</td>
+									<td class="px-4 py-1.5 whitespace-nowrap">{categoryLabel(row.category)}</td>
+									<td class="px-4 py-1.5"><MoneyCell value={row.net} plain /></td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
 			</Card.Content>
 		</Card.Root>
 	{/if}

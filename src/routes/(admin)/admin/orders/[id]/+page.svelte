@@ -650,15 +650,17 @@
 		</Card.Content>
 	</Card.Root>
 {:else if order}
-	<div class="space-y-6">
-		<div class="flex flex-wrap items-start justify-between gap-3">
-			<div class="space-y-2">
-				<Button variant="ghost" size="sm" href="/admin/orders">
+	<div class="space-y-4 pb-24 md:space-y-6 md:pb-0">
+		<div
+			class="flex flex-wrap items-start justify-between gap-3 max-md:rounded-xl max-md:border max-md:bg-card max-md:p-4"
+		>
+			<div class="min-w-0 flex-1 space-y-2">
+				<Button variant="ghost" size="sm" href="/admin/orders" class="max-md:-ml-2">
 					<ArrowLeft class="size-4" />
 					{m.admin_ops_order_back()}
 				</Button>
 				<div class="flex flex-wrap items-center gap-2">
-					<h1 class="text-2xl font-semibold tracking-tight">
+					<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
 						{m.admin_ops_order_heading({ number: order.orderNumber })}
 					</h1>
 					<StatusBadge kind="order" status={order.status} />
@@ -668,8 +670,11 @@
 				<p class="text-sm text-muted-foreground">
 					{m.admin_ops_order_placed({ date: formatDate(order.placedAt) })}
 				</p>
+				<p class="text-lg font-semibold md:hidden">
+					{formatMoney(order.grandTotal, order.currency)}
+				</p>
 			</div>
-			<div class="flex flex-wrap items-center gap-2">
+			<div class="flex flex-wrap items-center gap-2 max-md:hidden">
 				<Button variant="outline" onclick={openShip} disabled={shipmentDisabled}>
 					<Truck class="size-4" />
 					{m.admin_ops_order_ship()}
@@ -701,7 +706,7 @@
 				<Card.Content class="space-y-1 text-sm">
 					{#if order.customer}
 						<p class="font-medium">{order.customer.name ?? m.admin_ops_return_unnamed()}</p>
-						<p class="text-muted-foreground">
+						<p class="break-all text-muted-foreground">
 							{order.customer.email ?? m.admin_ops_return_no_email()}
 						</p>
 						<p class="text-xs text-muted-foreground">
@@ -736,10 +741,16 @@
 										{/if}
 									</div>
 								{/if}
-								<dl class="grid gap-x-4 gap-y-0.5 text-sm sm:grid-cols-[auto_1fr]">
+								<dl class="grid gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr] sm:gap-y-0.5">
 									{#each group.details as detail (detail.id)}
-										<dt class="text-muted-foreground">{detail.label}</dt>
-										<dd class="font-medium break-words text-foreground">{detail.value}</dd>
+										<div
+											class="flex justify-between gap-4 max-sm:border-b max-sm:pb-1.5 max-sm:last:border-0 sm:contents"
+										>
+											<dt class="text-muted-foreground">{detail.label}</dt>
+											<dd class="text-right font-medium break-words text-foreground sm:text-left">
+												{detail.value}
+											</dd>
+										</div>
 									{/each}
 								</dl>
 							</div>
@@ -805,54 +816,91 @@
 				</Card.Description>
 			</Card.Header>
 			<Card.Content>
-				<Table.Root>
-					<Table.Header>
-						<Table.Row>
-							<Table.Head>{m.common_product()}</Table.Head>
-							<Table.Head class="hidden md:table-cell">SKU</Table.Head>
-							<Table.Head class="text-right">{m.admin_ops_order_col_qty()}</Table.Head>
-							<Table.Head class="text-right">{m.admin_ops_order_col_unit_price()}</Table.Head>
-							<Table.Head class="text-right">{m.common_total()}</Table.Head>
-							<Table.Head>{m.common_status()}</Table.Head>
-						</Table.Row>
-					</Table.Header>
-					<Table.Body>
-						{#each order.items as item (item.id)}
+				<!-- Mobile: compact item rows -->
+				<ul class="divide-y md:hidden">
+					{#each order.items as item (item.id)}
+						<li class="flex gap-3 py-3 first:pt-0 last:pb-0">
+							{#if item.imageUrlSnapshot}
+								<img
+									src={item.imageUrlSnapshot}
+									alt={item.productNameSnapshot}
+									class="size-12 shrink-0 rounded-md border bg-muted object-cover"
+									loading="lazy"
+								/>
+							{:else}
+								<div
+									class="flex size-12 shrink-0 items-center justify-center rounded-md border bg-muted text-muted-foreground"
+								>
+									<Package class="size-4" />
+								</div>
+							{/if}
+							<div class="min-w-0 flex-1 space-y-1">
+								<p class="text-sm leading-snug font-medium break-words">
+									{item.productNameSnapshot}
+								</p>
+								<p class="text-xs text-muted-foreground">
+									{item.quantity} × {formatMoney(item.unitPrice, order.currency)}
+								</p>
+								<div class="flex items-center justify-between gap-2 pt-0.5">
+									<StatusBadge status={item.status} />
+									<span class="text-sm font-medium">{formatMoney(item.total, order.currency)}</span>
+								</div>
+							</div>
+						</li>
+					{/each}
+				</ul>
+
+				<div class="hidden md:block">
+					<Table.Root>
+						<Table.Header>
 							<Table.Row>
-								<Table.Cell>
-									<div class="flex items-center gap-3">
-										{#if item.imageUrlSnapshot}
-											<img
-												src={item.imageUrlSnapshot}
-												alt={item.productNameSnapshot}
-												class="size-10 rounded-md border bg-muted object-cover"
-												loading="lazy"
-											/>
-										{:else}
-											<div
-												class="flex size-10 items-center justify-center rounded-md border bg-muted text-muted-foreground"
-											>
-												<Package class="size-4" />
-											</div>
-										{/if}
-										<span class="min-w-0 font-medium break-words">{item.productNameSnapshot}</span>
-									</div>
-								</Table.Cell>
-								<Table.Cell class="hidden md:table-cell">
-									<code class="text-xs text-muted-foreground">{item.skuSnapshot}</code>
-								</Table.Cell>
-								<Table.Cell class="text-right">{item.quantity}</Table.Cell>
-								<Table.Cell class="text-right">
-									{formatMoney(item.unitPrice, order.currency)}
-								</Table.Cell>
-								<Table.Cell class="text-right font-medium">
-									{formatMoney(item.total, order.currency)}
-								</Table.Cell>
-								<Table.Cell><StatusBadge status={item.status} /></Table.Cell>
+								<Table.Head>{m.common_product()}</Table.Head>
+								<Table.Head class="hidden md:table-cell">SKU</Table.Head>
+								<Table.Head class="text-right">{m.admin_ops_order_col_qty()}</Table.Head>
+								<Table.Head class="text-right">{m.admin_ops_order_col_unit_price()}</Table.Head>
+								<Table.Head class="text-right">{m.common_total()}</Table.Head>
+								<Table.Head>{m.common_status()}</Table.Head>
 							</Table.Row>
-						{/each}
-					</Table.Body>
-				</Table.Root>
+						</Table.Header>
+						<Table.Body>
+							{#each order.items as item (item.id)}
+								<Table.Row>
+									<Table.Cell>
+										<div class="flex items-center gap-3">
+											{#if item.imageUrlSnapshot}
+												<img
+													src={item.imageUrlSnapshot}
+													alt={item.productNameSnapshot}
+													class="size-10 rounded-md border bg-muted object-cover"
+													loading="lazy"
+												/>
+											{:else}
+												<div
+													class="flex size-10 items-center justify-center rounded-md border bg-muted text-muted-foreground"
+												>
+													<Package class="size-4" />
+												</div>
+											{/if}
+											<span class="min-w-0 font-medium break-words">{item.productNameSnapshot}</span
+											>
+										</div>
+									</Table.Cell>
+									<Table.Cell class="hidden md:table-cell">
+										<code class="text-xs text-muted-foreground">{item.skuSnapshot}</code>
+									</Table.Cell>
+									<Table.Cell class="text-right">{item.quantity}</Table.Cell>
+									<Table.Cell class="text-right">
+										{formatMoney(item.unitPrice, order.currency)}
+									</Table.Cell>
+									<Table.Cell class="text-right font-medium">
+										{formatMoney(item.total, order.currency)}
+									</Table.Cell>
+									<Table.Cell><StatusBadge status={item.status} /></Table.Cell>
+								</Table.Row>
+							{/each}
+						</Table.Body>
+					</Table.Root>
+				</div>
 			</Card.Content>
 		</Card.Root>
 
@@ -900,7 +948,7 @@
 							<Field.Field>
 								<Field.Label for="order-status">{m.admin_ops_order_status_label()}</Field.Label>
 								<Select.Root type="single" bind:value={status}>
-									<Select.Trigger id="order-status" class="w-full">
+									<Select.Trigger id="order-status" class="w-full max-md:h-10">
 										<Select.Value placeholder={m.admin_ops_order_select_status()} />
 									</Select.Trigger>
 									<Select.Content>
@@ -938,6 +986,7 @@
 										id="order-carrier"
 										bind:value={carrier}
 										placeholder={m.admin_ops_order_carrier_placeholder_main()}
+										class="max-md:h-10"
 									/>
 								</Field.Field>
 
@@ -947,19 +996,29 @@
 										id="order-tracking"
 										bind:value={trackingNumber}
 										placeholder={m.admin_ops_order_tracking()}
+										class="max-md:h-10"
 									/>
 								</Field.Field>
 							</div>
 
 							<Field.Field>
 								<Field.Label for="order-eta">{m.admin_ops_order_eta()}</Field.Label>
-								<Input id="order-eta" type="datetime-local" bind:value={estimatedDelivery} />
+								<Input
+									id="order-eta"
+									type="datetime-local"
+									bind:value={estimatedDelivery}
+									class="max-md:h-10"
+								/>
 								<Field.Description>{m.admin_ops_order_eta_hint()}</Field.Description>
 							</Field.Field>
 						</Field.Group>
 
 						<div class="flex justify-end">
-							<Button type="submit" disabled={savingFulfillment || statusInvalid}>
+							<Button
+								type="submit"
+								class="w-full sm:w-auto"
+								disabled={savingFulfillment || statusInvalid}
+							>
 								<Save class="size-4" />
 								{savingFulfillment ? m.common_saving() : m.admin_ops_order_save_fulfillment()}
 							</Button>
@@ -979,18 +1038,18 @@
 					{#if sortedEvents.length === 0}
 						<p class="text-sm text-muted-foreground">{m.admin_ops_order_no_events()}</p>
 					{:else}
-						<ol class="space-y-4">
+						<ol class="space-y-3 md:space-y-4">
 							{#each sortedEvents as event (event.id)}
 								<li class="flex gap-3">
 									<span class="mt-1.5 size-2 shrink-0 rounded-full bg-primary"></span>
-									<div class="min-w-0 space-y-1">
+									<div class="min-w-0 space-y-0.5 md:space-y-1">
 										<div class="flex flex-wrap items-center gap-2">
 											<StatusBadge status={event.type} />
 											<span class="text-xs text-muted-foreground">
 												{formatDate(event.createdAt)}
 											</span>
 										</div>
-										<p class="text-sm">{timelineMessage(event)}</p>
+										<p class="text-sm break-words">{timelineMessage(event)}</p>
 									</div>
 								</li>
 							{/each}
@@ -1013,7 +1072,7 @@
 							required
 						/>
 						<div class="flex justify-end">
-							<Button type="submit" disabled={savingNote || !note.trim()}>
+							<Button type="submit" class="w-full sm:w-auto" disabled={savingNote || !note.trim()}>
 								{savingNote ? m.admin_ops_order_adding() : m.admin_ops_order_add_note()}
 							</Button>
 						</div>
@@ -1040,15 +1099,16 @@
 
 					{#if activeShipment}
 						<div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
-							<div class="space-y-1">
+							<div class="min-w-0 space-y-1">
 								<p class="text-sm">{m.admin_ops_order_kiriminaja_booked()}</p>
-								<div class="flex items-center gap-2 text-xs text-muted-foreground">
+								<div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
 									<StatusBadge kind="fulfillment" status={activeShipment.status} />
-									<span>{activeShipment.trackingNumber}</span>
+									<span class="break-all">{activeShipment.trackingNumber}</span>
 								</div>
 							</div>
 							<Button
 								variant="outline"
+								class="max-md:w-full"
 								onclick={openCancel}
 								disabled={shipmentDisabled ||
 									cancelling ||
@@ -1066,7 +1126,7 @@
 								<Select.Root type="single" bind:value={schedule}>
 									<Select.Trigger
 										id="kiriminaja-schedule"
-										class="w-full"
+										class="w-full max-md:h-10"
 										disabled={schedulesLoading || openSlots.length === 0}
 									>
 										<Select.Value
@@ -1092,6 +1152,7 @@
 							<div>
 								<Button
 									type="submit"
+									class="w-full sm:w-auto"
 									disabled={booking || shipmentDisabled || schedulesLoading || !schedule}
 								>
 									<Truck class="size-4" />
@@ -1120,6 +1181,7 @@
 								id="settle-reference"
 								bind:value={settleReference}
 								placeholder={m.admin_ops_settle_reference_placeholder()}
+								class="max-md:h-10"
 							/>
 							<Field.Description>
 								{m.admin_ops_settle_chosen({
@@ -1135,10 +1197,11 @@
 								id="settle-note"
 								bind:value={settleNote}
 								placeholder={m.admin_ops_settle_note_placeholder()}
+								class="max-md:h-10"
 							/>
 						</Field.Field>
 						<div class="flex justify-end sm:col-span-2">
-							<Button type="submit" disabled={settling}>
+							<Button type="submit" class="w-full sm:w-auto" disabled={settling}>
 								{settling ? m.admin_ops_settle_submitting() : m.admin_ops_settle_submit()}
 							</Button>
 						</div>
@@ -1212,6 +1275,7 @@
 												<Button
 													variant="outline"
 													size="sm"
+													class="max-md:h-10 max-md:w-full sm:w-auto"
 													onclick={() => openShipmentUpdate(shipment)}
 													disabled={shipmentDisabled}
 												>
@@ -1285,8 +1349,21 @@
 		{/if}
 	</div>
 
+	<!-- Mobile sticky action bar -->
+	<div
+		class="fixed inset-x-0 bottom-0 z-30 border-t bg-background p-3 md:hidden"
+		data-name="order-mobile-actions"
+	>
+		<Button variant="outline" class="h-11 w-full" onclick={openShip} disabled={shipmentDisabled}>
+			<Truck class="size-4" />
+			{m.admin_ops_order_ship()}
+		</Button>
+	</div>
+
 	<Dialog.Root bind:open={shipOpen}>
-		<Dialog.Content class="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-md">
+		<Dialog.Content
+			class="max-h-[calc(100svh-2rem)] overflow-y-auto max-md:max-w-[calc(100%-1rem)] sm:max-w-md"
+		>
 			<Dialog.Header>
 				<Dialog.Title>{m.admin_ops_order_ship()}</Dialog.Title>
 				<Dialog.Description>{m.admin_ops_order_ship_dialog_desc()}</Dialog.Description>
@@ -1299,6 +1376,7 @@
 						id="ship-carrier"
 						bind:value={shipCarrier}
 						placeholder={m.admin_ops_order_carrier_placeholder_ship()}
+						class="max-md:h-10"
 						required
 					/>
 				</Field.Field>
@@ -1306,7 +1384,7 @@
 				<Field.Field>
 					<Field.Label for="ship-status">{m.admin_ops_order_ship_status()}</Field.Label>
 					<Select.Root type="single" bind:value={shipStatus}>
-						<Select.Trigger id="ship-status" class="w-full">
+						<Select.Trigger id="ship-status" class="w-full max-md:h-10">
 							<Select.Value placeholder={m.admin_ops_order_ship_status()} />
 						</Select.Trigger>
 						<Select.Content>
@@ -1325,6 +1403,7 @@
 						id="ship-tracking"
 						bind:value={shipTracking}
 						placeholder={m.admin_ops_order_tracking()}
+						class="max-md:h-10"
 					/>
 				</Field.Field>
 
@@ -1336,12 +1415,13 @@
 					<Button
 						type="button"
 						variant="outline"
+						class="w-full sm:w-auto"
 						onclick={() => (shipOpen = false)}
 						disabled={shipping}
 					>
 						{m.common_cancel()}
 					</Button>
-					<Button type="submit" disabled={shipping}>
+					<Button type="submit" class="w-full sm:w-auto" disabled={shipping}>
 						<Truck class="size-4" />
 						{shipping ? m.admin_ops_order_creating() : m.admin_ops_order_create_shipment()}
 					</Button>
@@ -1351,7 +1431,9 @@
 	</Dialog.Root>
 
 	<Dialog.Root bind:open={updateOpen}>
-		<Dialog.Content class="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-md">
+		<Dialog.Content
+			class="max-h-[calc(100svh-2rem)] overflow-y-auto max-md:max-w-[calc(100%-1rem)] sm:max-w-md"
+		>
 			<Dialog.Header>
 				<Dialog.Title>{m.admin_ops_order_update_status_title()}</Dialog.Title>
 				<Dialog.Description>{m.admin_ops_order_update_status_desc()}</Dialog.Description>
@@ -1361,7 +1443,7 @@
 				<Field.Field>
 					<Field.Label for="update-status">{m.admin_ops_order_ship_status()}</Field.Label>
 					<Select.Root type="single" bind:value={updateStatus}>
-						<Select.Trigger id="update-status" class="w-full">
+						<Select.Trigger id="update-status" class="w-full max-md:h-10">
 							<Select.Value placeholder={m.admin_ops_order_ship_status()} />
 						</Select.Trigger>
 						<Select.Content>
@@ -1376,18 +1458,28 @@
 
 				<Field.Field>
 					<Field.Label for="update-at">{m.admin_ops_order_update_at()}</Field.Label>
-					<Input id="update-at" type="datetime-local" bind:value={updateAt} />
+					<Input id="update-at" type="datetime-local" bind:value={updateAt} class="max-md:h-10" />
 					<Field.Description>{m.admin_ops_order_update_at_hint()}</Field.Description>
 				</Field.Field>
 
 				<Field.Field>
 					<Field.Label for="update-location">{m.admin_ops_order_update_location()}</Field.Label>
-					<Input id="update-location" bind:value={updateLocation} maxlength={200} />
+					<Input
+						id="update-location"
+						bind:value={updateLocation}
+						maxlength={200}
+						class="max-md:h-10"
+					/>
 				</Field.Field>
 
 				<Field.Field>
 					<Field.Label for="update-tracking">{m.admin_ops_order_tracking_optional()}</Field.Label>
-					<Input id="update-tracking" bind:value={updateTracking} maxlength={200} />
+					<Input
+						id="update-tracking"
+						bind:value={updateTracking}
+						maxlength={200}
+						class="max-md:h-10"
+					/>
 				</Field.Field>
 
 				<Field.Field>
@@ -1403,12 +1495,13 @@
 					<Button
 						type="button"
 						variant="outline"
+						class="w-full sm:w-auto"
 						onclick={() => (updateOpen = false)}
 						disabled={updating}
 					>
 						{m.common_cancel()}
 					</Button>
-					<Button type="submit" disabled={updating}>
+					<Button type="submit" class="w-full sm:w-auto" disabled={updating}>
 						{updating ? m.admin_ops_order_update_saving() : m.admin_ops_order_update_save()}
 					</Button>
 				</Dialog.Footer>
@@ -1417,7 +1510,9 @@
 	</Dialog.Root>
 
 	<Dialog.Root bind:open={cancelOpen}>
-		<Dialog.Content class="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-md">
+		<Dialog.Content
+			class="max-h-[calc(100svh-2rem)] overflow-y-auto max-md:max-w-[calc(100%-1rem)] sm:max-w-md"
+		>
 			<Dialog.Header>
 				<Dialog.Title>{m.admin_ops_order_kiriminaja_cancel_title()}</Dialog.Title>
 				<Dialog.Description>{m.admin_ops_order_kiriminaja_cancel_desc()}</Dialog.Description>
@@ -1448,12 +1543,18 @@
 					<Button
 						type="button"
 						variant="outline"
+						class="w-full sm:w-auto"
 						onclick={() => (cancelOpen = false)}
 						disabled={cancelling}
 					>
 						{m.common_cancel()}
 					</Button>
-					<Button type="submit" variant="destructive" disabled={cancelling}>
+					<Button
+						type="submit"
+						variant="destructive"
+						class="w-full sm:w-auto"
+						disabled={cancelling}
+					>
 						{cancelling
 							? m.admin_ops_order_kiriminaja_cancelling()
 							: m.admin_ops_order_kiriminaja_cancel()}

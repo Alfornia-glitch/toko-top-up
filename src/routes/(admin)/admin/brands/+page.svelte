@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Pencil, Plus, Trash2 } from '@lucide/svelte';
-	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
+	import DataTable, { type DataTableColumn } from '#lib/frontend/components/admin/DataTable.svelte';
 	import StatusBadge from '#lib/frontend/components/admin/StatusBadge.svelte';
 	import ConfirmDialog from '#lib/frontend/components/admin/ConfirmDialog.svelte';
 	import BrandDialog from '#lib/frontend/components/admin/catalog/BrandDialog.svelte';
@@ -21,14 +21,15 @@
 		productCount: number;
 	};
 
-	const columns = $derived([
-		{ key: 'logoUrl', label: m.admin_catalog_brands_col_logo() },
-		{ key: 'name', label: m.common_name(), sortable: true },
+	const columns = $derived<DataTableColumn[]>([
+		{ key: 'logoUrl', label: m.admin_catalog_brands_col_logo(), mobile: 'hide' },
+		{ key: 'name', label: m.common_name(), sortable: true, mobile: 'title' },
 		{
 			key: 'slug',
 			label: m.admin_catalog_brands_col_slug(),
 			sortable: true,
-			class: 'hidden md:table-cell'
+			class: 'hidden md:table-cell',
+			mobile: 'subtitle'
 		},
 		{
 			key: 'productCount',
@@ -36,14 +37,15 @@
 			sortable: true,
 			class: 'text-right'
 		},
-		{ key: 'status', label: m.common_status() },
+		{ key: 'status', label: m.common_status(), mobile: 'badge' },
 		{
 			key: 'updatedAt',
 			label: m.admin_catalog_brands_col_updated(),
 			sortable: true,
-			class: 'hidden md:table-cell'
+			class: 'hidden md:table-cell',
+			mobile: 'hide'
 		},
-		{ key: 'actions', label: '', class: 'text-right' }
+		{ key: 'actions', label: '', class: 'text-right', mobile: 'actions' }
 	]);
 
 	let brands = $state<BrandRow[]>([]);
@@ -155,10 +157,12 @@
 <div class="space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_catalog_brands_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+				{m.admin_catalog_brands_title()}
+			</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_catalog_brands_subtitle()}</p>
 		</div>
-		<Button onclick={openCreate}>
+		<Button onclick={openCreate} class="max-md:w-full">
 			<Plus class="size-4" />
 			{m.admin_catalog_brands_new()}
 		</Button>

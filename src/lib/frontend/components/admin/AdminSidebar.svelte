@@ -91,6 +91,7 @@
 		},
 		{ label: () => m.components_admin_sidebar_theme(), href: '/admin/super/theme', icon: Palette },
 		{ label: () => m.components_admin_sidebar_seo(), href: '/admin/super/seo', icon: Search },
+		{ label: () => m.components_admin_sidebar_help(), href: '/admin/super/help', icon: LifeBuoy },
 		{
 			label: () => m.components_admin_sidebar_payment_methods(),
 			href: '/admin/super/payment-options',
@@ -165,7 +166,11 @@
 					{#each mainNav as item (item.href)}
 						{@const Icon = item.icon}
 						<Sidebar.MenuItem>
-							<Sidebar.MenuButton isActive={isActive(item.href)} tooltipContent={item.label()}>
+							<Sidebar.MenuButton
+								isActive={isActive(item.href)}
+								tooltipContent={item.label()}
+								class="max-md:h-11 max-md:text-[15px]"
+							>
 								{#snippet child({ props })}
 									<a href={item.href} {...props}>
 										<Icon />
@@ -180,14 +185,18 @@
 		</Sidebar.Group>
 
 		{#if isSuperadmin}
-			<Sidebar.Group>
+			<Sidebar.Group class="max-md:pt-4">
 				<Sidebar.GroupLabel>{m.components_admin_sidebar_superadmin()}</Sidebar.GroupLabel>
 				<Sidebar.GroupContent>
 					<Sidebar.Menu>
 						{#each superNav as item (item.href)}
 							{@const Icon = item.icon}
 							<Sidebar.MenuItem>
-								<Sidebar.MenuButton isActive={isActive(item.href)} tooltipContent={item.label()}>
+								<Sidebar.MenuButton
+									isActive={isActive(item.href)}
+									tooltipContent={item.label()}
+									class="max-md:h-11 max-md:text-[15px]"
+								>
 									{#snippet child({ props })}
 										<a href={item.href} {...props}>
 											<Icon />
@@ -206,7 +215,10 @@
 	<Sidebar.Footer>
 		<Sidebar.Menu>
 			<Sidebar.MenuItem>
-				<Sidebar.MenuButton tooltipContent={m.components_admin_sidebar_back_to_store()}>
+				<Sidebar.MenuButton
+					tooltipContent={m.components_admin_sidebar_back_to_store()}
+					class="max-md:h-11"
+				>
 					{#snippet child({ props })}
 						<a href="/" {...props}>
 							<ShoppingCart />

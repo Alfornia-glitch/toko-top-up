@@ -21,11 +21,26 @@
 	const pageSize = 25;
 
 	const columns = $derived([
-		{ key: 'product', label: m.admin_accounting_costs_product() },
-		{ key: 'sku', label: m.admin_accounting_costs_sku() },
-		{ key: 'price', label: m.admin_accounting_costs_price(), class: 'text-right' },
-		{ key: 'cost', label: m.admin_accounting_costs_cost(), class: 'text-right' },
-		{ key: 'margin', label: m.admin_accounting_costs_margin(), class: 'text-right' }
+		{ key: 'product', label: m.admin_accounting_costs_product(), mobile: 'title' as const },
+		{ key: 'sku', label: m.admin_accounting_costs_sku(), mobile: 'subtitle' as const },
+		{
+			key: 'price',
+			label: m.admin_accounting_costs_price(),
+			class: 'text-right',
+			mobile: 'meta' as const
+		},
+		{
+			key: 'cost',
+			label: m.admin_accounting_costs_cost(),
+			class: 'text-right',
+			mobile: 'meta' as const
+		},
+		{
+			key: 'margin',
+			label: m.admin_accounting_costs_margin(),
+			class: 'text-right',
+			mobile: 'meta' as const
+		}
 	]);
 
 	let rows = $state<(VariantCost & { id: string })[]>([]);
@@ -120,7 +135,9 @@
 <div class="space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_accounting_costs_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+				{m.admin_accounting_costs_title()}
+			</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_accounting_costs_subtitle()}</p>
 		</div>
 		<Button onclick={save} disabled={dirtyItems.length === 0 || saving}>

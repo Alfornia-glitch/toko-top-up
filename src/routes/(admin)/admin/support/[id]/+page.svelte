@@ -216,7 +216,7 @@
 		</Card.Content>
 	</Card.Root>
 {:else if ticket}
-	<div class="space-y-6">
+	<div class="space-y-4 max-md:pb-28 md:space-y-6">
 		<div class="flex flex-wrap items-start justify-between gap-3">
 			<div class="space-y-2">
 				<Button variant="ghost" size="sm" href="/admin/support">
@@ -224,7 +224,7 @@
 					{m.admin_ops_ticket_back()}
 				</Button>
 				<div class="flex flex-wrap items-center gap-2">
-					<h1 class="text-2xl font-semibold tracking-tight">{ticket.subject}</h1>
+					<h1 class="text-xl font-semibold tracking-tight md:text-2xl">{ticket.subject}</h1>
 					<StatusBadge kind="ticket" status={ticket.status} />
 					<StatusBadge kind="priority" status={ticket.priority} />
 				</div>
@@ -248,7 +248,7 @@
 		{/if}
 
 		<div class="grid gap-4 lg:grid-cols-3">
-			<Card.Root class="lg:col-span-2">
+			<Card.Root class="max-md:gap-4 max-md:py-4 lg:col-span-2">
 				<Card.Header>
 					<Card.Title>{m.admin_ops_ticket_conversation()}</Card.Title>
 					<Card.Description>
@@ -259,14 +259,14 @@
 					{#if ticket.messages.length === 0}
 						<p class="text-sm text-muted-foreground">{m.admin_ops_ticket_no_messages()}</p>
 					{:else}
-						<ul class="space-y-4">
+						<ul class="space-y-4 max-md:space-y-3">
 							{#each ticket.messages as message (message.id)}
 								{@const own = message.senderUserId === currentUserId}
 								<li class={own ? 'flex justify-end' : 'flex justify-start'}>
 									<div
 										class={own
-											? 'max-w-[80%] rounded-lg bg-primary px-3 py-2 text-primary-foreground'
-											: 'max-w-[80%] rounded-lg border bg-muted px-3 py-2'}
+											? 'max-w-[85%] rounded-2xl bg-primary px-3.5 py-2.5 text-primary-foreground md:max-w-[80%] md:rounded-lg md:px-3 md:py-2'
+											: 'max-w-[85%] rounded-2xl border bg-muted px-3.5 py-2.5 md:max-w-[80%] md:rounded-lg md:px-3 md:py-2'}
 									>
 										<div class="mb-1 flex flex-wrap items-center gap-2 text-xs opacity-80">
 											<span class="font-medium">
@@ -283,23 +283,36 @@
 						</ul>
 					{/if}
 
-					<Separator />
+					<Separator class="max-md:hidden" />
 
-					<form class="space-y-3" onsubmit={sendReply}>
-						<Field.Field>
-							<Field.Label for="support-reply">{m.admin_ops_ticket_reply()}</Field.Label>
+					<form
+						class="space-y-3 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:flex max-md:items-end max-md:gap-2 max-md:space-y-0 max-md:border-t max-md:bg-background max-md:p-3"
+						onsubmit={sendReply}
+					>
+						<Field.Field class="max-md:flex-1">
+							<Field.Label for="support-reply" class="sr-only md:not-sr-only"
+								>{m.admin_ops_ticket_reply()}</Field.Label
+							>
 							<Textarea
 								id="support-reply"
 								bind:value={reply}
 								placeholder={m.admin_ops_ticket_reply_placeholder()}
 								rows={4}
+								class="max-md:field-sizing-content max-md:max-h-32 max-md:min-h-11 max-md:resize-none"
 								required
 							/>
 						</Field.Field>
-						<div class="flex justify-end">
-							<Button type="submit" disabled={sending || !reply.trim()}>
+						<div class="flex justify-end max-md:shrink-0">
+							<Button
+								type="submit"
+								disabled={sending || !reply.trim()}
+								class="max-md:size-11"
+								aria-label={m.admin_ops_ticket_send_reply()}
+							>
 								<Send class="size-4" />
-								{sending ? m.admin_ops_ticket_sending() : m.admin_ops_ticket_send_reply()}
+								<span class="max-md:sr-only">
+									{sending ? m.admin_ops_ticket_sending() : m.admin_ops_ticket_send_reply()}
+								</span>
 							</Button>
 						</div>
 					</form>
@@ -317,7 +330,7 @@
 							<Field.Field>
 								<Field.Label for="support-status">{m.common_status()}</Field.Label>
 								<Select.Root type="single" bind:value={status}>
-									<Select.Trigger id="support-status" class="w-full">
+									<Select.Trigger id="support-status" class="w-full max-md:h-10">
 										<Select.Value placeholder={m.admin_ops_ticket_select_status()} />
 									</Select.Trigger>
 									<Select.Content>
@@ -333,7 +346,7 @@
 							<Field.Field>
 								<Field.Label for="support-priority">{m.admin_ops_support_priority()}</Field.Label>
 								<Select.Root type="single" bind:value={priority}>
-									<Select.Trigger id="support-priority" class="w-full">
+									<Select.Trigger id="support-priority" class="w-full max-md:h-10">
 										<Select.Value placeholder={m.admin_ops_ticket_select_priority()} />
 									</Select.Trigger>
 									<Select.Content>
@@ -347,7 +360,7 @@
 							</Field.Field>
 
 							<div class="flex justify-end">
-								<Button type="submit" disabled={savingControls}>
+								<Button type="submit" disabled={savingControls} class="max-md:h-10 max-md:w-full">
 									{savingControls ? m.common_saving() : m.common_save_changes()}
 								</Button>
 							</div>
@@ -372,6 +385,7 @@
 									variant="outline"
 									size="sm"
 									onclick={assignToMe}
+									class="max-md:h-10"
 									disabled={assigning || isAssignedToMe || !currentUserId}
 								>
 									<UserCheck class="size-4" />
@@ -383,6 +397,7 @@
 										variant="ghost"
 										size="sm"
 										onclick={unassign}
+										class="max-md:h-10"
 										disabled={assigning}
 									>
 										{m.admin_ops_ticket_unassign()}

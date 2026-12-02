@@ -18,6 +18,7 @@ export const ADMIN_FOLDERS = [
 	'returns',
 	'support',
 	'store',
+	'seo',
 	'media'
 ] as const;
 

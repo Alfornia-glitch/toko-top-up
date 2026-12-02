@@ -5,7 +5,7 @@
 
 <div class="space-y-6">
 	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">{m.admin_super_theme_title()}</h1>
+		<h1 class="text-xl font-semibold tracking-tight md:text-2xl">{m.admin_super_theme_title()}</h1>
 		<p class="text-sm text-muted-foreground">{m.admin_super_theme_subtitle()}</p>
 	</div>
 

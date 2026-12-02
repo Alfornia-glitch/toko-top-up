@@ -104,7 +104,9 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
+	<Dialog.Content
+		class="max-h-[calc(100dvh-2rem)] overflow-y-auto max-md:max-w-[calc(100%-1rem)] sm:max-w-lg"
+	>
 		<Dialog.Header>
 			<Dialog.Title class="flex flex-wrap items-center gap-2">
 				{editing ? m.admin_accounting_account_edit() : m.admin_accounting_account_add()}
@@ -127,6 +129,7 @@
 						<Field.Label for="{uid}-code">{m.admin_accounting_col_code()}</Field.Label>
 						<Input
 							id="{uid}-code"
+							class="h-10 md:h-9"
 							bind:value={code}
 							inputmode="numeric"
 							pattern={'[0-9]{3,6}'}
@@ -137,7 +140,7 @@
 					</Field.Field>
 					<Field.Field class="sm:col-span-2">
 						<Field.Label for="{uid}-name">{m.admin_accounting_col_name()}</Field.Label>
-						<Input id="{uid}-name" bind:value={name} required />
+						<Input id="{uid}-name" class="h-10 md:h-9" bind:value={name} required />
 					</Field.Field>
 				</div>
 
@@ -218,11 +221,16 @@
 				<Field.Error>{error}</Field.Error>
 			{/if}
 
-			<Dialog.Footer>
-				<Button type="button" variant="outline" onclick={() => (open = false)}>
+			<Dialog.Footer class="flex-col-reverse gap-2 sm:flex-row">
+				<Button
+					type="button"
+					variant="outline"
+					class="h-10 w-full sm:w-auto"
+					onclick={() => (open = false)}
+				>
 					{m.common_cancel()}
 				</Button>
-				<Button type="submit" disabled={saving}>
+				<Button type="submit" class="h-10 w-full sm:w-auto" disabled={saving}>
 					{saving ? m.admin_accounting_saving() : m.common_save()}
 				</Button>
 			</Dialog.Footer>

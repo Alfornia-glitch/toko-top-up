@@ -102,12 +102,20 @@
 </script>
 
 <div class="space-y-6">
-	<div class="flex flex-wrap items-end justify-between gap-4">
+	<div
+		class="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-4"
+	>
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_super_payment_options_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+				{m.admin_super_payment_options_title()}
+			</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_super_payment_options_subtitle()}</p>
 		</div>
-		<Button onclick={save} disabled={!dirty || saving || loading || !draft}>
+		<Button
+			onclick={save}
+			disabled={!dirty || saving || loading || !draft}
+			class="h-10 w-full md:h-9 md:w-auto"
+		>
 			{#if saving}<Spinner />{/if}
 			{saving ? m.common_saving() : m.common_save()}
 		</Button>

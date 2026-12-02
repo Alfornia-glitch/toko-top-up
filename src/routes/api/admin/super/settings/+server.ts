@@ -5,6 +5,7 @@ import { settingsWriteSchema } from '#lib/server/http/admin-validation.ts';
 import { unwrap } from '#shared';
 import { PAYMENT_METHODS_SETTING_KEY } from '#shared/payment-methods.ts';
 import { SEO_SETTING_KEY } from '#shared/seo.ts';
+import { HELP_SETTING_KEY } from '#shared/help.ts';
 
 export const GET: RequestHandler = async ({ locals }) => {
 	const denied = requireSuperadmin(locals.user);
@@ -43,6 +44,12 @@ export const PUT: RequestHandler = async (event) => {
 	if (SEO_SETTING_KEY in parsed.data)
 		return Response.json(
 			{ error: 'SEO settings are saved from the SEO page', code: 'seo_reserved' },
+			{ status: 422 }
+		);
+	// Help content has its own validated route (`/api/admin/super/help`).
+	if (HELP_SETTING_KEY in parsed.data)
+		return Response.json(
+			{ error: 'Help content is saved from the help page', code: 'help_reserved' },
 			{ status: 422 }
 		);
 	const data = unwrap(

@@ -122,5 +122,9 @@
 	"errors_payment_method_unavailable": "Metode pembayaran tersebut tidak tersedia. Pilih metode lain.",
 	"errors_payment_methods_none_enabled": "Aktifkan minimal satu metode pembayaran.",
 	"errors_payment_methods_reserved": "Metode pembayaran disimpan dari halaman metode pembayaran.",
-	"errors_seo_reserved": "Pengaturan SEO disimpan dari halaman SEO."
+	"errors_seo_reserved": "Pengaturan SEO disimpan dari halaman SEO.",
+	"errors_help_reserved": "Konten bantuan disimpan dari halaman bantuan.",
+	"errors_help_too_large": "Konten bantuan terlalu besar untuk disimpan. Persingkat sebagian teks lalu coba lagi.",
+	"errors_help_translation_missing": "Isi teks dalam kedua bahasa untuk menyimpan.",
+	"errors_help_slug_locked": "URL artikel yang sudah disimpan tidak bisa diubah. Hapus artikel untuk memakai URL baru."
 }

@@ -108,10 +108,12 @@
 	{:else}
 		<Card.Root>
 			<Card.Content class="overflow-x-auto px-0">
-				<table class="w-full min-w-[48rem] text-sm">
+				<table class="w-full min-w-[48rem] text-xs md:text-sm">
 					<thead class="border-b bg-muted/50 text-xs text-muted-foreground">
 						<tr>
-							<th class="px-4 py-2 text-left font-medium">{m.common_date()}</th>
+							<th class="sticky left-0 z-10 bg-muted px-3 py-2 text-left font-medium md:px-4"
+								>{m.common_date()}</th
+							>
 							<th class="px-4 py-2 text-left font-medium">{m.admin_accounting_col_number()}</th>
 							<th class="px-4 py-2 text-left font-medium">{m.common_description()}</th>
 							<th class="px-4 py-2 text-right font-medium">{m.admin_accounting_debit()}</th>
@@ -138,7 +140,9 @@
 							{/if}
 							{#each report.rows as row, index (`${row.journalId}-${index}`)}
 								<tr>
-									<td class="px-4 py-1.5 whitespace-nowrap text-muted-foreground">
+									<td
+										class="sticky left-0 z-[1] bg-card px-3 py-1.5 whitespace-nowrap text-muted-foreground md:px-4"
+									>
 										{dateOnly(row.entryDate)}
 									</td>
 									<td class="px-4 py-1.5 whitespace-nowrap">

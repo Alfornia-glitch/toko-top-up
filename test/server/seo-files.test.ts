@@ -68,6 +68,13 @@ describe('renderSitemap', () => {
 		expect(xml).toContain(`<loc>${ORIGIN}/help</loc>`);
 	});
 
+	it('adds published help article paths beside the catalog', () => {
+		const xml = renderSitemap(ORIGIN, DEFAULT_SEO_SETTINGS, ['/help/pengiriman-2026']);
+
+		expect(xml).toContain(`<loc>${ORIGIN}/help/pengiriman-2026</loc>`);
+		expect(xml).not.toContain(`${ORIGIN}/help/shipping`);
+	});
+
 	it('is an empty urlset when the site is noindexed', () => {
 		const xml = renderSitemap(ORIGIN, sanitizeSeo({ noindexSite: true }), ['/products/x']);
 

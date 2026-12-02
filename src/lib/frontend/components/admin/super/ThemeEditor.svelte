@@ -139,9 +139,11 @@
 </script>
 
 <section class="space-y-4" aria-label={m.admin_super_theme_title()}>
-	<div class="flex flex-wrap items-center justify-between gap-3">
+	<div class="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
 		<div class="flex flex-wrap items-center gap-2">
-			<span class="text-sm text-muted-foreground">{m.admin_super_theme_presets()}</span>
+			<span class="w-full text-sm text-muted-foreground md:w-auto"
+				>{m.admin_super_theme_presets()}</span
+			>
 			{#each Object.keys(THEME_PRESETS) as name (name)}
 				<Button
 					variant="outline"
@@ -153,12 +155,12 @@
 				</Button>
 			{/each}
 		</div>
-		<div class="flex flex-wrap items-center gap-2">
+		<div class="flex flex-wrap items-center gap-2 max-md:[&>*]:flex-1">
 			<Button variant="ghost" disabled={loading || saving} onclick={() => applyPreset('default')}>
 				<RotateCcw class="size-4" />
 				{m.admin_super_theme_reset_all()}
 			</Button>
-			<Button onclick={save} disabled={loading || saving || !dirty}>
+			<Button onclick={save} disabled={loading || saving || !dirty} class="h-10 md:h-9">
 				{saving ? m.common_saving() : m.admin_super_theme_save()}
 			</Button>
 		</div>
@@ -245,13 +247,15 @@
 										{@const overridden = token.key in draft[scheme]}
 										{@const partner = 'pairedWith' in token ? token.pairedWith : null}
 										{@const ratio = partner ? contrast(scheme, token.key, partner) : null}
-										<div class="flex flex-wrap items-center gap-3 p-2.5">
+										<div class="flex flex-wrap items-center gap-2 p-2.5 md:gap-3">
 											<ColorPicker
 												{value}
 												ariaLabel={m.admin_super_theme_pick_aria({ token: token.key })}
 												onchange={(color) => setColor(scheme, token.key, color)}
 											/>
-											<code class="min-w-40 flex-1 text-xs">{token.key}</code>
+											<code class="min-w-0 flex-1 truncate text-xs md:min-w-40 md:break-normal"
+												>{token.key}</code
+											>
 											{#if ratio !== null}
 												<Badge variant={ratio >= 4.5 ? 'success' : 'warning'}>
 													{ratio >= 4.5
@@ -260,7 +264,7 @@
 												</Badge>
 											{/if}
 											<Input
-												class="h-8 w-full font-mono text-xs sm:w-56"
+												class="h-9 w-full font-mono text-xs sm:w-56"
 												{value}
 												spellcheck="false"
 												maxlength={80}

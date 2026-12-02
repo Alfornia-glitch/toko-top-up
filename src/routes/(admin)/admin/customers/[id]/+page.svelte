@@ -19,7 +19,7 @@
 		RefreshCw,
 		ShoppingCart
 	} from '@lucide/svelte';
-	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
+	import DataTable, { type DataTableColumn } from '#lib/frontend/components/admin/DataTable.svelte';
 	import StatCard from '#lib/frontend/components/admin/StatCard.svelte';
 	import StatusBadge from '#lib/frontend/components/admin/StatusBadge.svelte';
 	import * as Avatar from '#lib/frontend/components/ui/avatar/index.ts';
@@ -68,12 +68,12 @@
 		addresses: CustomerAddress[];
 	};
 
-	const orderColumns = $derived([
-		{ key: 'orderNumber', label: m.common_order() },
-		{ key: 'status', label: m.common_status() },
-		{ key: 'paymentStatus', label: m.common_payment() },
-		{ key: 'grandTotal', label: m.common_total(), class: 'text-right' },
-		{ key: 'placedAt', label: m.admin_ops_dashboard_col_placed() }
+	const orderColumns = $derived<DataTableColumn[]>([
+		{ key: 'orderNumber', label: m.common_order(), mobile: 'title' },
+		{ key: 'status', label: m.common_status(), mobile: 'badge' },
+		{ key: 'paymentStatus', label: m.common_payment(), mobile: 'meta' },
+		{ key: 'grandTotal', label: m.common_total(), class: 'text-right', mobile: 'subtitle' },
+		{ key: 'placedAt', label: m.admin_ops_dashboard_col_placed(), mobile: 'meta' }
 	]);
 
 	let customer = $state<CustomerDetail | null>(null);
@@ -139,7 +139,7 @@
 	}
 </script>
 
-<div class="space-y-6">
+<div class="space-y-4 md:space-y-6">
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<Button variant="ghost" size="sm" href="/admin/customers">
 			<ArrowLeft class="size-4" />
@@ -159,7 +159,7 @@
 	{#if loading}
 		<div class="space-y-4">
 			<Skeleton class="h-36 w-full rounded-xl" />
-			<div class="grid gap-4 sm:grid-cols-2">
+			<div class="grid grid-cols-2 gap-3 sm:gap-4">
 				<Skeleton class="h-28 w-full rounded-xl" />
 				<Skeleton class="h-28 w-full rounded-xl" />
 			</div>
@@ -184,8 +184,8 @@
 		</Card.Root>
 	{:else if customer}
 		<Card.Root>
-			<Card.Content class="flex flex-wrap items-start gap-4 py-6">
-				<Avatar.Root size="lg" class="size-16">
+			<Card.Content class="flex flex-wrap items-start gap-3 py-6 max-md:px-4 max-md:py-0 md:gap-4">
+				<Avatar.Root size="lg" class="size-14 md:size-16">
 					{#if customer.image}
 						<Avatar.Image src={customer.image} alt={customer.name || customer.email} />
 					{/if}
@@ -195,7 +195,7 @@
 				</Avatar.Root>
 				<div class="min-w-0 flex-1 space-y-1.5">
 					<div class="flex flex-wrap items-center gap-2">
-						<h1 class="text-2xl font-semibold tracking-tight">
+						<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
 							{customer.name || m.admin_ops_customer_unnamed()}
 						</h1>
 						{#if customer.emailVerified}
@@ -219,7 +219,7 @@
 			</Card.Content>
 		</Card.Root>
 
-		<div class="grid gap-4 sm:grid-cols-2">
+		<div class="grid grid-cols-2 gap-3 sm:gap-4">
 			<StatCard
 				title={m.common_orders()}
 				value={customer.orderCount}
@@ -287,7 +287,7 @@
 					</Card.Content>
 				</Card.Root>
 			{:else}
-				<div class="grid gap-4 md:grid-cols-2">
+				<div class="grid gap-3 md:grid-cols-2 md:gap-4">
 					{#each customer.addresses as address (address.id)}
 						<Card.Root>
 							<Card.Header>
@@ -304,7 +304,7 @@
 									{/if}
 								</Card.Description>
 							</Card.Header>
-							<Card.Content class="space-y-1 text-sm">
+							<Card.Content class="space-y-1 text-sm max-md:px-4">
 								<p class="font-medium">{address.recipientName}</p>
 								<p class="text-muted-foreground">{address.phone}</p>
 								<p class="whitespace-pre-line text-muted-foreground">

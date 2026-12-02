@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Check, RefreshCw, Search, Star, X } from '@lucide/svelte';
-	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
+	import DataTable, { type DataTableColumn } from '#lib/frontend/components/admin/DataTable.svelte';
 	import ConfirmDialog from '#lib/frontend/components/admin/ConfirmDialog.svelte';
 	import StatusBadge from '#lib/frontend/components/admin/StatusBadge.svelte';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
@@ -29,18 +29,24 @@
 		createdAt: string;
 	};
 
-	const columns = $derived([
-		{ key: 'productName', label: m.admin_catalog_reviews_col_product() },
-		{ key: 'customer', label: m.admin_catalog_reviews_col_customer() },
-		{ key: 'rating', label: m.admin_catalog_reviews_rating() },
-		{ key: 'review', label: m.admin_catalog_reviews_col_review(), class: 'hidden md:table-cell' },
-		{ key: 'status', label: m.common_status() },
+	const columns = $derived<DataTableColumn[]>([
+		{ key: 'productName', label: m.admin_catalog_reviews_col_product(), mobile: 'title' },
+		{ key: 'customer', label: m.admin_catalog_reviews_col_customer(), mobile: 'subtitle' },
+		{ key: 'rating', label: m.admin_catalog_reviews_rating(), mobile: 'meta' },
+		{
+			key: 'review',
+			label: m.admin_catalog_reviews_col_review(),
+			class: 'hidden md:table-cell',
+			mobile: 'meta'
+		},
+		{ key: 'status', label: m.common_status(), mobile: 'badge' },
 		{
 			key: 'createdAt',
 			label: m.admin_catalog_reviews_col_created(),
+			mobile: 'meta',
 			class: 'hidden md:table-cell'
 		},
-		{ key: 'actions', label: '', class: 'text-right' }
+		{ key: 'actions', label: '', class: 'text-right', mobile: 'actions' }
 	]);
 
 	const pageSize = 25;
@@ -165,7 +171,9 @@
 <div class="space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_catalog_reviews_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+				{m.admin_catalog_reviews_title()}
+			</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_catalog_reviews_subtitle()}</p>
 		</div>
 		<Button variant="outline" onclick={() => void loadReviews()} disabled={loading}>
@@ -185,8 +193,11 @@
 
 	<Card.Root>
 		<Card.Content class="py-4">
-			<form class="flex flex-wrap items-end gap-3" onsubmit={handleSearch}>
-				<div class="min-w-56 flex-1 space-y-1.5">
+			<form
+				class="grid grid-cols-2 gap-3 md:flex md:flex-wrap md:items-end"
+				onsubmit={handleSearch}
+			>
+				<div class="col-span-2 min-w-0 flex-1 space-y-1.5 md:min-w-56">
 					<Label for="review-search">{m.common_search()}</Label>
 					<div class="relative">
 						<Search
@@ -196,15 +207,15 @@
 							id="review-search"
 							bind:value={search}
 							placeholder={m.admin_catalog_reviews_search_placeholder()}
-							class="pl-8"
+							class="pl-8 max-md:h-10"
 						/>
 					</div>
 				</div>
 
-				<div class="w-full space-y-1.5 sm:w-44">
+				<div class="w-full space-y-1.5 md:w-44">
 					<Label for="review-status-filter">{m.common_status()}</Label>
 					<Select.Root type="single" value={statusFilter} onValueChange={handleStatusChange}>
-						<Select.Trigger id="review-status-filter" class="w-full">
+						<Select.Trigger id="review-status-filter" class="w-full max-md:h-10">
 							<Select.Value placeholder={m.common_all_statuses()} />
 						</Select.Trigger>
 						<Select.Content>
@@ -220,10 +231,10 @@
 					</Select.Root>
 				</div>
 
-				<div class="w-full space-y-1.5 sm:w-40">
+				<div class="w-full space-y-1.5 md:w-40">
 					<Label for="review-rating-filter">{m.admin_catalog_reviews_rating()}</Label>
 					<Select.Root type="single" value={ratingFilter} onValueChange={handleRatingChange}>
-						<Select.Trigger id="review-rating-filter" class="w-full">
+						<Select.Trigger id="review-rating-filter" class="w-full max-md:h-10">
 							<Select.Value placeholder={m.admin_catalog_reviews_all_ratings()} />
 						</Select.Trigger>
 						<Select.Content>
@@ -242,7 +253,7 @@
 					</Select.Root>
 				</div>
 
-				<Button type="submit" variant="outline">
+				<Button type="submit" variant="outline" class="md:col-span-auto col-span-2 max-md:h-10">
 					<Search class="size-4" />
 					{m.common_search()}
 				</Button>
@@ -289,7 +300,7 @@
 			{:else if column.key === 'review'}
 				<div class="max-w-md min-w-48">
 					<p class="truncate font-medium">{String(row.title ?? '')}</p>
-					<p class="line-clamp-2 text-xs text-muted-foreground">
+					<p class="text-xs text-muted-foreground max-md:line-clamp-3 md:line-clamp-2">
 						{reviewPreview(String(row.body ?? ''))}
 					</p>
 				</div>
@@ -300,29 +311,33 @@
 					{formatDate(String(row.createdAt ?? '')) || m.common_dash()}
 				</span>
 			{:else if column.key === 'actions'}
-				<div class="flex items-center justify-end gap-1">
+				<div class="flex items-center justify-end gap-1 max-md:w-full max-md:gap-2">
 					{#if row.status !== 'approved'}
 						<Button
 							variant="ghost"
 							size="icon-sm"
-							class="text-success hover:bg-success/10"
+							class="text-success hover:bg-success/10 max-md:h-10 max-md:w-auto max-md:flex-1 max-md:gap-1.5 max-md:px-3"
 							aria-label={m.admin_catalog_reviews_approve_aria()}
 							disabled={mutatingId === String(row.id)}
 							onclick={() => approveReview(row as unknown as ReviewRow)}
 						>
-							<Check class="size-4" />
+							<Check class="size-4" /><span class="hidden max-md:inline"
+								>{m.admin_catalog_reviews_approve_aria()}</span
+							>
 						</Button>
 					{/if}
 					{#if row.status !== 'rejected'}
 						<Button
 							variant="ghost"
 							size="icon-sm"
-							class="text-destructive hover:bg-destructive/10"
+							class="text-destructive hover:bg-destructive/10 max-md:h-10 max-md:w-auto max-md:flex-1 max-md:gap-1.5 max-md:px-3"
 							aria-label={m.admin_catalog_reviews_reject_aria()}
 							disabled={mutatingId === String(row.id)}
 							onclick={() => openReject(row as unknown as ReviewRow)}
 						>
-							<X class="size-4" />
+							<X class="size-4" /><span class="hidden max-md:inline"
+								>{m.admin_catalog_reviews_reject_aria()}</span
+							>
 						</Button>
 					{/if}
 				</div>

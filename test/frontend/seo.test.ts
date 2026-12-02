@@ -4,6 +4,9 @@ import { DEFAULT_SEO_SETTINGS, sanitizeSeo, type SeoSettings } from '#shared/seo
 import {
 	applyTemplate,
 	categoryMeta,
+	DYNAMIC_SEO_ROUTES,
+	helpArticleMeta,
+	helpFaqJsonLd,
 	metaForRoute,
 	metaTags,
 	pageOrigin,
@@ -12,6 +15,7 @@ import {
 	type PageContext,
 	type StructuredDataFacts
 } from '#lib/frontend/modules/seo/index.ts';
+import type { HelpArticle } from '#shared/help.ts';
 
 const SITE = 'Toko Kita';
 const ORIGIN = 'https://toko.example.com';
@@ -271,5 +275,61 @@ describe('renderMetaTags', () => {
 		const html = renderMetaTags(meta, context(seo));
 
 		expect(html).not.toContain('</script><script>alert');
+	});
+});
+
+describe('help pages', () => {
+	const article: HelpArticle = {
+		id: '3f1c2a4e-5b6d-4e7f-8a9b-0c1d2e3f4a5b',
+		slug: 'shipping',
+		published: true,
+		icon: 'truck',
+		title: { id: 'Pengiriman', en: 'Shipping & delivery' },
+		summary: { id: 'Ringkasan', en: 'Summary in English' },
+		coverImage: { url: 'https://cdn.example.com/cover.png', alt: { id: 'a', en: 'Cover' } },
+		seoTitle: { id: '', en: 'Shipping guide' },
+		seoDescription: null,
+		blocks: []
+	};
+
+	it('registers the article route as dynamic and drops the removed subpages', () => {
+		expect(DYNAMIC_SEO_ROUTES.has('/help/[slug]')).toBe(true);
+		expect(DYNAMIC_SEO_ROUTES.has('/help')).toBe(true);
+		expect(metaForRoute('/help/shipping', SITE, DEFAULT_SEO_SETTINGS).noindex).toBe(true);
+		expect(metaForRoute('/help/purchase-protection', SITE, DEFAULT_SEO_SETTINGS).noindex).toBe(
+			true
+		);
+	});
+
+	it('uses the SEO title over the title, and the summary for the description', () => {
+		const seo = seoWith({ titleTemplate: '%s | %site%' });
+		const meta = helpArticleMeta(article, SITE, seo, 'en');
+		expect(meta.title).toBe(`Shipping guide | ${SITE}`);
+		expect(meta.description).toBe('Summary in English');
+		expect(meta.image).toBe('https://cdn.example.com/cover.png');
+	});
+
+	it('falls back to the title and the locale value when no SEO override is set', () => {
+		const seo = seoWith({ defaultImageUrl: 'https://cdn.example.com/og.png' });
+		const meta = helpArticleMeta(article, SITE, seo, 'id');
+		expect(meta.title).toBe(`Pengiriman | ${SITE}`);
+		expect(meta.description).toBe('Ringkasan');
+	});
+
+	it('uses the default image when the article has no cover', () => {
+		const seo = seoWith({ defaultImageUrl: 'https://cdn.example.com/og.png' });
+		const meta = helpArticleMeta({ ...article, coverImage: null }, SITE, seo, 'en');
+		expect(meta.image).toBe('https://cdn.example.com/og.png');
+		const tags = metaTags(meta, context(seo, `${ORIGIN}/help/shipping`));
+		expect(tagValue(tags, 'og:image')).toBe('https://cdn.example.com/og.png');
+	});
+
+	it('builds FAQPage data only when there are questions', () => {
+		expect(helpFaqJsonLd([])).toEqual([]);
+		const [block] = helpFaqJsonLd([{ question: 'Q?', answer: 'A.' }]);
+		expect(block).toMatchObject({
+			'@type': 'FAQPage',
+			mainEntity: [{ '@type': 'Question', name: 'Q?', acceptedAnswer: { text: 'A.' } }]
+		});
 	});
 });

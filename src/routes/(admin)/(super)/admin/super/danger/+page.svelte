@@ -80,7 +80,7 @@
 
 <div class="space-y-6">
 	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">{m.admin_super_danger_title()}</h1>
+		<h1 class="text-xl font-semibold tracking-tight md:text-2xl">{m.admin_super_danger_title()}</h1>
 		<p class="text-sm text-muted-foreground">
 			{m.admin_super_danger_subtitle()}
 		</p>
@@ -101,7 +101,7 @@
 		</div>
 	{/if}
 
-	<div class="grid gap-4 sm:grid-cols-2">
+	<div class="grid gap-3 sm:grid-cols-2 md:gap-4">
 		{#each actions as action (action.key)}
 			{@const Icon = action.icon}
 			<Card.Root class="border-destructive/30">

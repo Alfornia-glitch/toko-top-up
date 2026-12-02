@@ -40,7 +40,67 @@
 </script>
 
 <div class="space-y-3">
-	<div class="overflow-x-auto rounded-lg border">
+	<!-- Mobile: one stacked card per line -->
+	<div class="space-y-3 md:hidden">
+		{#each lines as line, index (line.key)}
+			<div class="space-y-3 rounded-xl border bg-card p-3">
+				<div class="flex items-center justify-between gap-2">
+					<span class="text-sm font-medium text-muted-foreground">
+						{m.admin_accounting_line_number({ number: index + 1 })}
+					</span>
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon"
+						class="size-10"
+						disabled={lines.length <= 2}
+						aria-label={m.admin_accounting_line_remove()}
+						onclick={() => removeLine(line.key)}
+					>
+						<Trash2 class="size-4" />
+					</Button>
+				</div>
+				<AccountPicker {accounts} class="h-10" bind:value={line.accountId} />
+				<div class="grid grid-cols-2 gap-2">
+					<div class="space-y-1">
+						<span class="text-xs text-muted-foreground">{m.admin_accounting_debit()}</span>
+						<Input
+							type="number"
+							inputmode="numeric"
+							min="0"
+							step="1"
+							class="h-10 text-right tabular-nums"
+							aria-label={m.admin_accounting_debit()}
+							value={line.debit}
+							oninput={(event) => setDebit(line, event.currentTarget.value)}
+						/>
+					</div>
+					<div class="space-y-1">
+						<span class="text-xs text-muted-foreground">{m.admin_accounting_credit()}</span>
+						<Input
+							type="number"
+							inputmode="numeric"
+							min="0"
+							step="1"
+							class="h-10 text-right tabular-nums"
+							aria-label={m.admin_accounting_credit()}
+							value={line.credit}
+							oninput={(event) => setCredit(line, event.currentTarget.value)}
+						/>
+					</div>
+				</div>
+				<Input
+					class="h-10"
+					bind:value={line.memo}
+					placeholder={m.admin_accounting_col_memo()}
+					aria-label={m.admin_accounting_col_memo()}
+				/>
+			</div>
+		{/each}
+	</div>
+
+	<!-- Desktop: table -->
+	<div class="hidden overflow-x-auto rounded-lg border md:block">
 		<table class="w-full min-w-[44rem] text-sm">
 			<thead class="bg-muted/50 text-left text-xs text-muted-foreground">
 				<tr>

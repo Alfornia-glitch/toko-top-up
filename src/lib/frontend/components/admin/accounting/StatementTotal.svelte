@@ -5,12 +5,12 @@
 	let { label, value, grand = false }: { label: string; value: number; grand?: boolean } = $props();
 </script>
 
-<tr
+<div
 	class={cn(
-		'font-semibold',
-		grand ? 'border-y-2 border-foreground bg-muted/60 text-base' : 'bg-muted/30'
+		'flex items-baseline justify-between gap-3 px-4 py-2.5 text-sm font-semibold',
+		grand ? 'border-y-2 border-foreground bg-muted/60 text-base' : 'border-t bg-muted/30'
 	)}
 >
-	<td class="px-4 py-2.5">{label}</td>
-	<td class="px-4 py-2.5 text-right tabular-nums">{amount(value)}</td>
-</tr>
+	<span>{label}</span>
+	<span class="shrink-0 text-right tabular-nums">{amount(value)}</span>
+</div>

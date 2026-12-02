@@ -66,13 +66,17 @@
 
 	<Card.Root>
 		<Card.Content class="overflow-x-auto px-0">
-			<table class="w-full min-w-[40rem] text-sm">
+			<table class="w-full min-w-[40rem] text-xs md:text-sm">
 				<thead class="border-b bg-muted/50 text-xs text-muted-foreground">
 					<tr>
-						<th rowspan="2" class="px-4 py-2 text-left font-medium"
+						<th
+							rowspan="2"
+							class="sticky left-0 z-10 w-20 bg-muted px-3 py-2 text-left font-medium md:px-4"
 							>{m.admin_accounting_col_code()}</th
 						>
-						<th rowspan="2" class="px-4 py-2 text-left font-medium"
+						<th
+							rowspan="2"
+							class="sticky left-20 z-10 bg-muted px-3 py-2 text-left font-medium md:px-4"
 							>{m.admin_accounting_col_name()}</th
 						>
 						<th colspan="2" class="border-l px-4 py-1.5 text-center font-medium"
@@ -105,8 +109,10 @@
 					{:else}
 						{#each report.rows as row (row.accountId)}
 							<tr>
-								<td class="px-4 py-1.5 font-mono text-xs">{row.code}</td>
-								<td class="px-4 py-1.5">
+								<td class="sticky left-0 z-[1] w-20 bg-card px-3 py-1.5 font-mono text-xs md:px-4"
+									>{row.code}</td
+								>
+								<td class="sticky left-20 z-[1] bg-card px-3 py-1.5 md:px-4">
 									<a
 										href={`${ACCOUNTING_BASE}/reports/ledger${buildQuery({ accountId: row.accountId, from, to })}`}
 										class="hover:underline print:no-underline">{row.name}</a
@@ -125,7 +131,9 @@
 				{#if report && !loading}
 					<tfoot class="border-t-2 border-foreground bg-muted/40 font-semibold">
 						<tr>
-							<td colspan="2" class="px-4 py-2">{m.common_total()}</td>
+							<td colspan="2" class="sticky left-0 z-[1] bg-muted px-3 py-2 md:px-4"
+								>{m.common_total()}</td
+							>
 							<td class="border-l px-4 py-2"
 								><MoneyCell value={report.totals.debit} plain bold /></td
 							>

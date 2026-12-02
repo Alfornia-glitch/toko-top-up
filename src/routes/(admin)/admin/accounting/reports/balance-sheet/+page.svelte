@@ -69,9 +69,9 @@
 	{:else if report}
 		<div class="grid gap-6 lg:grid-cols-2 print:grid-cols-2">
 			<Card.Root>
-				<Card.Content class="overflow-x-auto px-0">
-					<table class="w-full min-w-[22rem] text-sm">
-						<tbody>
+				<Card.Content class="px-0">
+					<div class="text-sm">
+						<div>
 							<StatementRows
 								title={m.admin_accounting_bs_current_assets()}
 								section={report.currentAssets}
@@ -89,14 +89,14 @@
 								label={m.admin_accounting_bs_total_assets()}
 								value={report.totalAssets}
 							/>
-						</tbody>
-					</table>
+						</div>
+					</div>
 				</Card.Content>
 			</Card.Root>
 			<Card.Root>
-				<Card.Content class="overflow-x-auto px-0">
-					<table class="w-full min-w-[22rem] text-sm">
-						<tbody>
+				<Card.Content class="px-0">
+					<div class="text-sm">
+						<div>
 							<StatementRows
 								title={m.admin_accounting_bs_current_liabilities()}
 								section={report.currentLiabilities}
@@ -124,8 +124,8 @@
 								label={m.admin_accounting_bs_total_liabilities_equity()}
 								value={report.totalLiabilitiesAndEquity}
 							/>
-						</tbody>
-					</table>
+						</div>
+					</div>
 				</Card.Content>
 			</Card.Root>
 		</div>

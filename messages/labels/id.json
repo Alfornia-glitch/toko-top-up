@@ -135,5 +135,6 @@
 	"labels_event_shipment_update": "Pengiriman: {status}",
 	"labels_event_shipment_update_detail": "Pengiriman: {status} ({detail})",
 	"labels_event_courier_update": "Update kurir: {status}",
-	"labels_event_courier_update_detail": "Update kurir: {status} ({detail})"
+	"labels_event_courier_update_detail": "Update kurir: {status} ({detail})",
+	"labels_audit_action_settings_help": "Mengubah konten bantuan"
 }

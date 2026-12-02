@@ -36,7 +36,7 @@
 
 <div class="space-y-6">
 	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">{section}</h1>
+		<h1 class="text-xl font-semibold tracking-tight md:text-2xl">{section}</h1>
 		<p class="text-sm text-muted-foreground">{m.admin_ops_rest_unavailable()}</p>
 	</div>
 

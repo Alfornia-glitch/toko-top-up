@@ -135,5 +135,6 @@
 	"labels_event_shipment_update": "Shipment: {status}",
 	"labels_event_shipment_update_detail": "Shipment: {status} ({detail})",
 	"labels_event_courier_update": "Courier update: {status}",
-	"labels_event_courier_update_detail": "Courier update: {status} ({detail})"
+	"labels_event_courier_update_detail": "Courier update: {status} ({detail})",
+	"labels_audit_action_settings_help": "Updated help content"
 }

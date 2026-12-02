@@ -25,16 +25,22 @@
 	};
 
 	const columns = $derived([
-		{ key: 'orderNumber', label: m.common_order() },
-		{ key: 'customer', label: m.common_customer() },
-		{ key: 'total', label: m.common_total(), class: 'text-right' },
-		{ key: 'status', label: m.common_status() },
+		{ key: 'orderNumber', label: m.common_order(), mobile: 'title' as const },
+		{ key: 'customer', label: m.common_customer(), mobile: 'subtitle' as const },
+		{ key: 'total', label: m.common_total(), class: 'text-right', mobile: 'meta' as const },
+		{ key: 'status', label: m.common_status(), mobile: 'badge' as const },
 		{
 			key: 'uploadedAt',
 			label: m.admin_ops_payments_col_uploaded(),
-			class: 'hidden md:table-cell'
+			class: 'hidden md:table-cell',
+			mobile: 'meta' as const
 		},
-		{ key: 'age', label: m.admin_ops_payments_col_age(), class: 'hidden md:table-cell' }
+		{
+			key: 'age',
+			label: m.admin_ops_payments_col_age(),
+			class: 'hidden md:table-cell',
+			mobile: 'meta' as const
+		}
 	]);
 
 	const statuses = ['awaiting_verification', 'pending_payment', 'rejected', 'paid', 'expired'];
@@ -87,10 +93,12 @@
 	}
 </script>
 
-<div class="space-y-6">
+<div class="space-y-4 md:space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_ops_payments_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+				{m.admin_ops_payments_title()}
+			</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_ops_payments_subtitle()}</p>
 		</div>
 		<div class="flex items-center gap-2 text-sm text-muted-foreground">
@@ -110,10 +118,10 @@
 	{/if}
 
 	<Card.Root>
-		<Card.Content class="max-w-xs space-y-1.5 pt-6">
+		<Card.Content class="space-y-1.5 pt-6 md:max-w-xs">
 			<Label for="payment-status-filter">{m.common_status()}</Label>
 			<Select.Root type="single" value={status} onValueChange={changeStatus}>
-				<Select.Trigger id="payment-status-filter" class="w-full">
+				<Select.Trigger id="payment-status-filter" class="w-full max-md:h-10">
 					<Select.Value placeholder={m.common_all_statuses()} />
 				</Select.Trigger>
 				<Select.Content>

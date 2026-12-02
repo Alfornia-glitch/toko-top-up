@@ -5,7 +5,7 @@
 	import { statusLabel } from '#lib/frontend/i18n/labels.ts';
 	import { onDestroy, onMount } from 'svelte';
 	import { Archive, Package, Pencil, Plus } from '@lucide/svelte';
-	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
+	import DataTable, { type DataTableColumn } from '#lib/frontend/components/admin/DataTable.svelte';
 	import StatusBadge from '#lib/frontend/components/admin/StatusBadge.svelte';
 	import ConfirmDialog from '#lib/frontend/components/admin/ConfirmDialog.svelte';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
@@ -37,15 +37,16 @@
 		parentName?: string | null;
 	};
 
-	const columns = $derived([
-		{ key: 'name', label: m.admin_catalog_products_col_product(), sortable: true },
+	const columns = $derived<DataTableColumn[]>([
+		{ key: 'name', label: m.admin_catalog_products_col_product(), sortable: true, mobile: 'title' },
 		{
 			key: 'sku',
 			label: m.admin_catalog_products_col_sku(),
 			sortable: true,
-			class: 'hidden md:table-cell'
+			class: 'hidden md:table-cell',
+			mobile: 'subtitle'
 		},
-		{ key: 'status', label: m.common_status() },
+		{ key: 'status', label: m.common_status(), mobile: 'badge' },
 		{
 			key: 'price',
 			label: m.admin_catalog_products_col_price(),
@@ -57,9 +58,10 @@
 			key: 'updatedAt',
 			label: m.admin_catalog_products_col_updated(),
 			sortable: true,
-			class: 'hidden md:table-cell'
+			class: 'hidden md:table-cell',
+			mobile: 'hide'
 		},
-		{ key: 'actions', label: '', class: 'text-right' }
+		{ key: 'actions', label: '', class: 'text-right', mobile: 'actions' }
 	]);
 
 	const pageSize = 25;
@@ -79,6 +81,8 @@
 	let total = $state(0);
 	let sortKey = $state('updatedAt');
 	let sortDir = $state<'asc' | 'desc'>('desc');
+
+	let filtersOpen = $state(false);
 
 	let archiveOpen = $state(false);
 	let archiveTarget = $state<ProductRow | null>(null);
@@ -237,10 +241,12 @@
 <div class="space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_catalog_products_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+				{m.admin_catalog_products_title()}
+			</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_catalog_products_subtitle()}</p>
 		</div>
-		<Button href="/admin/products/new">
+		<Button href="/admin/products/new" class="max-md:w-full">
 			<Plus class="size-4" />
 			{m.admin_catalog_products_new()}
 		</Button>
@@ -276,59 +282,72 @@
 				/>
 			</div>
 
-			<div class="space-y-1.5">
-				<Label for="product-status-filter">{m.common_status()}</Label>
-				<Select.Root type="single" value={statusFilter} onValueChange={handleStatusChange}>
-					<Select.Trigger id="product-status-filter" class="w-full">
-						<Select.Value placeholder={m.common_all_statuses()} />
-					</Select.Trigger>
-					<Select.Content>
-						<Select.Item value="all" label={m.common_all_statuses()}>
-							{m.common_all_statuses()}
-						</Select.Item>
-						{#each ['draft', 'active', 'archived'] as value (value)}
-							<Select.Item {value} label={statusLabel('product', value)}>
-								{statusLabel('product', value)}
-							</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
-			</div>
+			<Button
+				variant="outline"
+				class="h-10 md:hidden"
+				aria-expanded={filtersOpen}
+				onclick={() => (filtersOpen = !filtersOpen)}
+			>
+				{m.common_filters()}
+			</Button>
 
-			<div class="space-y-1.5">
-				<Label for="product-category-filter">{m.common_category()}</Label>
-				<Select.Root type="single" value={categoryFilter} onValueChange={handleCategoryChange}>
-					<Select.Trigger id="product-category-filter" class="w-full">
-						<Select.Value placeholder={m.admin_catalog_products_all_categories()} />
-					</Select.Trigger>
-					<Select.Content>
-						<Select.Item value="all" label={m.admin_catalog_products_all_categories()}>
-							{m.admin_catalog_products_all_categories()}
-						</Select.Item>
-						{#each categories as category (category.id)}
-							<Select.Item value={category.id} label={category.name}>
-								{category.parentName ? `${category.parentName} / ${category.name}` : category.name}
+			<div class={filtersOpen ? 'contents' : 'contents max-md:hidden'}>
+				<div class="space-y-1.5">
+					<Label for="product-status-filter">{m.common_status()}</Label>
+					<Select.Root type="single" value={statusFilter} onValueChange={handleStatusChange}>
+						<Select.Trigger id="product-status-filter" class="w-full">
+							<Select.Value placeholder={m.common_all_statuses()} />
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Item value="all" label={m.common_all_statuses()}>
+								{m.common_all_statuses()}
 							</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
-			</div>
+							{#each ['draft', 'active', 'archived'] as value (value)}
+								<Select.Item {value} label={statusLabel('product', value)}>
+									{statusLabel('product', value)}
+								</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+				</div>
 
-			<div class="space-y-1.5">
-				<Label for="product-brand-filter">{m.common_brand()}</Label>
-				<Select.Root type="single" value={brandFilter} onValueChange={handleBrandChange}>
-					<Select.Trigger id="product-brand-filter" class="w-full">
-						<Select.Value placeholder={m.admin_catalog_products_all_brands()} />
-					</Select.Trigger>
-					<Select.Content>
-						<Select.Item value="all" label={m.admin_catalog_products_all_brands()}>
-							{m.admin_catalog_products_all_brands()}
-						</Select.Item>
-						{#each brands as brand (brand.id)}
-							<Select.Item value={brand.id} label={brand.name}>{brand.name}</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
+				<div class="space-y-1.5">
+					<Label for="product-category-filter">{m.common_category()}</Label>
+					<Select.Root type="single" value={categoryFilter} onValueChange={handleCategoryChange}>
+						<Select.Trigger id="product-category-filter" class="w-full">
+							<Select.Value placeholder={m.admin_catalog_products_all_categories()} />
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Item value="all" label={m.admin_catalog_products_all_categories()}>
+								{m.admin_catalog_products_all_categories()}
+							</Select.Item>
+							{#each categories as category (category.id)}
+								<Select.Item value={category.id} label={category.name}>
+									{category.parentName
+										? `${category.parentName} / ${category.name}`
+										: category.name}
+								</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+				</div>
+
+				<div class="space-y-1.5">
+					<Label for="product-brand-filter">{m.common_brand()}</Label>
+					<Select.Root type="single" value={brandFilter} onValueChange={handleBrandChange}>
+						<Select.Trigger id="product-brand-filter" class="w-full">
+							<Select.Value placeholder={m.admin_catalog_products_all_brands()} />
+						</Select.Trigger>
+						<Select.Content>
+							<Select.Item value="all" label={m.admin_catalog_products_all_brands()}>
+								{m.admin_catalog_products_all_brands()}
+							</Select.Item>
+							{#each brands as brand (brand.id)}
+								<Select.Item value={brand.id} label={brand.name}>{brand.name}</Select.Item>
+							{/each}
+						</Select.Content>
+					</Select.Root>
+				</div>
 			</div>
 		</Card.Content>
 	</Card.Root>

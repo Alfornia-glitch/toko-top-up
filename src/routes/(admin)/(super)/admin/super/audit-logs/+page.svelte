@@ -6,7 +6,7 @@
 	import { auditActionLabel } from '#lib/frontend/i18n/labels.ts';
 	import { formatDateTime } from '#lib/frontend/modules/commerce/format.ts';
 	import { entityLabel } from '../entity-label.ts';
-	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
+	import DataTable, { type DataTableColumn } from '#lib/frontend/components/admin/DataTable.svelte';
 	import { Badge } from '#lib/frontend/components/ui/badge/index.ts';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
 	import * as Card from '#lib/frontend/components/ui/card/index.ts';
@@ -28,12 +28,12 @@
 		createdAt: string;
 	};
 
-	const columns = $derived([
-		{ key: 'createdAt', label: m.admin_super_col_time() },
-		{ key: 'actor', label: m.admin_super_col_actor() },
-		{ key: 'action', label: m.admin_super_col_action() },
-		{ key: 'entity', label: m.admin_super_col_entity() },
-		{ key: 'actions', label: '', class: 'text-right' }
+	const columns = $derived<DataTableColumn[]>([
+		{ key: 'createdAt', label: m.admin_super_col_time(), mobile: 'subtitle' },
+		{ key: 'actor', label: m.admin_super_col_actor(), mobile: 'meta' },
+		{ key: 'action', label: m.admin_super_col_action(), mobile: 'title' },
+		{ key: 'entity', label: m.admin_super_col_entity(), mobile: 'badge' },
+		{ key: 'actions', label: '', class: 'text-right', mobile: 'actions' }
 	]);
 
 	const entityTypes = [
@@ -149,7 +149,7 @@
 
 <div class="space-y-6">
 	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">{m.admin_super_audit_title()}</h1>
+		<h1 class="text-xl font-semibold tracking-tight md:text-2xl">{m.admin_super_audit_title()}</h1>
 		<p class="text-sm text-muted-foreground">
 			{m.admin_super_audit_subtitle()}
 		</p>

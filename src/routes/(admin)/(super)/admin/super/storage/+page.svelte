@@ -62,7 +62,9 @@
 
 <div class="space-y-6">
 	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">{m.admin_super_storage_title()}</h1>
+		<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+			{m.admin_super_storage_title()}
+		</h1>
 		<p class="text-sm text-muted-foreground">{m.admin_super_storage_subtitle()}</p>
 	</div>
 
@@ -73,14 +75,14 @@
 	{/if}
 
 	{#if loading}
-		<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+		<div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
 			{#each Array(3) as _, index (index)}
 				<Skeleton class="h-28 w-full rounded-xl" />
 			{/each}
 		</div>
 		<Skeleton class="h-64 w-full rounded-xl" />
 	{:else if storage}
-		<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+		<div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
 			<StatCard
 				title={m.admin_super_storage_assets()}
 				value={storage.assets}
@@ -106,14 +108,14 @@
 				<Card.Title>{m.admin_super_storage_breakdown_title()}</Card.Title>
 				<Card.Description>{m.admin_super_storage_breakdown_desc()}</Card.Description>
 			</Card.Header>
-			<Card.Content>
-				<Table.Root>
+			<Card.Content class="overflow-x-auto">
+				<Table.Root class="text-xs md:text-sm">
 					<Table.Header>
 						<Table.Row>
 							<Table.Head>{m.admin_super_storage_col_folder()}</Table.Head>
 							<Table.Head class="text-right">{m.admin_super_storage_col_assets()}</Table.Head>
 							<Table.Head class="text-right">{m.admin_super_storage_col_size()}</Table.Head>
-							<Table.Head class="w-1/3">{m.admin_super_storage_col_share()}</Table.Head>
+							<Table.Head class="w-1/3 min-w-28">{m.admin_super_storage_col_share()}</Table.Head>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>

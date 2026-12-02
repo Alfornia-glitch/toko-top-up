@@ -13,6 +13,17 @@ import {
 	normalizeTwitterHandle
 } from '#shared/seo.ts';
 import { MANUAL_PAYMENT_OPTION_IDS } from '#shared/payment-methods.ts';
+import {
+	HELP_ARTICLE_ID_PATTERN,
+	HELP_ICONS,
+	HELP_ITEM_ID_PATTERN,
+	HELP_LIMITS,
+	helpMissingTranslations,
+	isEmptyHelp,
+	isHelpHref,
+	isHelpSlug,
+	type HelpContent
+} from '#shared/help.ts';
 
 export const paginationSchema = z.object({
 	page: z.coerce.number().int().min(1).default(1),
@@ -303,6 +314,225 @@ export const seoWriteSchema = z
 			.strict()
 	})
 	.strict();
+
+/** Help content (`PUT /api/admin/super/help`). Same limits as `sanitizeHelp`; the route stores the sanitized value. */
+const helpLocalized = (max: number) =>
+	z.object({ id: z.string().max(max), en: z.string().max(max) }).strict();
+const helpIcon = z.enum(HELP_ICONS);
+const helpItemId = z
+	.string()
+	.regex(HELP_ITEM_ID_PATTERN, 'Use 1 to 40 lowercase letters, digits or dashes');
+const helpHref = z
+	.string()
+	.trim()
+	.max(HELP_LIMITS.href)
+	.refine(isHelpHref, 'Use a /path or an https URL');
+const helpLink = z.object({ label: helpLocalized(HELP_LIMITS.shortText), href: helpHref }).strict();
+const helpImageUrl = z
+	.string()
+	.trim()
+	.max(HELP_LIMITS.imageUrl)
+	.refine(isSeoImageUrl, 'Use an https URL or a /path');
+const helpImage = z
+	.object({ url: helpImageUrl, alt: helpLocalized(HELP_LIMITS.imageAlt) })
+	.strict();
+const helpSteps = z.array(
+	z
+		.object({
+			title: helpLocalized(HELP_LIMITS.shortText),
+			description: helpLocalized(HELP_LIMITS.longText)
+		})
+		.strict()
+);
+const helpBlock = z.discriminatedUnion('type', [
+	z.object({ type: z.literal('heading'), text: helpLocalized(HELP_LIMITS.shortText) }).strict(),
+	z.object({ type: z.literal('paragraph'), text: helpLocalized(HELP_LIMITS.longText) }).strict(),
+	z
+		.object({
+			type: z.literal('list'),
+			style: z.enum(['bullet', 'check', 'cross']),
+			items: z.array(helpLocalized(HELP_LIMITS.summary)).max(HELP_LIMITS.items)
+		})
+		.strict(),
+	z.object({ type: z.literal('steps'), items: helpSteps.max(HELP_LIMITS.items) }).strict(),
+	z
+		.object({
+			type: z.literal('callout'),
+			tone: z.enum(['info', 'warning']),
+			text: helpLocalized(HELP_LIMITS.longText)
+		})
+		.strict(),
+	z
+		.object({
+			type: z.literal('faq'),
+			items: z
+				.array(
+					z
+						.object({
+							question: helpLocalized(HELP_LIMITS.shortText),
+							answer: helpLocalized(HELP_LIMITS.longText)
+						})
+						.strict()
+				)
+				.max(HELP_LIMITS.items)
+		})
+		.strict(),
+	z
+		.object({
+			type: z.literal('cards'),
+			items: z
+				.array(
+					z
+						.object({
+							icon: helpIcon,
+							title: helpLocalized(HELP_LIMITS.shortText),
+							body: helpLocalized(HELP_LIMITS.summary)
+						})
+						.strict()
+				)
+				.max(HELP_LIMITS.items)
+		})
+		.strict(),
+	z.object({ type: z.literal('shippingRates') }).strict(),
+	z
+		.object({
+			type: z.literal('cta'),
+			title: helpLocalized(HELP_LIMITS.shortText),
+			body: helpLocalized(HELP_LIMITS.summary),
+			primary: helpLink,
+			secondary: helpLink.optional()
+		})
+		.strict(),
+	z
+		.object({
+			type: z.literal('image'),
+			url: helpImageUrl,
+			alt: helpLocalized(HELP_LIMITS.imageAlt),
+			caption: helpLocalized(HELP_LIMITS.imageCaption).nullable()
+		})
+		.strict()
+]);
+const helpArticle = z
+	.object({
+		id: z.string().regex(HELP_ARTICLE_ID_PATTERN, 'Invalid article id'),
+		slug: z
+			.string()
+			.refine(
+				isHelpSlug,
+				'Use 1 to 60 lowercase letters, digits or dashes; not index, new or help'
+			),
+		published: z.boolean(),
+		icon: helpIcon,
+		title: helpLocalized(HELP_LIMITS.shortText),
+		summary: helpLocalized(HELP_LIMITS.summary),
+		coverImage: helpImage.nullable(),
+		seoTitle: helpLocalized(HELP_LIMITS.seoTitle).nullable(),
+		seoDescription: helpLocalized(HELP_LIMITS.seoDescription).nullable(),
+		blocks: z.array(helpBlock).max(HELP_LIMITS.blocks)
+	})
+	.strict();
+const helpHome = z
+	.object({
+		hero: z
+			.object({
+				badge: helpLocalized(HELP_LIMITS.shortText),
+				title: helpLocalized(HELP_LIMITS.shortText),
+				subtitle: helpLocalized(HELP_LIMITS.summary),
+				searchPlaceholder: helpLocalized(HELP_LIMITS.shortText)
+			})
+			.strict(),
+		topics: z
+			.array(
+				z
+					.object({
+						id: helpItemId,
+						icon: helpIcon,
+						title: helpLocalized(HELP_LIMITS.shortText),
+						description: helpLocalized(HELP_LIMITS.summary),
+						href: helpHref
+					})
+					.strict()
+			)
+			.max(HELP_LIMITS.topics),
+		faqCategories: z
+			.array(z.object({ id: helpItemId, label: helpLocalized(HELP_LIMITS.shortText) }).strict())
+			.max(HELP_LIMITS.faqCategories),
+		faqs: z
+			.array(
+				z
+					.object({
+						id: helpItemId,
+						categoryId: z.string(),
+						question: helpLocalized(HELP_LIMITS.shortText),
+						answer: helpLocalized(HELP_LIMITS.longText)
+					})
+					.strict()
+			)
+			.max(HELP_LIMITS.faqs),
+		contact: z
+			.object({
+				title: helpLocalized(HELP_LIMITS.shortText),
+				body: helpLocalized(HELP_LIMITS.summary),
+				showWhatsapp: z.boolean(),
+				showEmail: z.boolean(),
+				showPhone: z.boolean(),
+				primaryCta: helpLink,
+				secondaryCta: helpLink
+			})
+			.strict(),
+		emptyState: helpLocalized(HELP_LIMITS.summary)
+	})
+	.strict();
+
+/**
+ * Whole help content. Shape and limits are checked by zod; `superRefine` adds the cross-field rules
+ * (unique ids and slugs, FAQ categories that exist) and the publish rule (every missing translation
+ * is reported at its dotted path). The clear-all payload (`isEmptyHelp`) skips the translation rule.
+ */
+export const helpWriteSchema = z
+	.object({
+		home: helpHome,
+		articles: z.array(helpArticle).max(HELP_LIMITS.articles)
+	})
+	.strict()
+	.superRefine((content, ctx) => {
+		const add = (path: (string | number)[], message: string) =>
+			ctx.addIssue({ code: z.ZodIssueCode.custom, path, message });
+		const requireUnique = (items: { id: string }[], list: string) => {
+			const seen = new Set<string>();
+			items.forEach((item, i) => {
+				if (seen.has(item.id)) add([...list.split('.'), i, 'id'], 'Duplicate id');
+				seen.add(item.id);
+			});
+		};
+
+		const { home, articles } = content;
+		requireUnique(home.topics, 'home.topics');
+		requireUnique(home.faqCategories, 'home.faqCategories');
+		requireUnique(home.faqs, 'home.faqs');
+
+		const categoryIds = new Set(home.faqCategories.map((category) => category.id));
+		home.faqs.forEach((faq, i) => {
+			if (!categoryIds.has(faq.categoryId)) {
+				add(['home', 'faqs', i, 'categoryId'], 'Unknown FAQ category');
+			}
+		});
+
+		const articleIds = new Set<string>();
+		const slugs = new Set<string>();
+		articles.forEach((article, i) => {
+			if (articleIds.has(article.id)) add(['articles', i, 'id'], 'Duplicate id');
+			articleIds.add(article.id);
+			if (slugs.has(article.slug)) add(['articles', i, 'slug'], 'Duplicate slug');
+			slugs.add(article.slug);
+		});
+
+		if (!isEmptyHelp(content as HelpContent)) {
+			for (const { path } of helpMissingTranslations(content as HelpContent)) {
+				add(path.split('.'), 'help_translation_missing');
+			}
+		}
+	});
 
 /**
  * Checkout payment toggles. Only the flags sent change (the route merges them over the stored value);

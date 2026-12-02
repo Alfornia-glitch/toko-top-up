@@ -36,6 +36,24 @@ describe('sanitizeSeo', () => {
 		expect(seo.pages['/help']).toEqual(DEFAULT_SEO_SETTINGS.pages['/help']);
 	});
 
+	it('drops stored overrides for the removed help subpages', () => {
+		const seo = sanitizeSeo({
+			pages: {
+				'/help/shipping': { title: 'Old', description: '', imageUrl: null, noindex: false },
+				'/help/purchase-protection': {
+					title: 'Old',
+					description: '',
+					imageUrl: null,
+					noindex: false
+				}
+			}
+		});
+		expect(seo.pages).not.toHaveProperty('/help/shipping');
+		expect(seo.pages).not.toHaveProperty('/help/purchase-protection');
+		expect(SEO_PAGE_KEYS).not.toContain('/help/shipping');
+		expect(SEO_PAGE_KEYS).toContain('/help');
+	});
+
 	it('drops wrong types instead of throwing', () => {
 		const seo = sanitizeSeo({
 			titleTemplate: 12,

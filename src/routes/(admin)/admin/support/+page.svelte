@@ -4,7 +4,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { errorMessage, statusLabel } from '#lib/frontend/i18n/index.ts';
 	import { ArrowRight } from '@lucide/svelte';
-	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
+	import DataTable, { type DataTableColumn } from '#lib/frontend/components/admin/DataTable.svelte';
 	import StatusBadge from '#lib/frontend/components/admin/StatusBadge.svelte';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
 	import * as Card from '#lib/frontend/components/ui/card/index.ts';
@@ -28,14 +28,24 @@
 		updatedAt: string;
 	};
 
-	const columns = $derived([
-		{ key: 'ticketNumber', label: m.admin_ops_support_col_ticket() },
-		{ key: 'subject', label: m.admin_ops_support_col_subject() },
-		{ key: 'customerName', label: m.common_customer() },
-		{ key: 'priority', label: m.admin_ops_support_priority(), class: 'hidden md:table-cell' },
-		{ key: 'status', label: m.common_status() },
-		{ key: 'updatedAt', label: m.admin_ops_support_col_updated(), class: 'hidden md:table-cell' },
-		{ key: 'actions', label: '', class: 'text-right' }
+	const columns = $derived<DataTableColumn[]>([
+		{ key: 'ticketNumber', label: m.admin_ops_support_col_ticket(), mobile: 'subtitle' },
+		{ key: 'subject', label: m.admin_ops_support_col_subject(), mobile: 'title' },
+		{ key: 'customerName', label: m.common_customer(), mobile: 'meta' },
+		{
+			key: 'priority',
+			label: m.admin_ops_support_priority(),
+			class: 'hidden md:table-cell',
+			mobile: 'meta'
+		},
+		{ key: 'status', label: m.common_status(), mobile: 'badge' },
+		{
+			key: 'updatedAt',
+			label: m.admin_ops_support_col_updated(),
+			class: 'hidden md:table-cell',
+			mobile: 'meta'
+		},
+		{ key: 'actions', label: '', class: 'text-right', mobile: 'actions' }
 	]);
 
 	const pageSize = 25;
@@ -119,7 +129,7 @@
 
 <div class="space-y-6">
 	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">{m.admin_ops_support_title()}</h1>
+		<h1 class="text-xl font-semibold tracking-tight md:text-2xl">{m.admin_ops_support_title()}</h1>
 		<p class="text-sm text-muted-foreground">{m.admin_ops_support_subtitle()}</p>
 	</div>
 
@@ -133,11 +143,12 @@
 	{/if}
 
 	<Card.Root>
-		<Card.Content class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-			<div class="space-y-1.5">
+		<Card.Content class="grid grid-cols-2 gap-3 md:grid-cols-2 lg:grid-cols-3">
+			<div class="col-span-2 space-y-1.5 md:col-span-1">
 				<Label for="support-search">{m.common_search()}</Label>
 				<Input
 					id="support-search"
+					class="max-md:h-10"
 					bind:value={q}
 					oninput={handleSearch}
 					placeholder={m.admin_ops_support_search_placeholder()}
@@ -147,7 +158,7 @@
 			<div class="space-y-1.5">
 				<Label for="support-status-filter">{m.common_status()}</Label>
 				<Select.Root type="single" value={statusFilter} onValueChange={handleStatusChange}>
-					<Select.Trigger id="support-status-filter" class="w-full">
+					<Select.Trigger id="support-status-filter" class="w-full max-md:h-10">
 						<Select.Value placeholder={m.common_all_statuses()} />
 					</Select.Trigger>
 					<Select.Content>
@@ -166,7 +177,7 @@
 			<div class="space-y-1.5">
 				<Label for="support-priority-filter">{m.admin_ops_support_priority()}</Label>
 				<Select.Root type="single" value={priorityFilter} onValueChange={handlePriorityChange}>
-					<Select.Trigger id="support-priority-filter" class="w-full">
+					<Select.Trigger id="support-priority-filter" class="w-full max-md:h-10">
 						<Select.Value placeholder={m.admin_ops_support_all_priorities()} />
 					</Select.Trigger>
 					<Select.Content>
@@ -219,6 +230,7 @@
 					<Button
 						variant="ghost"
 						size="icon-sm"
+						class="max-md:h-10 max-md:w-10"
 						aria-label={m.admin_ops_support_open_ticket()}
 						href={`/admin/support/${String(row.id)}`}
 					>

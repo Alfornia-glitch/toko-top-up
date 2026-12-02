@@ -43,7 +43,9 @@
 
 <div class="space-y-6">
 	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">{m.admin_super_integrations_title()}</h1>
+		<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+			{m.admin_super_integrations_title()}
+		</h1>
 		<p class="text-sm text-muted-foreground">
 			{m.admin_super_integrations_subtitle()}
 		</p>
@@ -56,13 +58,13 @@
 	{/if}
 
 	{#if loading}
-		<div class="grid gap-4 sm:grid-cols-2">
+		<div class="grid gap-3 sm:grid-cols-2 md:gap-4">
 			{#each Array(4) as _, index (index)}
 				<Skeleton class="h-40 w-full rounded-xl" />
 			{/each}
 		</div>
 	{:else if integrations}
-		<div class="grid gap-4 sm:grid-cols-2">
+		<div class="grid gap-3 sm:grid-cols-2 md:gap-4">
 			<Card.Root>
 				<Card.Header class="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
 					<div class="flex items-center gap-2">

@@ -1,9 +1,11 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { BETTER_AUTH_URL } from '$app/env/private';
+import { getLocale } from '#lib/paraglide/runtime.js';
 import {
 	DYNAMIC_SEO_ROUTES,
 	categoryMeta,
 	fallbackMeta,
+	helpArticleMeta,
 	metaForRoute,
 	productMeta,
 	renderMetaTags,
@@ -36,14 +38,27 @@ export function siteOrigin(event: RequestEvent, seo: SeoSettings): string {
 	return resolveOrigin(seo, configured);
 }
 
+/** Routes whose head text follows the request locale, so their shells are never shared-cached. */
+const LOCALE_DEPENDENT_ROUTES = new Set(['/help', '/help/[slug]']);
+
 async function dynamicMeta(
 	event: RequestEvent,
 	siteName: string,
 	seo: SeoSettings
 ): Promise<PageMeta | null> {
+	if (event.route.id === '/help') return metaForRoute('/help', siteName, seo);
+
 	const slug = event.params.slug;
 	if (!slug) return null;
 	const browse = event.locals.services.catalog.browse;
+
+	if (event.route.id === '/help/[slug]') {
+		const help = await event.locals.services.storefront.storefront.getHelpContent();
+		const article = help.ok
+			? help.value.articles.find((item) => item.slug === slug && item.published)
+			: undefined;
+		return article ? helpArticleMeta(article, siteName, seo, getLocale()) : null;
+	}
 
 	if (event.route.id === '/products/[slug]') {
 		const result = await browse.getProduct(slug);
@@ -84,6 +99,6 @@ export async function resolvePageSeo(event: RequestEvent): Promise<PageSeo> {
 			siteName,
 			seo
 		}),
-		cacheable: dynamic && meta !== notFound
+		cacheable: dynamic && !LOCALE_DEPENDENT_ROUTES.has(event.route.id ?? '') && meta !== notFound
 	};
 }

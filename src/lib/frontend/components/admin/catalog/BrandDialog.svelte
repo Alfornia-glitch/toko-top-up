@@ -97,7 +97,9 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-lg">
+	<Dialog.Content
+		class="max-h-[calc(100svh-2rem)] overflow-y-auto max-md:max-w-[calc(100%-1rem)] sm:max-w-lg"
+	>
 		<Dialog.Header>
 			<Dialog.Title
 				>{brand
@@ -195,10 +197,16 @@
 			{/if}
 
 			<Dialog.Footer>
-				<Button type="button" variant="outline" onclick={() => (open = false)} disabled={saving}>
+				<Button
+					class="max-md:w-full"
+					type="button"
+					variant="outline"
+					onclick={() => (open = false)}
+					disabled={saving}
+				>
 					{m.common_cancel()}
 				</Button>
-				<Button type="submit" disabled={saving}>
+				<Button class="max-md:w-full" type="submit" disabled={saving}>
 					{saving
 						? m.common_saving()
 						: brand

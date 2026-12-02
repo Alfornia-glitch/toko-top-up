@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
-	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
+	import DataTable, { type DataTableColumn } from '#lib/frontend/components/admin/DataTable.svelte';
 	import StatusBadge from '#lib/frontend/components/admin/StatusBadge.svelte';
 	import { Badge, type BadgeVariant } from '#lib/frontend/components/ui/badge/index.ts';
 	import * as Card from '#lib/frontend/components/ui/card/index.ts';
@@ -23,13 +23,13 @@
 		createdAt: string;
 	};
 
-	const columns = $derived([
-		{ key: 'name', label: m.common_name() },
-		{ key: 'email', label: m.common_email() },
-		{ key: 'role', label: m.admin_super_col_role() },
-		{ key: 'banned', label: m.admin_super_users_col_banned() },
-		{ key: 'emailVerified', label: m.admin_super_users_col_verified() },
-		{ key: 'createdAt', label: m.admin_super_col_joined() }
+	const columns = $derived<DataTableColumn[]>([
+		{ key: 'name', label: m.common_name(), mobile: 'title' },
+		{ key: 'email', label: m.common_email(), mobile: 'subtitle' },
+		{ key: 'role', label: m.admin_super_col_role(), mobile: 'badge' },
+		{ key: 'banned', label: m.admin_super_users_col_banned(), mobile: 'meta' },
+		{ key: 'emailVerified', label: m.admin_super_users_col_verified(), mobile: 'meta' },
+		{ key: 'createdAt', label: m.admin_super_col_joined(), mobile: 'meta' }
 	]);
 
 	const pageSize = 25;
@@ -106,7 +106,7 @@
 
 <div class="space-y-6">
 	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">{m.admin_super_users_title()}</h1>
+		<h1 class="text-xl font-semibold tracking-tight md:text-2xl">{m.admin_super_users_title()}</h1>
 		<p class="text-sm text-muted-foreground">{m.admin_super_users_subtitle()}</p>
 	</div>
 
@@ -120,7 +120,7 @@
 	{/if}
 
 	<Card.Root>
-		<Card.Content class="grid gap-3 sm:grid-cols-2">
+		<Card.Content class="grid gap-3 max-md:p-4 sm:grid-cols-2">
 			<div class="space-y-1.5">
 				<Label for="user-search">{m.common_search()}</Label>
 				<Input

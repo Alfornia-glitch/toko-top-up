@@ -3,13 +3,15 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { errorMessage, statusLabel } from '#lib/frontend/i18n/index.ts';
 	import { onDestroy, onMount } from 'svelte';
-	import { RotateCcw } from '@lucide/svelte';
+	import { RotateCcw, SlidersHorizontal } from '@lucide/svelte';
 	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
 	import StatusBadge from '#lib/frontend/components/admin/StatusBadge.svelte';
+	import { Button } from '#lib/frontend/components/ui/button/index.ts';
 	import * as Card from '#lib/frontend/components/ui/card/index.ts';
 	import { Input } from '#lib/frontend/components/ui/input/index.ts';
 	import { Label } from '#lib/frontend/components/ui/label/index.ts';
 	import * as Select from '#lib/frontend/components/ui/select/index.ts';
+	import * as Sheet from '#lib/frontend/components/ui/sheet/index.ts';
 
 	type ReturnRow = {
 		id: string;
@@ -30,14 +32,34 @@
 	};
 
 	const columns = $derived([
-		{ key: 'id', label: m.admin_ops_returns_col_return() },
-		{ key: 'orderNumber', label: m.common_order() },
-		{ key: 'productName', label: m.common_product(), class: 'hidden md:table-cell' },
-		{ key: 'customer', label: m.common_customer() },
-		{ key: 'type', label: m.admin_ops_returns_type(), class: 'hidden md:table-cell' },
-		{ key: 'status', label: m.common_status() },
-		{ key: 'refundAmount', label: m.admin_ops_returns_col_refund(), class: 'text-right' },
-		{ key: 'createdAt', label: m.admin_ops_returns_col_created(), class: 'hidden md:table-cell' }
+		{ key: 'id', label: m.admin_ops_returns_col_return(), mobile: 'title' as const },
+		{ key: 'orderNumber', label: m.common_order(), mobile: 'meta' as const },
+		{
+			key: 'productName',
+			label: m.common_product(),
+			class: 'hidden md:table-cell',
+			mobile: 'subtitle' as const
+		},
+		{ key: 'customer', label: m.common_customer(), mobile: 'meta' as const },
+		{
+			key: 'type',
+			label: m.admin_ops_returns_type(),
+			class: 'hidden md:table-cell',
+			mobile: 'meta' as const
+		},
+		{ key: 'status', label: m.common_status(), mobile: 'badge' as const },
+		{
+			key: 'refundAmount',
+			label: m.admin_ops_returns_col_refund(),
+			class: 'text-right',
+			mobile: 'meta' as const
+		},
+		{
+			key: 'createdAt',
+			label: m.admin_ops_returns_col_created(),
+			class: 'hidden md:table-cell',
+			mobile: 'meta' as const
+		}
 	]);
 
 	const returnStatuses = ['requested', 'approved', 'rejected', 'received', 'refunded', 'completed'];
@@ -51,6 +73,11 @@
 	let q = $state('');
 	let statusFilter = $state('all');
 	let typeFilter = $state('all');
+	let filterOpen = $state(false);
+
+	const activeFilterCount = $derived(
+		[statusFilter, typeFilter].filter((value) => value !== 'all').length
+	);
 
 	let page = $state(1);
 	let total = $state(0);
@@ -113,6 +140,13 @@
 		void loadReturns();
 	}
 
+	function clearFilters() {
+		statusFilter = 'all';
+		typeFilter = 'all';
+		page = 1;
+		void loadReturns();
+	}
+
 	function handlePageChange(nextPage: number) {
 		page = nextPage;
 		void loadReturns();
@@ -127,10 +161,52 @@
 	}
 </script>
 
-<div class="space-y-6">
+{#snippet filterFields(prefix: string)}
+	<div class="min-w-0 space-y-1.5">
+		<Label for={`${prefix}-status-filter`}>{m.common_status()}</Label>
+		<Select.Root type="single" value={statusFilter} onValueChange={handleStatusChange}>
+			<Select.Trigger id={`${prefix}-status-filter`} class="w-full max-md:h-10">
+				<Select.Value placeholder={m.common_all_statuses()} />
+			</Select.Trigger>
+			<Select.Content>
+				<Select.Item value="all" label={m.common_all_statuses()}>
+					{m.common_all_statuses()}
+				</Select.Item>
+				{#each returnStatuses as option (option)}
+					<Select.Item value={option} label={statusLabel('return', option)}>
+						{statusLabel('return', option)}
+					</Select.Item>
+				{/each}
+			</Select.Content>
+		</Select.Root>
+	</div>
+
+	<div class="min-w-0 space-y-1.5">
+		<Label for={`${prefix}-type-filter`}>{m.admin_ops_returns_type()}</Label>
+		<Select.Root type="single" value={typeFilter} onValueChange={handleTypeChange}>
+			<Select.Trigger id={`${prefix}-type-filter`} class="w-full max-md:h-10">
+				<Select.Value placeholder={m.admin_ops_returns_all_types()} />
+			</Select.Trigger>
+			<Select.Content>
+				<Select.Item value="all" label={m.admin_ops_returns_all_types()}>
+					{m.admin_ops_returns_all_types()}
+				</Select.Item>
+				{#each ['return', 'exchange'] as option (option)}
+					<Select.Item value={option} label={statusLabel('return_type', option)}>
+						{statusLabel('return_type', option)}
+					</Select.Item>
+				{/each}
+			</Select.Content>
+		</Select.Root>
+	</div>
+{/snippet}
+
+<div class="space-y-4 md:space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_ops_returns_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+				{m.admin_ops_returns_title()}
+			</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_ops_returns_subtitle()}</p>
 		</div>
 		<div class="flex items-center gap-2 text-sm text-muted-foreground">
@@ -149,56 +225,43 @@
 	{/if}
 
 	<Card.Root>
-		<Card.Content class="grid gap-3 sm:grid-cols-3">
-			<div class="space-y-1.5">
-				<Label for="return-search">{m.common_search()}</Label>
+		<Card.Content class="flex items-end gap-2 md:grid md:grid-cols-3 md:gap-3">
+			<div class="min-w-0 flex-1 space-y-1.5 md:flex-none">
+				<Label for="return-search" class="max-md:sr-only">{m.common_search()}</Label>
 				<Input
 					id="return-search"
 					bind:value={q}
 					oninput={handleSearch}
 					placeholder={m.admin_ops_returns_search_placeholder()}
+					class="max-md:h-10"
 				/>
 			</div>
 
-			<div class="space-y-1.5">
-				<Label for="return-status-filter">{m.common_status()}</Label>
-				<Select.Root type="single" value={statusFilter} onValueChange={handleStatusChange}>
-					<Select.Trigger id="return-status-filter" class="w-full">
-						<Select.Value placeholder={m.common_all_statuses()} />
-					</Select.Trigger>
-					<Select.Content>
-						<Select.Item value="all" label={m.common_all_statuses()}>
-							{m.common_all_statuses()}
-						</Select.Item>
-						{#each returnStatuses as option (option)}
-							<Select.Item value={option} label={statusLabel('return', option)}>
-								{statusLabel('return', option)}
-							</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
-			</div>
+			<Button variant="outline" class="h-10 shrink-0 md:hidden" onclick={() => (filterOpen = true)}>
+				<SlidersHorizontal class="size-4" />
+				{m.common_filter()}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+			</Button>
 
-			<div class="space-y-1.5">
-				<Label for="return-type-filter">{m.admin_ops_returns_type()}</Label>
-				<Select.Root type="single" value={typeFilter} onValueChange={handleTypeChange}>
-					<Select.Trigger id="return-type-filter" class="w-full">
-						<Select.Value placeholder={m.admin_ops_returns_all_types()} />
-					</Select.Trigger>
-					<Select.Content>
-						<Select.Item value="all" label={m.admin_ops_returns_all_types()}>
-							{m.admin_ops_returns_all_types()}
-						</Select.Item>
-						{#each ['return', 'exchange'] as option (option)}
-							<Select.Item value={option} label={statusLabel('return_type', option)}>
-								{statusLabel('return_type', option)}
-							</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
+			<div class="contents max-md:hidden">
+				{@render filterFields('return')}
 			</div>
 		</Card.Content>
 	</Card.Root>
+
+	<Sheet.Root bind:open={filterOpen}>
+		<Sheet.Content side="bottom" class="max-h-[85svh] gap-0 rounded-t-xl p-0">
+			<Sheet.Header class="border-b p-4 pr-12">
+				<Sheet.Title>{m.common_filters()}</Sheet.Title>
+			</Sheet.Header>
+			<div class="grid gap-4 overflow-y-auto p-4">
+				{@render filterFields('return-sheet')}
+			</div>
+			<Sheet.Footer class="grid grid-cols-2 gap-2 border-t p-4">
+				<Button variant="outline" class="h-10" onclick={clearFilters}>{m.common_clear()}</Button>
+				<Button class="h-10" onclick={() => (filterOpen = false)}>{m.common_apply()}</Button>
+			</Sheet.Footer>
+		</Sheet.Content>
+	</Sheet.Root>
 
 	<DataTable
 		{columns}

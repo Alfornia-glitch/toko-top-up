@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
 	import { Download, LoaderCircle } from '@lucide/svelte';
-	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
+	import DataTable, { type DataTableColumn } from '#lib/frontend/components/admin/DataTable.svelte';
 	import StatusBadge from '#lib/frontend/components/admin/StatusBadge.svelte';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
 	import * as Card from '#lib/frontend/components/ui/card/index.ts';
@@ -24,20 +24,22 @@
 		updatedAt: string;
 	};
 
-	const columns = $derived([
-		{ key: 'email', label: m.common_email() },
-		{ key: 'status', label: m.common_status() },
+	const columns = $derived<DataTableColumn[]>([
+		{ key: 'email', label: m.common_email(), mobile: 'title' },
+		{ key: 'status', label: m.common_status(), mobile: 'badge' },
 		{
 			key: 'source',
 			label: m.admin_catalog_newsletter_col_source(),
+			mobile: 'meta',
 			class: 'hidden md:table-cell'
 		},
 		{
 			key: 'createdAt',
 			label: m.admin_catalog_newsletter_col_subscribed(),
+			mobile: 'meta',
 			class: 'hidden md:table-cell'
 		},
-		{ key: 'actions', label: '', class: 'text-right' }
+		{ key: 'actions', label: '', class: 'text-right', mobile: 'actions' }
 	]);
 
 	const pageSize = 25;
@@ -198,10 +200,12 @@
 <div class="space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_catalog_newsletter_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+				{m.admin_catalog_newsletter_title()}
+			</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_catalog_newsletter_subtitle()}</p>
 		</div>
-		<Button variant="outline" onclick={exportCsv} disabled={exporting}>
+		<Button variant="outline" class="max-md:w-full" onclick={exportCsv} disabled={exporting}>
 			{#if exporting}
 				<LoaderCircle class="size-4 animate-spin" />
 				{m.admin_catalog_newsletter_exporting()}
@@ -227,6 +231,7 @@
 				<Label for="newsletter-search">{m.common_search()}</Label>
 				<Input
 					id="newsletter-search"
+					class="max-md:h-10"
 					bind:value={q}
 					oninput={handleSearch}
 					placeholder={m.admin_catalog_newsletter_search_placeholder()}
@@ -236,7 +241,7 @@
 			<div class="space-y-1.5">
 				<Label for="newsletter-status-filter">{m.common_status()}</Label>
 				<Select.Root type="single" value={statusFilter} onValueChange={handleStatusChange}>
-					<Select.Trigger id="newsletter-status-filter" class="w-full">
+					<Select.Trigger id="newsletter-status-filter" class="w-full max-md:h-10">
 						<Select.Value placeholder={m.common_all_statuses()} />
 					</Select.Trigger>
 					<Select.Content>
@@ -280,6 +285,7 @@
 						size="sm"
 						disabled={busyId === String(row.id)}
 						onclick={() => toggleStatus(row)}
+						class="max-md:h-10"
 					>
 						{row.status === 'subscribed'
 							? m.admin_catalog_newsletter_unsubscribe()

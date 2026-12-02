@@ -4,7 +4,7 @@
 	import { errorMessage } from '#lib/frontend/i18n/index.ts';
 	import { roleLabel } from '#lib/frontend/i18n/labels.ts';
 	import { formatDate } from '#lib/frontend/modules/commerce/format.ts';
-	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
+	import DataTable, { type DataTableColumn } from '#lib/frontend/components/admin/DataTable.svelte';
 	import StatusBadge from '#lib/frontend/components/admin/StatusBadge.svelte';
 	import { Badge, type BadgeVariant } from '#lib/frontend/components/ui/badge/index.ts';
 
@@ -17,12 +17,12 @@
 		createdAt: string;
 	};
 
-	const columns = $derived([
-		{ key: 'name', label: m.common_name() },
-		{ key: 'email', label: m.common_email() },
-		{ key: 'role', label: m.admin_super_col_role() },
-		{ key: 'banned', label: m.common_status() },
-		{ key: 'createdAt', label: m.admin_super_col_joined() }
+	const columns = $derived<DataTableColumn[]>([
+		{ key: 'name', label: m.common_name(), mobile: 'title' },
+		{ key: 'email', label: m.common_email(), mobile: 'subtitle' },
+		{ key: 'role', label: m.admin_super_col_role(), mobile: 'badge' },
+		{ key: 'banned', label: m.common_status(), mobile: 'meta' },
+		{ key: 'createdAt', label: m.admin_super_col_joined(), mobile: 'meta' }
 	]);
 
 	let admins = $state<AdminRow[]>([]);
@@ -58,7 +58,7 @@
 
 <div class="space-y-6">
 	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">{m.admin_super_admins_title()}</h1>
+		<h1 class="text-xl font-semibold tracking-tight md:text-2xl">{m.admin_super_admins_title()}</h1>
 		<p class="text-sm text-muted-foreground">{m.admin_super_admins_subtitle()}</p>
 	</div>
 

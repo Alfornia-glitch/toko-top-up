@@ -105,14 +105,14 @@
 </script>
 
 <form class="space-y-6" onsubmit={save}>
-	<div class="flex flex-wrap items-start justify-between gap-3">
+	<div class="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-start md:justify-between">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
 				{isNew ? m.admin_super_forms_new_title() : m.admin_super_forms_edit_title()}
 			</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_super_forms_editor_desc()}</p>
 		</div>
-		<div class="flex items-center gap-2">
+		<div class="flex items-center gap-2 max-md:[&>*]:h-10 max-md:[&>*]:flex-1">
 			<Button type="button" variant="outline" href="/admin/super/forms">
 				{m.common_back()}
 			</Button>

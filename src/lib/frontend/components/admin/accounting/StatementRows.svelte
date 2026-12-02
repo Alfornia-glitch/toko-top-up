@@ -22,33 +22,29 @@
 	}
 </script>
 
-<tr class="bg-muted/40">
-	<th
-		colspan="2"
-		scope="colgroup"
-		class="px-4 py-2 text-left text-xs font-semibold tracking-wide uppercase"
-	>
-		{title}
-	</th>
-</tr>
+<div class="bg-muted/40 px-4 py-2 text-xs font-semibold tracking-wide uppercase">{title}</div>
 {#each section.lines as line, index (line.accountId ?? `${line.code}-${index}`)}
-	<tr class="border-b border-border/50">
-		<td class="py-1.5 pr-3 pl-8">
+	<div
+		class="flex items-baseline justify-between gap-3 border-b border-border/50 py-2.5 pr-4 pl-6 text-sm md:py-1.5 md:pl-8"
+	>
+		<span class="min-w-0">
 			{#if line.code}
 				<span class="mr-2 font-mono text-xs text-muted-foreground">{line.code}</span>
 			{/if}
 			{#if line.accountId}
-				<a href={ledgerHref(line.accountId)} class="hover:underline print:no-underline"
+				<a href={ledgerHref(line.accountId)} class="break-words hover:underline print:no-underline"
 					>{line.name}</a
 				>
 			{:else}
 				<span class="italic">{line.name}</span>
 			{/if}
-		</td>
-		<td class="px-4 py-1.5 text-right tabular-nums">{amount(line.amount)}</td>
-	</tr>
+		</span>
+		<span class="shrink-0 text-right tabular-nums">{amount(line.amount)}</span>
+	</div>
 {/each}
-<tr class="border-b font-semibold">
-	<td class="py-2 pr-3 pl-4">{totalLabel}</td>
-	<td class="border-t px-4 py-2 text-right tabular-nums">{amount(section.total)}</td>
-</tr>
+<div
+	class="flex items-baseline justify-between gap-3 border-t py-2.5 pr-4 pl-4 text-sm font-semibold md:py-2"
+>
+	<span>{totalLabel}</span>
+	<span class="shrink-0 text-right tabular-nums">{amount(section.total)}</span>
+</div>

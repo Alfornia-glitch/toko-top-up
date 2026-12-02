@@ -3,7 +3,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { errorMessage, statusLabel } from '#lib/frontend/i18n/index.ts';
 	import { onDestroy, onMount } from 'svelte';
-	import { ShoppingCart } from '@lucide/svelte';
+	import { ShoppingCart, SlidersHorizontal } from '@lucide/svelte';
 	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
 	import StatusBadge from '#lib/frontend/components/admin/StatusBadge.svelte';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
@@ -11,6 +11,7 @@
 	import { Input } from '#lib/frontend/components/ui/input/index.ts';
 	import { Label } from '#lib/frontend/components/ui/label/index.ts';
 	import * as Select from '#lib/frontend/components/ui/select/index.ts';
+	import * as Sheet from '#lib/frontend/components/ui/sheet/index.ts';
 
 	type OrderRow = {
 		id: string;
@@ -27,17 +28,34 @@
 	};
 
 	const columns = $derived([
-		{ key: 'orderNumber', label: m.common_order(), sortable: true },
-		{ key: 'customer', label: m.common_customer() },
-		{ key: 'status', label: m.common_status() },
-		{ key: 'paymentStatus', label: m.common_payment(), class: 'hidden md:table-cell' },
+		{ key: 'orderNumber', label: m.common_order(), sortable: true, mobile: 'title' as const },
+		{ key: 'customer', label: m.common_customer(), mobile: 'subtitle' as const },
+		{ key: 'status', label: m.common_status(), mobile: 'badge' as const },
+		{
+			key: 'paymentStatus',
+			label: m.common_payment(),
+			class: 'hidden md:table-cell',
+			mobile: 'meta' as const
+		},
 		{
 			key: 'fulfillmentStatus',
 			label: m.admin_ops_orders_col_fulfillment(),
-			class: 'hidden md:table-cell'
+			class: 'hidden md:table-cell',
+			mobile: 'meta' as const
 		},
-		{ key: 'total', label: m.common_total(), sortable: true, class: 'text-right' },
-		{ key: 'placedAt', label: m.admin_ops_orders_col_placed(), sortable: true }
+		{
+			key: 'total',
+			label: m.common_total(),
+			sortable: true,
+			class: 'text-right',
+			mobile: 'meta' as const
+		},
+		{
+			key: 'placedAt',
+			label: m.admin_ops_orders_col_placed(),
+			sortable: true,
+			mobile: 'meta' as const
+		}
 	]);
 
 	const orderStatuses = [
@@ -62,6 +80,11 @@
 	let statusFilter = $state('all');
 	let paymentFilter = $state('all');
 	let fulfillmentFilter = $state('all');
+	let filterOpen = $state(false);
+
+	const activeFilterCount = $derived(
+		[statusFilter, paymentFilter, fulfillmentFilter].filter((value) => value !== 'all').length
+	);
 
 	let page = $state(1);
 	let total = $state(0);
@@ -134,6 +157,14 @@
 		void loadOrders();
 	}
 
+	function clearFilters() {
+		statusFilter = 'all';
+		paymentFilter = 'all';
+		fulfillmentFilter = 'all';
+		page = 1;
+		void loadOrders();
+	}
+
 	function handleSort(key: string) {
 		if (sortKey === key) {
 			sortDir = sortDir === 'asc' ? 'desc' : 'asc';
@@ -152,10 +183,69 @@
 	}
 </script>
 
-<div class="space-y-6">
+{#snippet filterFields(prefix: string)}
+	<div class="min-w-0 space-y-1.5">
+		<Label for={`${prefix}-status-filter`}>{m.common_status()}</Label>
+		<Select.Root type="single" value={statusFilter} onValueChange={handleStatusChange}>
+			<Select.Trigger id={`${prefix}-status-filter`} class="w-full max-md:h-10">
+				<Select.Value placeholder={m.common_all_statuses()} />
+			</Select.Trigger>
+			<Select.Content>
+				<Select.Item value="all" label={m.common_all_statuses()}
+					>{m.common_all_statuses()}</Select.Item
+				>
+				{#each orderStatuses as option (option)}
+					<Select.Item value={option} label={statusLabel('order', option)}>
+						{statusLabel('order', option)}
+					</Select.Item>
+				{/each}
+			</Select.Content>
+		</Select.Root>
+	</div>
+
+	<div class="min-w-0 space-y-1.5">
+		<Label for={`${prefix}-payment-filter`}>{m.common_payment()}</Label>
+		<Select.Root type="single" value={paymentFilter} onValueChange={handlePaymentChange}>
+			<Select.Trigger id={`${prefix}-payment-filter`} class="w-full max-md:h-10">
+				<Select.Value placeholder={m.admin_ops_orders_all_payments()} />
+			</Select.Trigger>
+			<Select.Content>
+				<Select.Item value="all" label={m.admin_ops_orders_all_payments()}>
+					{m.admin_ops_orders_all_payments()}
+				</Select.Item>
+				{#each paymentStatuses as option (option)}
+					<Select.Item value={option} label={statusLabel('payment', option)}>
+						{statusLabel('payment', option)}
+					</Select.Item>
+				{/each}
+			</Select.Content>
+		</Select.Root>
+	</div>
+
+	<div class="min-w-0 space-y-1.5">
+		<Label for={`${prefix}-fulfillment-filter`}>{m.admin_ops_orders_col_fulfillment()}</Label>
+		<Select.Root type="single" value={fulfillmentFilter} onValueChange={handleFulfillmentChange}>
+			<Select.Trigger id={`${prefix}-fulfillment-filter`} class="w-full max-md:h-10">
+				<Select.Value placeholder={m.admin_ops_orders_all_fulfillment()} />
+			</Select.Trigger>
+			<Select.Content>
+				<Select.Item value="all" label={m.admin_ops_orders_all_fulfillment()}>
+					{m.admin_ops_orders_all_fulfillment()}
+				</Select.Item>
+				{#each fulfillmentStatuses as option (option)}
+					<Select.Item value={option} label={statusLabel('fulfillment', option)}>
+						{statusLabel('fulfillment', option)}
+					</Select.Item>
+				{/each}
+			</Select.Content>
+		</Select.Root>
+	</div>
+{/snippet}
+
+<div class="space-y-4 md:space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.common_orders()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">{m.common_orders()}</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_ops_orders_subtitle()}</p>
 		</div>
 		<div class="flex items-center gap-2 text-sm text-muted-foreground">
@@ -174,79 +264,43 @@
 	{/if}
 
 	<Card.Root>
-		<Card.Content class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-			<div class="space-y-1.5">
-				<Label for="order-search">{m.common_search()}</Label>
+		<Card.Content class="flex items-end gap-2 md:grid md:grid-cols-2 md:gap-3 lg:grid-cols-4">
+			<div class="min-w-0 flex-1 space-y-1.5 md:flex-none">
+				<Label for="order-search" class="max-md:sr-only">{m.common_search()}</Label>
 				<Input
 					id="order-search"
 					bind:value={q}
 					oninput={handleSearch}
 					placeholder={m.admin_ops_orders_search_placeholder()}
+					class="max-md:h-10"
 				/>
 			</div>
 
-			<div class="space-y-1.5">
-				<Label for="order-status-filter">{m.common_status()}</Label>
-				<Select.Root type="single" value={statusFilter} onValueChange={handleStatusChange}>
-					<Select.Trigger id="order-status-filter" class="w-full">
-						<Select.Value placeholder={m.common_all_statuses()} />
-					</Select.Trigger>
-					<Select.Content>
-						<Select.Item value="all" label={m.common_all_statuses()}
-							>{m.common_all_statuses()}</Select.Item
-						>
-						{#each orderStatuses as option (option)}
-							<Select.Item value={option} label={statusLabel('order', option)}>
-								{statusLabel('order', option)}
-							</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
-			</div>
+			<Button variant="outline" class="h-10 shrink-0 md:hidden" onclick={() => (filterOpen = true)}>
+				<SlidersHorizontal class="size-4" />
+				{m.common_filter()}{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+			</Button>
 
-			<div class="space-y-1.5">
-				<Label for="order-payment-filter">{m.common_payment()}</Label>
-				<Select.Root type="single" value={paymentFilter} onValueChange={handlePaymentChange}>
-					<Select.Trigger id="order-payment-filter" class="w-full">
-						<Select.Value placeholder={m.admin_ops_orders_all_payments()} />
-					</Select.Trigger>
-					<Select.Content>
-						<Select.Item value="all" label={m.admin_ops_orders_all_payments()}>
-							{m.admin_ops_orders_all_payments()}
-						</Select.Item>
-						{#each paymentStatuses as option (option)}
-							<Select.Item value={option} label={statusLabel('payment', option)}>
-								{statusLabel('payment', option)}
-							</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
-			</div>
-
-			<div class="space-y-1.5">
-				<Label for="order-fulfillment-filter">{m.admin_ops_orders_col_fulfillment()}</Label>
-				<Select.Root
-					type="single"
-					value={fulfillmentFilter}
-					onValueChange={handleFulfillmentChange}
-				>
-					<Select.Trigger id="order-fulfillment-filter" class="w-full">
-						<Select.Value placeholder={m.admin_ops_orders_all_fulfillment()} />
-					</Select.Trigger>
-					<Select.Content>
-						<Select.Item value="all" label={m.admin_ops_orders_all_fulfillment()}>
-							{m.admin_ops_orders_all_fulfillment()}
-						</Select.Item>
-						{#each fulfillmentStatuses as option (option)}
-							<Select.Item value={option} label={statusLabel('fulfillment', option)}>
-								{statusLabel('fulfillment', option)}
-							</Select.Item>
-						{/each}
-					</Select.Content>
-				</Select.Root>
+			<div class="contents max-md:hidden">
+				{@render filterFields('order')}
 			</div>
 		</Card.Content>
 	</Card.Root>
+
+	<Sheet.Root bind:open={filterOpen}>
+		<Sheet.Content side="bottom" class="max-h-[85svh] gap-0 rounded-t-xl p-0">
+			<Sheet.Header class="border-b p-4 pr-12">
+				<Sheet.Title>{m.common_filters()}</Sheet.Title>
+			</Sheet.Header>
+			<div class="grid gap-4 overflow-y-auto p-4">
+				{@render filterFields('order-sheet')}
+			</div>
+			<Sheet.Footer class="grid grid-cols-2 gap-2 border-t p-4">
+				<Button variant="outline" class="h-10" onclick={clearFilters}>{m.common_clear()}</Button>
+				<Button class="h-10" onclick={() => (filterOpen = false)}>{m.common_apply()}</Button>
+			</Sheet.Footer>
+		</Sheet.Content>
+	</Sheet.Root>
 
 	<DataTable
 		{columns}

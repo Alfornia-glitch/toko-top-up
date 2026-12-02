@@ -62,14 +62,14 @@
 	<ErrorAlert message={error} />
 
 	<Card.Root>
-		<Card.Content class="overflow-x-auto px-0">
+		<Card.Content class="px-0">
 			{#if loading}
 				<div class="space-y-3 px-6">
 					{#each Array(8) as _, index (index)}<Skeleton class="h-4 w-full" />{/each}
 				</div>
 			{:else if report}
-				<table class="w-full min-w-[640px] text-sm">
-					<tbody>
+				<div class="text-sm">
+					<div>
 						<StatementRows
 							title={m.admin_accounting_is_revenue()}
 							section={report.revenue}
@@ -132,8 +132,8 @@
 							label={m.admin_accounting_is_net_profit()}
 							value={report.netProfit}
 						/>
-					</tbody>
-				</table>
+					</div>
+				</div>
 			{/if}
 		</Card.Content>
 	</Card.Root>

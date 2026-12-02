@@ -24,10 +24,16 @@ export const GET: RequestHandler = async (event) => {
 			if (page * PAGE_SIZE >= list.total) break;
 		}
 		const categories = unwrap(await storefront.listCategories());
+		// Drafts are unpublished and stay out of the sitemap.
+		const help = await storefront.getHelpContent();
+		const articleSlugs = help.ok
+			? help.value.articles.filter((article) => article.published).map((article) => article.slug)
+			: [];
 
 		catalogPaths.push(
 			...categories.map((category) => `/categories/${encodeURIComponent(category.slug)}`),
-			...productSlugs.map((slug) => `/products/${encodeURIComponent(slug)}`)
+			...productSlugs.map((slug) => `/products/${encodeURIComponent(slug)}`),
+			...articleSlugs.map((slug) => `/help/${encodeURIComponent(slug)}`)
 		);
 	}
 

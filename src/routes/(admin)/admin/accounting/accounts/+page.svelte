@@ -28,6 +28,7 @@
 	import { Label } from '#lib/frontend/components/ui/label/index.ts';
 	import * as Select from '#lib/frontend/components/ui/select/index.ts';
 	import { Skeleton } from '#lib/frontend/components/ui/skeleton/index.ts';
+	import { cn } from '#lib/frontend/utils.ts';
 	import * as Table from '#lib/frontend/components/ui/table/index.ts';
 
 	let accounts = $state<AccountWithBalance[]>([]);
@@ -87,7 +88,9 @@
 <div class="space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_accounting_accounts_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+				{m.admin_accounting_accounts_title()}
+			</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_accounting_accounts_subtitle()}</p>
 		</div>
 		<Button onclick={openAdd}>
@@ -135,7 +138,81 @@
 		</Card.Content>
 	</Card.Root>
 
-	<div class="overflow-hidden rounded-lg border bg-card">
+	<!-- Mobile: grouped account cards -->
+	<div class="space-y-5 md:hidden">
+		{#if loading}
+			<div class="space-y-3 rounded-xl border bg-card p-3">
+				{#each Array(4) as _, index (index)}<Skeleton class="h-10 w-full" />{/each}
+			</div>
+		{:else if groups.length === 0}
+			<div class="rounded-xl border bg-card px-4 py-10 text-center text-sm text-muted-foreground">
+				{m.admin_accounting_accounts_empty()}
+			</div>
+		{:else}
+			{#each groups as group (group.type)}
+				<section class="space-y-2">
+					<h2 class="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+						{accountTypeLabel(group.type)}
+					</h2>
+					<ul class="divide-y overflow-hidden rounded-xl border bg-card">
+						{#each group.items as account (account.id)}
+							<li class={cn('space-y-2 p-3', !account.active && 'opacity-60')}>
+								<div class="flex items-start justify-between gap-3">
+									<div class="min-w-0">
+										<p class="font-mono text-xs text-muted-foreground">{account.code}</p>
+										<p class="font-medium break-words">{account.name}</p>
+									</div>
+									<MoneyCell value={account.balance} />
+								</div>
+								<div class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+									<span>{subtypeLabel(account.subtype)}</span>
+									<span aria-hidden="true">·</span>
+									<span>{normalBalanceLabel(account.normalBalance)}</span>
+									{#if account.isSystem}
+										<Badge variant="secondary">
+											<Lock />
+											{m.admin_accounting_account_system()}
+										</Badge>
+									{/if}
+									{#if account.isCash}
+										<Badge variant="success">{m.common_yes()}</Badge>
+									{/if}
+									{#if !account.active}
+										<Badge variant="outline">{m.common_inactive()}</Badge>
+									{/if}
+								</div>
+								<div class="flex justify-end gap-1">
+									<Button
+										variant="ghost"
+										size="icon"
+										class="size-10"
+										href={`${ACCOUNTING_BASE}/reports/ledger?accountId=${account.id}`}
+										aria-label={m.admin_accounting_view_ledger()}
+										title={m.admin_accounting_view_ledger()}
+									>
+										<BookOpen class="size-4" />
+									</Button>
+									<Button
+										variant="ghost"
+										size="icon"
+										class="size-10"
+										onclick={() => openEdit(account)}
+										aria-label={m.common_edit()}
+										title={m.common_edit()}
+									>
+										<Pencil class="size-4" />
+									</Button>
+								</div>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/each}
+		{/if}
+	</div>
+
+	<!-- Desktop: table -->
+	<div class="hidden overflow-hidden rounded-lg border bg-card md:block">
 		<Table.Root>
 			<Table.Header>
 				<Table.Row>

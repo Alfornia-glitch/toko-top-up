@@ -142,8 +142,10 @@
 		<div class="grid gap-3">
 			{#each drafts as draft, index (draft.key)}
 				{@const prefix = `${uid}-field-${draft.key}`}
-				<Card.Root class="gap-4 py-4">
-					<Card.Content class="grid gap-4 px-4">
+				<Card.Root
+					class="gap-3 py-3 md:gap-4 md:py-4 max-md:[&_button[role=combobox]]:h-10 max-md:[&_input]:h-10"
+				>
+					<Card.Content class="grid gap-3 px-3 md:gap-4 md:px-4">
 						<div class="flex items-center justify-between gap-2">
 							<span class="text-sm font-medium text-muted-foreground">
 								{m.admin_super_account_form_field_n({ position: index + 1 })}
@@ -182,7 +184,7 @@
 							</div>
 						</div>
 
-						<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+						<div class="grid gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-4">
 							<Field.Field>
 								<Field.Label for="{prefix}-label">{m.admin_super_account_form_label()}</Field.Label>
 								<Input
@@ -231,7 +233,7 @@
 							</Field.Field>
 						</div>
 
-						<div class="grid gap-4 sm:grid-cols-2">
+						<div class="grid gap-3 sm:grid-cols-2 md:gap-4">
 							<Field.Field>
 								<Field.Label for="{prefix}-placeholder">
 									{m.admin_super_account_form_placeholder()}
@@ -265,7 +267,13 @@
 	{/if}
 
 	<div class="flex flex-wrap items-center justify-between gap-2">
-		<Button type="button" variant="outline" onclick={addField} disabled={drafts.length >= max}>
+		<Button
+			type="button"
+			variant="outline"
+			onclick={addField}
+			disabled={drafts.length >= max}
+			class="h-10 w-full md:h-9 md:w-auto"
+		>
 			<Plus class="size-4" />
 			{m.admin_super_account_form_add()}
 		</Button>

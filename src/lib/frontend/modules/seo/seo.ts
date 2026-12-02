@@ -7,6 +7,7 @@ import {
 	type SeoSettings
 } from '#shared/seo.ts';
 import { formatMoney } from '../commerce/format.ts';
+import { localize, type HelpArticle, type HelpLocale } from '#shared/help.ts';
 
 /** Used until the store name loads; the live name comes from site settings. */
 export const DEFAULT_SITE_NAME = 'Shopix';
@@ -88,14 +89,6 @@ const PAGE_COPY: Record<
 		title: () => m.storefront_seo_help_title(),
 		description: (site) => m.storefront_seo_help_description({ site })
 	},
-	'/help/shipping': {
-		title: () => m.storefront_seo_shipping_title(),
-		description: (site) => m.storefront_seo_shipping_description({ site })
-	},
-	'/help/purchase-protection': {
-		title: () => m.storefront_seo_protection_title(),
-		description: (site) => m.storefront_seo_protection_description({ site })
-	},
 	'/privacy-policy': {
 		title: () => m.storefront_seo_privacy_title(),
 		description: (site) => m.storefront_seo_privacy_description({ site })
@@ -103,7 +96,12 @@ const PAGE_COPY: Record<
 };
 
 /** Route ids whose page component renders its own `<Seo>` from loaded data. */
-export const DYNAMIC_SEO_ROUTES = new Set(['/products/[slug]', '/categories/[slug]']);
+export const DYNAMIC_SEO_ROUTES = new Set([
+	'/products/[slug]',
+	'/categories/[slug]',
+	'/help',
+	'/help/[slug]'
+]);
 
 function isKnownPage(routeId: string | null): routeId is SeoPageKey {
 	return SEO_PAGE_KEYS.some((key) => key === routeId);
@@ -308,6 +306,67 @@ export function categoryMeta(
 		},
 		seo
 	);
+}
+
+/**
+ * Help article meta: the article's SEO title (else its title) in the title template, its SEO
+ * description (else its summary), and its cover image as the share image. The text follows the
+ * request locale, so the caller must not cache the shell.
+ */
+export function helpArticleMeta(
+	article: HelpArticle,
+	siteName: string,
+	seo: SeoSettings,
+	locale: HelpLocale
+): PageMeta {
+	const pageTitle =
+		(article.seoTitle && localize(article.seoTitle, locale)) || localize(article.title, locale);
+	const summary =
+		(article.seoDescription && localize(article.seoDescription, locale)) ||
+		localize(article.summary, locale);
+
+	return withSiteRules(
+		{
+			title: applyTemplate(seo.titleTemplate, { '%s': pageTitle, '%site%': siteName }),
+			description: summary || seo.defaultDescription || m.storefront_seo_default_description(),
+			image: article.coverImage?.url ?? seo.defaultImageUrl
+		},
+		seo
+	);
+}
+
+/** FAQPage structured data for the help index; empty when there are no questions. */
+export function helpFaqJsonLd(
+	faqs: Array<{ question: string; answer: string }>
+): Array<Record<string, unknown>> {
+	if (faqs.length === 0) return [];
+	return [
+		{
+			'@context': 'https://schema.org',
+			'@type': 'FAQPage',
+			mainEntity: faqs.map((faq) => ({
+				'@type': 'Question',
+				name: faq.question,
+				acceptedAnswer: { '@type': 'Answer', text: faq.answer }
+			}))
+		}
+	];
+}
+
+/** BreadcrumbList structured data; `url` values must be absolute. */
+export function breadcrumbJsonLd(
+	items: Array<{ name: string; url: string }>
+): Record<string, unknown> {
+	return {
+		'@context': 'https://schema.org',
+		'@type': 'BreadcrumbList',
+		itemListElement: items.map((item, index) => ({
+			'@type': 'ListItem',
+			position: index + 1,
+			name: item.name,
+			item: item.url
+		}))
+	};
 }
 
 export function absoluteUrl(value: string, origin: string): string {

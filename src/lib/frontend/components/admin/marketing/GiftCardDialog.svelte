@@ -180,7 +180,10 @@
 			</Dialog.Description>
 		</Dialog.Header>
 
-		<form class="grid gap-4" onsubmit={handleSubmit}>
+		<form
+			class="grid gap-4 max-md:[&_[role=combobox]]:h-10 max-md:[&_input]:h-10"
+			onsubmit={handleSubmit}
+		>
 			<Field.Group>
 				{#if isEdit && card}
 					<div class="grid gap-4 sm:grid-cols-2">

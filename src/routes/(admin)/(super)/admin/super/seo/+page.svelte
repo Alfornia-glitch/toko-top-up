@@ -35,8 +35,6 @@
 		'/products': () => m.admin_super_seo_page_products(),
 		'/categories': () => m.admin_super_seo_page_categories(),
 		'/help': () => m.admin_super_seo_page_help(),
-		'/help/shipping': () => m.admin_super_seo_page_shipping(),
-		'/help/purchase-protection': () => m.admin_super_seo_page_protection(),
 		'/privacy-policy': () => m.admin_super_seo_page_privacy()
 	};
 
@@ -210,12 +208,12 @@
 {/snippet}
 
 <div class="space-y-6">
-	<div class="flex flex-wrap items-start justify-between gap-3">
+	<div class="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-start md:justify-between">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_super_seo_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">{m.admin_super_seo_title()}</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_super_seo_subtitle()}</p>
 		</div>
-		<div class="flex flex-wrap gap-2">
+		<div class="flex flex-wrap gap-2 max-md:[&>*]:flex-1">
 			<Button variant="outline" size="sm" href="/robots.txt" target="_blank" rel="noopener">
 				<ExternalLink class="size-4" />
 				{m.admin_super_seo_open_robots()}
@@ -253,7 +251,7 @@
 			</div>
 		{/if}
 
-		<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+		<div class="grid gap-4 md:gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
 			<div class="min-w-0 space-y-6">
 				<Card.Root>
 					<Card.Header>
@@ -688,7 +686,7 @@
 		{/if}
 
 		<div
-			class="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-background/95 p-3 shadow-sm backdrop-blur"
+			class="sticky bottom-0 z-10 -mx-1 flex flex-col gap-3 rounded-lg border bg-background/95 p-3 shadow-sm backdrop-blur md:flex-row md:flex-wrap md:items-center md:justify-between"
 		>
 			<p
 				class="text-sm {dirty ? 'font-medium text-warning' : 'text-muted-foreground'}"
@@ -696,7 +694,7 @@
 			>
 				{dirty ? m.admin_super_seo_unsaved() : m.admin_super_seo_all_saved()}
 			</p>
-			<div class="flex flex-wrap items-center gap-2">
+			<div class="flex flex-wrap items-center gap-2 max-md:[&>*]:h-10 max-md:[&>*]:flex-1">
 				<Button variant="ghost" disabled={saving} onclick={() => (resetOpen = true)}>
 					<RotateCcw class="size-4" />
 					{m.admin_super_seo_reset()}

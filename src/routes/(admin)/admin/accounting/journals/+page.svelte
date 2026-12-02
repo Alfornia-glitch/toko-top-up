@@ -30,12 +30,12 @@
 	const pageSize = 25;
 
 	const columns = $derived([
-		{ key: 'number', label: m.admin_accounting_col_number() },
-		{ key: 'entryDate', label: m.common_date() },
-		{ key: 'description', label: m.common_description() },
-		{ key: 'kind', label: m.admin_accounting_col_kind() },
-		{ key: 'amount', label: m.common_total(), class: 'text-right' },
-		{ key: 'state', label: m.common_status() }
+		{ key: 'number', label: m.admin_accounting_col_number(), mobile: 'title' as const },
+		{ key: 'entryDate', label: m.common_date(), mobile: 'meta' as const },
+		{ key: 'description', label: m.common_description(), mobile: 'subtitle' as const },
+		{ key: 'kind', label: m.admin_accounting_col_kind(), mobile: 'badge' as const },
+		{ key: 'amount', label: m.common_total(), class: 'text-right', mobile: 'meta' as const },
+		{ key: 'state', label: m.common_status(), mobile: 'meta' as const }
 	]);
 
 	let from = $state('');
@@ -99,7 +99,9 @@
 <div class="space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_accounting_journals_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+				{m.admin_accounting_journals_title()}
+			</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_accounting_journals_subtitle()}</p>
 		</div>
 		<div class="flex flex-wrap gap-2">

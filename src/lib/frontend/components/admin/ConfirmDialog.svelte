@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
 	import * as AlertDialog from '#lib/frontend/components/ui/alert-dialog/index.ts';
-	import { Button } from '#lib/frontend/components/ui/button/index.ts';
+	import { cn } from '#lib/frontend/utils.ts';
 
 	let {
 		open = $bindable(false),
@@ -42,11 +42,14 @@
 			<AlertDialog.Description>{description}</AlertDialog.Description>
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
-			<AlertDialog.Cancel>{cancelLabel}</AlertDialog.Cancel>
+			<AlertDialog.Cancel class="h-10 max-md:w-full md:h-8">{cancelLabel}</AlertDialog.Cancel>
 			<AlertDialog.Action
 				onclick={confirm}
 				disabled={busy}
-				class={destructive ? 'bg-destructive text-white hover:bg-destructive/90' : undefined}
+				class={cn(
+					'h-10 max-md:w-full md:h-8',
+					destructive && 'bg-destructive text-white hover:bg-destructive/90'
+				)}
 			>
 				{confirmLabel}
 			</AlertDialog.Action>

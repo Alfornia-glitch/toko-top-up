@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { RefreshCw, Search, SlidersHorizontal } from '@lucide/svelte';
-	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
+	import DataTable, { type DataTableColumn } from '#lib/frontend/components/admin/DataTable.svelte';
 	import StatusBadge from '#lib/frontend/components/admin/StatusBadge.svelte';
 	import InventoryAdjustDialog from '#lib/frontend/components/admin/catalog/InventoryAdjustDialog.svelte';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
@@ -36,36 +36,50 @@
 		productName: string;
 	};
 
-	const inventoryColumns = $derived([
-		{ key: 'productName', label: m.admin_catalog_inventory_col_product() },
+	const inventoryColumns = $derived<DataTableColumn[]>([
+		{ key: 'productName', label: m.admin_catalog_inventory_col_product(), mobile: 'title' },
 		{
 			key: 'variant',
 			label: m.admin_catalog_inventory_col_variant(),
-			class: 'hidden md:table-cell'
+			class: 'hidden md:table-cell',
+			mobile: 'subtitle'
 		},
 		{ key: 'stock', label: m.admin_catalog_inventory_col_stock(), class: 'text-right' },
-		{ key: 'status', label: m.common_status() },
-		{ key: 'actions', label: '', class: 'text-right' }
+		{ key: 'status', label: m.common_status(), mobile: 'badge' },
+		{ key: 'actions', label: '', class: 'text-right', mobile: 'actions' }
 	]);
 
-	const movementColumns = $derived([
+	const movementColumns = $derived<DataTableColumn[]>([
 		{
 			key: 'createdAt',
 			label: m.admin_catalog_inventory_col_when(),
-			class: 'hidden md:table-cell'
+			class: 'hidden md:table-cell',
+			mobile: 'subtitle'
 		},
-		{ key: 'productName', label: m.admin_catalog_inventory_col_product() },
+		{ key: 'productName', label: m.admin_catalog_inventory_col_product(), mobile: 'title' },
 		{
 			key: 'variant',
 			label: m.admin_catalog_inventory_col_variant(),
-			class: 'hidden md:table-cell'
+			class: 'hidden md:table-cell',
+			mobile: 'meta'
 		},
-		{ key: 'delta', label: m.admin_catalog_inventory_col_change(), class: 'text-right' },
-		{ key: 'reason', label: m.admin_catalog_inventory_col_reason(), class: 'hidden md:table-cell' },
+		{
+			key: 'delta',
+			label: m.admin_catalog_inventory_col_change(),
+			class: 'text-right',
+			mobile: 'badge'
+		},
+		{
+			key: 'reason',
+			label: m.admin_catalog_inventory_col_reason(),
+			class: 'hidden md:table-cell',
+			mobile: 'meta'
+		},
 		{
 			key: 'reference',
 			label: m.admin_catalog_inventory_col_reference(),
-			class: 'hidden md:table-cell'
+			class: 'hidden md:table-cell',
+			mobile: 'meta'
 		}
 	]);
 
@@ -215,7 +229,9 @@
 <div class="space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_catalog_inventory_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+				{m.admin_catalog_inventory_title()}
+			</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_catalog_inventory_subtitle()}</p>
 		</div>
 		<Button variant="outline" onclick={refresh} disabled={loading && movementLoading}>

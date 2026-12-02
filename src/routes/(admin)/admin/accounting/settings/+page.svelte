@@ -86,7 +86,9 @@
 
 <div class="space-y-6">
 	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">{m.admin_accounting_settings_title()}</h1>
+		<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+			{m.admin_accounting_settings_title()}
+		</h1>
 		<p class="text-sm text-muted-foreground">{m.admin_accounting_settings_subtitle()}</p>
 	</div>
 
@@ -147,8 +149,8 @@
 				</Card.Content>
 			</Card.Root>
 
-			<div class="flex justify-end">
-				<Button type="submit" disabled={saving}>
+			<div class="flex justify-stretch md:justify-end">
+				<Button type="submit" class="h-10 w-full md:w-auto" disabled={saving}>
 					<Save class="size-4" />
 					{saving ? m.admin_accounting_saving() : m.common_save_changes()}
 				</Button>
