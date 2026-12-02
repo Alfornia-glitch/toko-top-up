@@ -3,10 +3,10 @@
 	import ImagePlaceholder from '#lib/frontend/components/ui/ImagePlaceholder.svelte';
 	import { home } from '#lib/frontend/modules/commerce/home.svelte.ts';
 	import { site } from '#lib/frontend/modules/commerce/site.svelte.ts';
+	import type { Testimonial } from '#lib/frontend/modules/commerce/models.ts';
 
 	const imgLeftIcon5 = '/assets/d8cda.svg';
 
-	const testimonials = $derived(home.testimonials);
 	const instagram = $derived(site.social.instagram);
 </script>
 
@@ -21,18 +21,55 @@
 	</div>
 {/snippet}
 
+{#snippet quoteCard(testimonial: Testimonial)}
+	<svelte:element
+		this={testimonial.link ? 'a' : 'div'}
+		href={testimonial.link ?? undefined}
+		class="flex w-[260px] shrink-0 snap-start flex-col gap-3 rounded-xl border border-border bg-card p-4 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
+		data-name="Testimonial card"
+	>
+		{#if testimonial.caption}
+			<p class="line-clamp-4 text-sm leading-5 text-foreground">{testimonial.caption}</p>
+		{/if}
+		<div class="mt-auto flex items-center gap-2">
+			<div class="relative size-8 shrink-0 overflow-hidden rounded-full bg-muted">
+				{#if testimonial.imageUrl}
+					<img
+						src={testimonial.imageUrl}
+						alt=""
+						loading="lazy"
+						class="absolute inset-0 size-full object-cover"
+						onerror={(event) => ((event.currentTarget as HTMLImageElement).hidden = true)}
+					/>
+				{/if}
+			</div>
+			<p class="text-xs font-medium text-muted-foreground">
+				{m.components_regular_testimonials_photo()}
+			</p>
+		</div>
+	</svelte:element>
+{/snippet}
+
 {#if home.testimonials.length > 0}
 	<div
-		class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center gap-8 overflow-clip bg-card px-4 py-14 sm:px-8 md:py-[96px]"
+		class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center gap-3 overflow-clip bg-card px-4 py-5 md:gap-8 md:px-8 md:py-[96px]"
 		data-name="Testimonials"
 	>
 		<p
-			class="relative w-[min-content] min-w-full shrink-0 text-center font-['Geist:Bold'] text-[30px] leading-[36px] font-bold [word-break:break-word] text-foreground max-[480px]:text-2xl max-[480px]:leading-8"
+			class="relative w-full shrink-0 text-start font-['Geist:Bold'] text-lg leading-tight font-bold [word-break:break-word] text-foreground md:w-[min-content] md:min-w-full md:text-center md:text-[30px] md:leading-[36px]"
 		>
 			{m.components_regular_testimonials_title()}
 		</p>
 		<div
-			class="relative grid w-full max-w-[1280px] shrink-0 grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6"
+			class="-mx-4 flex w-[calc(100%+2rem)] snap-x snap-mandatory scroll-px-4 [scrollbar-width:none] gap-3 overflow-x-auto px-4 pb-1 md:hidden [&::-webkit-scrollbar]:hidden"
+			data-name="Testimonials Rail"
+		>
+			{#each home.testimonials as testimonial (testimonial.id)}
+				{@render quoteCard(testimonial)}
+			{/each}
+		</div>
+		<div
+			class="relative hidden w-full max-w-[1280px] shrink-0 grid-cols-2 gap-3 md:grid md:grid-cols-4 md:gap-4 lg:grid-cols-6"
 			data-name="Flex Horizontal"
 		>
 			{#each home.testimonials as testimonial (testimonial.id)}
@@ -83,14 +120,14 @@
 				href={instagram}
 				target="_blank"
 				rel="noreferrer"
-				class="relative flex shrink-0 content-stretch items-center justify-center gap-[6px] overflow-clip rounded-[10px] border border-solid border-border bg-card px-[16px] py-[8px] shadow-[0px_1px_3px_0px_rgba(0,0,0,0.1),0px_1px_2px_-1px_rgba(0,0,0,0.1)]"
+				class="relative flex h-10 w-full shrink-0 content-stretch items-center justify-center gap-[6px] overflow-clip rounded-[10px] border border-solid border-border bg-card px-4 py-0 shadow-[0px_1px_3px_0px_rgba(0,0,0,0.1),0px_1px_2px_-1px_rgba(0,0,0,0.1)] md:h-auto md:w-auto md:px-[16px] md:py-[8px]"
 				data-name="Outline Button"
 			>
 				{@render followContent()}
 			</a>
 		{:else}
 			<div
-				class="relative flex shrink-0 content-stretch items-center justify-center gap-[6px] overflow-clip rounded-[10px] border border-solid border-border bg-card px-[16px] py-[8px] shadow-[0px_1px_3px_0px_rgba(0,0,0,0.1),0px_1px_2px_-1px_rgba(0,0,0,0.1)]"
+				class="relative flex h-10 w-full shrink-0 content-stretch items-center justify-center gap-[6px] overflow-clip rounded-[10px] border border-solid border-border bg-card px-4 py-0 shadow-[0px_1px_3px_0px_rgba(0,0,0,0.1),0px_1px_2px_-1px_rgba(0,0,0,0.1)] md:h-auto md:w-auto md:px-[16px] md:py-[8px]"
 				data-name="Outline Button"
 			>
 				{@render followContent()}

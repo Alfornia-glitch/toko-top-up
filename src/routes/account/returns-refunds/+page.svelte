@@ -247,7 +247,7 @@
 						</p>
 
 						<form class="flex w-full flex-col gap-[16px]" onsubmit={submitReturn}>
-							<div class="grid w-full gap-[12px] sm:grid-cols-2">
+							<div class="grid w-full gap-[12px] md:grid-cols-2">
 								<div class="flex flex-col gap-[6px]">
 									<Label for="return-order">{m.common_order()}</Label>
 									<Select.Root
@@ -268,7 +268,7 @@
 									</Select.Root>
 									{#if orders.length === 0}
 										<p
-											class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
+											class="font-['Geist:Regular'] text-xs leading-[18px] text-muted-foreground md:text-[14px] md:leading-[20px]"
 										>
 											{m.account_returns_no_orders()}
 										</p>
@@ -343,6 +343,7 @@
 							<div class="flex flex-col gap-[6px]">
 								<Label for="return-reason">{m.account_returns_reason()}</Label>
 								<Input
+									class="max-md:h-11"
 									id="return-reason"
 									bind:value={form.reason}
 									placeholder={m.account_returns_reason_placeholder()}
@@ -363,7 +364,7 @@
 							{/if}
 
 							<div>
-								<Button type="submit" disabled={submitting}>
+								<Button type="submit" class="w-full max-md:h-11 md:w-auto" disabled={submitting}>
 									{submitting ? m.account_shared_submitting() : m.account_returns_request()}
 								</Button>
 							</div>
@@ -427,7 +428,7 @@
 								{#each returns as entry (entry.id)}
 									<button
 										type="button"
-										class={`flex w-full flex-wrap items-start justify-between gap-[12px] rounded-[8px] border border-border p-[16px] text-left transition-colors ${
+										class={`flex w-full flex-wrap items-start justify-between gap-3 rounded-xl border border-border p-4 text-left transition-colors md:gap-[12px] md:rounded-[8px] md:p-[16px] ${
 											selected?.id === entry.id ? 'bg-muted' : 'bg-card hover:bg-primary-foreground'
 										}`}
 										aria-pressed={selected?.id === entry.id}
@@ -440,12 +441,12 @@
 												{entry.productName}
 											</p>
 											<p
-												class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
+												class="font-['Geist:Regular'] text-xs leading-[18px] text-muted-foreground md:text-[14px] md:leading-[20px]"
 											>
 												{m.account_shared_sku({ sku: entry.sku })}
 											</p>
 											<p
-												class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
+												class="font-['Geist:Regular'] text-xs leading-[18px] text-muted-foreground md:text-[14px] md:leading-[20px]"
 											>
 												{typeLabel(entry.type)} · {entry.reason}
 											</p>
@@ -506,12 +507,12 @@
 												{selected.productName}
 											</p>
 											<p
-												class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
+												class="font-['Geist:Regular'] text-xs leading-[18px] text-muted-foreground md:text-[14px] md:leading-[20px]"
 											>
 												{m.account_shared_sku({ sku: selected.sku })}
 											</p>
 											<p
-												class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
+												class="font-['Geist:Regular'] text-xs leading-[18px] text-muted-foreground md:text-[14px] md:leading-[20px]"
 											>
 												{m.account_shared_order_number({ orderNumber: selected.orderNumber })}
 											</p>
@@ -528,10 +529,10 @@
 										</div>
 									</div>
 
-									<div class="grid w-full gap-[12px] sm:grid-cols-2">
+									<div class="grid w-full gap-[12px] md:grid-cols-2">
 										<div>
 											<p
-												class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
+												class="font-['Geist:Regular'] text-xs leading-[18px] text-muted-foreground md:text-[14px] md:leading-[20px]"
 											>
 												{m.account_returns_type()}
 											</p>
@@ -543,7 +544,7 @@
 										</div>
 										<div>
 											<p
-												class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
+												class="font-['Geist:Regular'] text-xs leading-[18px] text-muted-foreground md:text-[14px] md:leading-[20px]"
 											>
 												{m.account_returns_resolution()}
 											</p>
@@ -553,9 +554,9 @@
 												{resolutionLabel(selected.resolution)}
 											</p>
 										</div>
-										<div class="sm:col-span-2">
+										<div class="md:col-span-2">
 											<p
-												class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
+												class="font-['Geist:Regular'] text-xs leading-[18px] text-muted-foreground md:text-[14px] md:leading-[20px]"
 											>
 												{m.account_returns_reason()}
 											</p>
@@ -564,9 +565,9 @@
 											</p>
 										</div>
 										{#if selected.note}
-											<div class="sm:col-span-2">
+											<div class="md:col-span-2">
 												<p
-													class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
+													class="font-['Geist:Regular'] text-xs leading-[18px] text-muted-foreground md:text-[14px] md:leading-[20px]"
 												>
 													{m.account_returns_note()}
 												</p>
@@ -580,7 +581,7 @@
 									</div>
 
 									{#if selected.images.length > 0}
-										<div class="grid grid-cols-2 gap-[8px] sm:grid-cols-4">
+										<div class="grid grid-cols-2 gap-[8px] md:grid-cols-4">
 											{#each selected.images as image (image.id)}
 												<img
 													loading="lazy"
@@ -601,7 +602,7 @@
 												{m.account_returns_requested()}
 											</p>
 											<p
-												class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
+												class="font-['Geist:Regular'] text-xs leading-[18px] text-muted-foreground md:text-[14px] md:leading-[20px]"
 											>
 												{formatDateTime(selected.createdAt) || '—'}
 											</p>
@@ -614,7 +615,7 @@
 													{statusLabel(RETURN_STATUS_LABELS, selected.status)}
 												</p>
 												<p
-													class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
+													class="font-['Geist:Regular'] text-xs leading-[18px] text-muted-foreground md:text-[14px] md:leading-[20px]"
 												>
 													{formatDateTime(selected.updatedAt) || '—'}
 												</p>

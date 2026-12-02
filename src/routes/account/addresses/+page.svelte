@@ -158,7 +158,7 @@
 	{/snippet}
 
 	{#if loading}
-		<div class="grid gap-4 sm:grid-cols-2" aria-busy="true" aria-live="polite">
+		<div class="grid gap-3 md:grid-cols-2 md:gap-4" aria-busy="true" aria-live="polite">
 			<Skeleton class="h-52 w-full rounded-xl" />
 			<Skeleton class="h-52 w-full rounded-xl" />
 		</div>
@@ -191,10 +191,10 @@
 			</div>
 		{/if}
 
-		<div class="grid gap-4 sm:grid-cols-2">
+		<div class="grid gap-3 md:grid-cols-2 md:gap-4">
 			{#each addresses as address (address.id)}
-				<Card.Root>
-					<Card.Header>
+				<Card.Root class="max-md:gap-3 max-md:rounded-xl max-md:p-4">
+					<Card.Header class="max-md:gap-1 max-md:p-0">
 						{#if address.label}
 							<Badge variant="outline">{address.label}</Badge>
 						{/if}
@@ -203,7 +203,7 @@
 							<Card.Description>{address.phone}</Card.Description>
 						{/if}
 					</Card.Header>
-					<Card.Content class="flex flex-col gap-3">
+					<Card.Content class="flex flex-col gap-3 max-md:p-0">
 						<address class="text-sm leading-relaxed text-muted-foreground not-italic">
 							<p>{address.line1}</p>
 							{#if address.line2}
@@ -226,23 +226,25 @@
 							</div>
 						{/if}
 					</Card.Content>
-					<Card.Footer class="flex flex-wrap items-center gap-2">
+					<Card.Footer
+						class="flex flex-wrap items-center gap-2 max-md:grid max-md:grid-cols-2 max-md:gap-2 max-md:border-t max-md:border-border max-md:p-0 max-md:pt-3"
+					>
 						<Button
 							variant="outline"
 							size="sm"
-							class="max-sm:h-10"
+							class="max-md:h-10"
 							onclick={() => startEdit(address)}>{m.common_edit()}</Button
 						>
 						<Button
 							variant="ghost"
 							size="sm"
-							class="max-sm:h-10"
+							class="max-md:h-10"
 							onclick={() => requestDelete(address)}>{m.common_delete()}</Button
 						>
 						<Button
 							variant="secondary"
 							size="sm"
-							class="max-sm:h-10"
+							class="max-md:col-span-2 max-md:h-10"
 							disabled={address.isDefaultShipping}
 							onclick={() => makeDefault(address)}
 						>

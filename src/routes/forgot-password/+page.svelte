@@ -45,7 +45,7 @@
 			<Field.Field>
 				<Field.Label for="email">{m.common_email()}</Field.Label>
 				<Input
-					class="h-10 sm:h-8"
+					class="h-11 md:h-8"
 					id="email"
 					type="email"
 					placeholder={m.auth_email_placeholder()}
@@ -64,7 +64,7 @@
 			<Field.Error>{error}</Field.Error>
 		{/if}
 		<div class="grid gap-2">
-			<Button type="submit" class="h-10 w-full sm:h-8" disabled={loading}>
+			<Button type="submit" class="h-11 w-full md:h-8" disabled={loading}>
 				{#if loading}
 					<Spinner />
 				{/if}
@@ -73,7 +73,7 @@
 			<Button
 				type="button"
 				variant="outline"
-				class="h-10 w-full sm:h-8"
+				class="h-11 w-full md:h-8"
 				onclick={() => goto('/login')}
 			>
 				{m.auth_back_to_login()}

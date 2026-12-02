@@ -51,7 +51,7 @@
 	{/snippet}
 
 	<div class="grid gap-6">
-		<Button type="button" class="h-10 w-full sm:h-8" onclick={() => goto('/')}
+		<Button type="button" class="h-11 w-full md:h-8" onclick={() => goto('/')}
 			>{m.auth_verify_skip()}</Button
 		>
 		<p class="text-center text-sm text-muted-foreground">

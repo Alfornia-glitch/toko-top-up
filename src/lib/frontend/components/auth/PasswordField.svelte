@@ -37,7 +37,7 @@
 			{id}
 			type={visible ? 'text' : 'password'}
 			bind:value
-			class="h-10 pr-11 sm:h-8"
+			class="h-11 pr-11 md:h-8"
 			{placeholder}
 			{autocomplete}
 			{required}
@@ -47,7 +47,7 @@
 			type="button"
 			variant="ghost"
 			size="icon-sm"
-			class="absolute inset-y-0 right-0 my-auto size-10 text-muted-foreground hover:text-foreground sm:size-7"
+			class="absolute inset-y-0 right-0 my-auto size-11 text-muted-foreground hover:text-foreground md:size-7"
 			onclick={() => (visible = !visible)}
 			aria-label={visible ? m.components_auth_hide_password() : m.components_auth_show_password()}
 			aria-pressed={visible}

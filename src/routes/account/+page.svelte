@@ -176,7 +176,7 @@
 		</div>
 	{/if}
 
-	<Card.Root>
+	<Card.Root class="max-md:hidden">
 		<Card.Content class="flex flex-col gap-4">
 			<div class="flex items-center gap-4">
 				<UserAvatar
@@ -207,7 +207,7 @@
 	</Card.Root>
 
 	{#if loading}
-		<div class="grid gap-4 sm:grid-cols-2">
+		<div class="grid grid-cols-2 gap-3 md:gap-4">
 			{#each Array(4) as _, index (index)}
 				<Card.Root>
 					<Card.Content class="flex flex-col gap-3">
@@ -230,13 +230,15 @@
 			</Card.Content>
 		</Card.Root>
 	{:else}
-		<div class="grid gap-4 sm:grid-cols-2">
+		<div class="grid grid-cols-2 gap-3 md:gap-4">
 			<Card.Root>
-				<Card.Content class="flex h-full flex-col gap-3">
+				<Card.Content class="flex h-full flex-col gap-2 max-md:px-3 max-md:py-3 md:gap-3">
 					<div class="flex items-start justify-between gap-3">
 						<div class="space-y-1">
-							<p class="text-sm text-muted-foreground">{m.common_orders()}</p>
-							<p class="text-2xl font-semibold text-foreground tabular-nums">{ordersTotal}</p>
+							<p class="text-xs text-muted-foreground md:text-sm">{m.common_orders()}</p>
+							<p class="text-xl font-semibold text-foreground tabular-nums md:text-2xl">
+								{ordersTotal}
+							</p>
 						</div>
 						<div
 							class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
@@ -264,7 +266,7 @@
 					<Button
 						variant="outline"
 						size="sm"
-						class="mt-auto w-fit max-sm:h-10"
+						class="mt-auto w-full max-md:h-10 max-md:px-2 md:w-fit"
 						href="/account/orders"
 					>
 						{m.account_home_view_orders()}
@@ -273,11 +275,11 @@
 			</Card.Root>
 
 			<Card.Root>
-				<Card.Content class="flex h-full flex-col gap-3">
+				<Card.Content class="flex h-full flex-col gap-2 max-md:px-3 max-md:py-3 md:gap-3">
 					<div class="flex items-start justify-between gap-3">
 						<div class="space-y-1">
-							<p class="text-sm text-muted-foreground">{m.common_wishlist()}</p>
-							<p class="text-2xl font-semibold text-foreground tabular-nums">
+							<p class="text-xs text-muted-foreground md:text-sm">{m.common_wishlist()}</p>
+							<p class="text-xl font-semibold text-foreground tabular-nums md:text-2xl">
 								{wishlist?.length ?? 0}
 							</p>
 						</div>
@@ -304,7 +306,7 @@
 					<Button
 						variant="outline"
 						size="sm"
-						class="mt-auto w-fit max-sm:h-10"
+						class="mt-auto w-full max-md:h-10 max-md:px-2 md:w-fit"
 						href="/account/wishlist"
 					>
 						{m.account_home_view_wishlist()}
@@ -313,11 +315,11 @@
 			</Card.Root>
 
 			<Card.Root>
-				<Card.Content class="flex h-full flex-col gap-3">
+				<Card.Content class="flex h-full flex-col gap-2 max-md:px-3 max-md:py-3 md:gap-3">
 					<div class="flex items-start justify-between gap-3">
 						<div class="space-y-1">
-							<p class="text-sm text-muted-foreground">{m.common_addresses()}</p>
-							<p class="text-2xl font-semibold text-foreground tabular-nums">
+							<p class="text-xs text-muted-foreground md:text-sm">{m.common_addresses()}</p>
+							<p class="text-xl font-semibold text-foreground tabular-nums md:text-2xl">
 								{addresses?.length ?? 0}
 							</p>
 						</div>
@@ -347,7 +349,7 @@
 					<Button
 						variant="outline"
 						size="sm"
-						class="mt-auto w-fit max-sm:h-10"
+						class="mt-auto w-full max-md:h-10 max-md:px-2 md:w-fit"
 						href="/account/addresses"
 					>
 						{m.account_home_manage_addresses()}
@@ -356,11 +358,13 @@
 			</Card.Root>
 
 			<Card.Root>
-				<Card.Content class="flex h-full flex-col gap-3">
+				<Card.Content class="flex h-full flex-col gap-2 max-md:px-3 max-md:py-3 md:gap-3">
 					<div class="flex items-start justify-between gap-3">
 						<div class="space-y-1">
-							<p class="text-sm text-muted-foreground">{m.account_home_payment_methods()}</p>
-							<p class="text-2xl font-semibold text-foreground tabular-nums">
+							<p class="text-xs text-muted-foreground md:text-sm">
+								{m.account_home_payment_methods()}
+							</p>
+							<p class="text-xl font-semibold text-foreground tabular-nums md:text-2xl">
 								{paymentMethods?.length ?? 0}
 							</p>
 						</div>
@@ -394,7 +398,7 @@
 					<Button
 						variant="outline"
 						size="sm"
-						class="mt-auto w-fit max-sm:h-10"
+						class="mt-auto w-full max-md:h-10 max-md:px-2 md:w-fit"
 						href="/account/payment"
 					>
 						{m.account_home_manage_payment()}
@@ -465,7 +469,7 @@
 			<Card.Title>{m.account_home_quick_links()}</Card.Title>
 			<Card.Description>{m.account_home_quick_links_description()}</Card.Description>
 		</Card.Header>
-		<Card.Content class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+		<Card.Content class="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
 			<Button variant="outline" class="justify-start" href="/account/payment">
 				<CreditCard class="size-4" aria-hidden="true" />
 				{m.common_payment()}

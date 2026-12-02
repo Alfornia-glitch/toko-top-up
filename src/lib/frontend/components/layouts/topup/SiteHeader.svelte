@@ -70,7 +70,7 @@
 
 <header class="sticky top-0 z-40 w-full bg-background" data-name="Header">
 	<div class="w-full">
-		<div class="flex h-16 items-center gap-3 px-4 md:gap-5 md:px-8">
+		<div class="flex h-14 items-center gap-3 px-4 md:h-16 md:gap-5 md:px-8">
 			<Sheet.Root bind:open={mobileOpen}>
 				<Sheet.Trigger>
 					{#snippet child({ props })}
@@ -107,7 +107,7 @@
 							<a
 								href={link.href}
 								onclick={() => (mobileOpen = false)}
-								class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-accent {isActive(
+								class="flex h-12 items-center gap-2 rounded-md px-3 text-sm font-medium hover:bg-accent {isActive(
 									link.href
 								)
 									? 'bg-accent text-primary'
@@ -122,7 +122,7 @@
 						<a
 							href="/cart"
 							onclick={() => (mobileOpen = false)}
-							class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
+							class="flex h-12 items-center gap-2 rounded-md px-3 text-sm font-medium hover:bg-accent"
 						>
 							<ShoppingCart class="size-4" />
 							{m.components_site_header_cart()}
@@ -138,7 +138,7 @@
 							<a
 								href="/account"
 								onclick={() => (mobileOpen = false)}
-								class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
+								class="flex h-12 items-center gap-2 rounded-md px-3 text-sm font-medium hover:bg-accent"
 							>
 								<User class="size-4" />
 								{m.components_site_header_my_account()}
@@ -146,7 +146,7 @@
 							<a
 								href="/account/orders"
 								onclick={() => (mobileOpen = false)}
-								class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
+								class="flex h-12 items-center gap-2 rounded-md px-3 text-sm font-medium hover:bg-accent"
 							>
 								<Package class="size-4" />
 								{m.components_site_header_my_orders()}
@@ -154,7 +154,7 @@
 							<a
 								href="/account/wishlist"
 								onclick={() => (mobileOpen = false)}
-								class="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium hover:bg-accent"
+								class="flex h-12 items-center gap-2 rounded-md px-3 text-sm font-medium hover:bg-accent"
 							>
 								<Heart class="size-4" />
 								{m.common_wishlist()}
@@ -162,7 +162,7 @@
 							<button
 								type="button"
 								onclick={() => void signOutUser('/login')}
-								class="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium text-destructive hover:bg-accent"
+								class="flex h-12 items-center gap-2 rounded-md px-3 text-left text-sm font-medium text-destructive hover:bg-accent"
 							>
 								<LogOut class="size-4" />
 								{m.common_logout()}

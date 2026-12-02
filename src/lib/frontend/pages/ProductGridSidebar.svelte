@@ -4,6 +4,7 @@
 	import { SlidersHorizontal } from '@lucide/svelte';
 	import { Separator } from '#lib/frontend/components/ui/separator/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import ProductListingToolbar from '#lib/frontend/pages/ProductListingToolbar.svelte';
 	import { onMount, untrack, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page as appPage } from '$app/state';
@@ -402,11 +403,11 @@
 	<SiteHeader />
 	{@render before?.()}
 	<div
-		class="relative flex w-full max-w-[1440px] shrink-0 flex-col content-stretch items-center justify-center gap-[14px] bg-card py-9 md:py-[56px]"
+		class="relative flex w-full max-w-[1440px] shrink-0 flex-col content-stretch items-center justify-center gap-[14px] bg-card py-0 md:py-[56px]"
 		data-name="Category filter"
 	>
 		<div
-			class="relative flex w-full max-w-[1280px] shrink-0 content-stretch items-center px-4 md:px-[32px]"
+			class="relative flex w-full max-w-[1280px] shrink-0 content-stretch items-center px-4 max-md:hidden md:px-[32px]"
 			data-name="Breadcrumbs"
 		>
 			<div
@@ -476,11 +477,32 @@
 				{@render filterPanel()}
 			</aside>
 			<div
-				class="relative flex w-full min-w-0 flex-1 flex-col content-stretch items-center justify-center gap-[32px] lg:w-auto"
+				class="relative flex w-full min-w-0 flex-1 flex-col content-stretch items-center justify-center gap-3 md:gap-[32px] lg:w-auto"
 				data-name="Flex Vertical"
 			>
+				<div
+					class="flex w-full items-baseline justify-between gap-3 pt-4 pb-3 md:hidden"
+					data-name="Mobile title"
+				>
+					<h1 class="min-w-0 truncate text-xl leading-tight font-bold text-foreground">
+						{selectedCategory}
+					</h1>
+					<p class="shrink-0 text-sm text-muted-foreground">
+						{loading
+							? m.storefront_listing_loading()
+							: m.storefront_listing_total({ count: result?.total ?? 0 })}
+					</p>
+				</div>
+				<ProductListingToolbar
+					sort={filters.sort ?? 'recommended'}
+					isList={false}
+					gridHref={viewHref(false)}
+					listHref={viewHref(true)}
+					onSort={changeSort}
+					filters={filterPanel}
+				/>
 				<Sheet.Root>
-					<div class="flex w-full lg:hidden">
+					<div class="hidden w-full md:flex lg:hidden">
 						<Sheet.Trigger>
 							{#snippet child({ props })}
 								<Button variant="outline" class="h-10 gap-2 px-4" {...props}>
@@ -502,7 +524,7 @@
 					data-name="Flex Vertical"
 				>
 					<div
-						class="relative flex w-full shrink-0 flex-wrap content-stretch items-center gap-3 md:flex-nowrap"
+						class="relative hidden w-full shrink-0 flex-wrap content-stretch items-center gap-3 md:flex md:flex-nowrap"
 						data-name="Flex Horizontal"
 					>
 						{#if !lockedCategoryId}
@@ -633,13 +655,13 @@
 						</div>
 					</div>
 					<div
-						class="relative flex shrink-0 flex-wrap content-stretch items-start gap-[12px]"
+						class="relative -mx-4 flex w-[calc(100%+2rem)] shrink-0 [scrollbar-width:none] flex-nowrap content-stretch items-start gap-2 overflow-x-auto px-4 pb-1 empty:hidden md:mx-0 md:w-auto md:flex-wrap md:gap-[12px] md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden"
 						data-name="Flex Horizontal"
 					>
 						{#if !lockedCategoryId && filters.categoryId}
 							<button
 								type="button"
-								class="relative flex h-[26px] shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-[12px] py-[4px]"
+								class="relative flex h-8 shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-3 py-[4px] max-md:bg-muted max-md:![background-image:none] md:h-[26px] md:px-[12px]"
 								style="background-image: linear-gradient(90deg, color-mix(in oklab, var(--foreground) 10%, transparent) 0%, color-mix(in oklab, var(--foreground) 10%, transparent) 100%), linear-gradient(90deg, var(--background) 0%, var(--background) 100%)"
 								data-name="Soft Badge"
 								onclick={() => selectCategory(filters.categoryId ?? '')}
@@ -663,7 +685,7 @@
 						{#if filters.brandId && selectedBrand}
 							<button
 								type="button"
-								class="relative flex h-[26px] shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-[12px] py-[4px]"
+								class="relative flex h-8 shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-3 py-[4px] max-md:bg-muted max-md:![background-image:none] md:h-[26px] md:px-[12px]"
 								style="background-image: linear-gradient(90deg, color-mix(in oklab, var(--foreground) 10%, transparent) 0%, color-mix(in oklab, var(--foreground) 10%, transparent) 100%), linear-gradient(90deg, var(--background) 0%, var(--background) 100%)"
 								data-name="Soft Badge"
 								onclick={() => selectBrand(filters.brandId ?? '')}
@@ -687,7 +709,7 @@
 						{#if filters.minPrice != null || filters.maxPrice != null}
 							<button
 								type="button"
-								class="relative flex h-[26px] shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-[12px] py-[4px]"
+								class="relative flex h-8 shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-3 py-[4px] max-md:bg-muted max-md:![background-image:none] md:h-[26px] md:px-[12px]"
 								style="background-image: linear-gradient(90deg, color-mix(in oklab, var(--foreground) 10%, transparent) 0%, color-mix(in oklab, var(--foreground) 10%, transparent) 100%), linear-gradient(90deg, var(--background) 0%, var(--background) 100%)"
 								data-name="Soft Badge"
 								onclick={() => {
@@ -724,7 +746,7 @@
 						{#if filters.color}
 							<button
 								type="button"
-								class="relative flex h-[26px] shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-[12px] py-[4px]"
+								class="relative flex h-8 shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-3 py-[4px] max-md:bg-muted max-md:![background-image:none] md:h-[26px] md:px-[12px]"
 								style="background-image: linear-gradient(90deg, color-mix(in oklab, var(--foreground) 10%, transparent) 0%, color-mix(in oklab, var(--foreground) 10%, transparent) 100%), linear-gradient(90deg, var(--background) 0%, var(--background) 100%)"
 								data-name="Soft Badge"
 								onclick={() => selectColor(filters.color ?? '')}
@@ -747,7 +769,10 @@
 						{/if}
 					</div>
 				</div>
-				<div class="flex w-full items-center justify-between" data-name="Flex Horizontal">
+				<div
+					class="flex w-full items-center justify-between max-md:hidden"
+					data-name="Flex Horizontal"
+				>
 					<p class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground">
 						{loading
 							? m.storefront_listing_loading()
@@ -765,7 +790,7 @@
 								data-name="Product Card"
 							>
 								<div
-									class="h-[448px] w-full shrink-0 animate-pulse rounded-[14px] bg-muted"
+									class="h-[300px] w-full shrink-0 animate-pulse rounded-[12px] bg-muted md:h-[448px] md:rounded-[14px]"
 									data-name="Card"
 								></div>
 							</div>

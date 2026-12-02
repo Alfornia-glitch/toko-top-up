@@ -44,15 +44,23 @@
 
 <div class="flex min-h-screen w-full flex-col bg-background">
 	<SiteHeader />
-	<main class="flex flex-1 items-center justify-center px-4 py-16 sm:px-8">
-		<div class="flex max-w-md flex-col items-center gap-4 text-center">
-			<p class="text-sm font-medium text-muted-foreground">{page.status}</p>
-			<h1 class="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">{copy.title}</h1>
-			<p class="text-sm leading-relaxed text-muted-foreground">{copy.body}</p>
+	<main class="flex flex-1 items-center justify-center px-5 py-12 md:px-8 md:py-16">
+		<div class="flex max-w-md flex-col items-center gap-3 text-center max-md:w-full md:gap-4">
+			<p
+				class="text-6xl leading-none font-bold tracking-tight text-muted-foreground md:text-sm md:leading-5 md:font-medium md:tracking-normal"
+			>
+				{page.status}
+			</p>
+			<h1 class="text-2xl font-bold tracking-tight text-foreground md:text-4xl">{copy.title}</h1>
+			<p class="text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed">
+				{copy.body}
+			</p>
 			{#if detail}
 				<p class="text-xs text-muted-foreground">{detail}</p>
 			{/if}
-			<Button href="/" class="mt-2">{m.storefront_error_home()}</Button>
+			<Button href="/" class="mt-3 h-11 w-full md:mt-2 md:h-8 md:w-auto"
+				>{m.storefront_error_home()}</Button
+			>
 		</div>
 	</main>
 	<SiteFooter />

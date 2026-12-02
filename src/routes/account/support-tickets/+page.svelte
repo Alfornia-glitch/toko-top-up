@@ -221,10 +221,11 @@
 						</p>
 
 						<form class="flex w-full flex-col gap-[16px]" onsubmit={submitTicket}>
-							<div class="grid w-full gap-[12px] sm:grid-cols-2">
+							<div class="grid w-full gap-[12px] md:grid-cols-2">
 								<div class="flex flex-col gap-[6px]">
 									<Label for="ticket-subject">{m.account_tickets_subject()}</Label>
 									<Input
+										class="max-md:h-11"
 										id="ticket-subject"
 										bind:value={form.subject}
 										placeholder={m.account_tickets_subject_placeholder()}
@@ -234,6 +235,7 @@
 								<div class="flex flex-col gap-[6px]">
 									<Label for="ticket-category">{m.common_category()}</Label>
 									<Input
+										class="max-md:h-11"
 										id="ticket-category"
 										bind:value={form.category}
 										placeholder={m.account_tickets_category_placeholder()}
@@ -294,7 +296,7 @@
 							{/if}
 
 							<div>
-								<Button type="submit" disabled={submitting}>
+								<Button type="submit" class="w-full max-md:h-11 md:w-auto" disabled={submitting}>
 									{submitting ? m.account_shared_submitting() : m.account_tickets_create()}
 								</Button>
 							</div>
@@ -346,7 +348,7 @@
 							{#each tickets as entry (entry.id)}
 								<button
 									type="button"
-									class={`flex w-full flex-wrap items-start justify-between gap-[12px] rounded-[8px] border border-border p-[16px] text-left transition-colors ${
+									class={`flex w-full flex-wrap items-start justify-between gap-3 rounded-xl border border-border p-4 text-left transition-colors md:gap-[12px] md:rounded-[8px] md:p-[16px] ${
 										selected?.id === entry.id ? 'bg-muted' : 'bg-card hover:bg-primary-foreground'
 									}`}
 									aria-pressed={selected?.id === entry.id}
@@ -354,17 +356,17 @@
 								>
 									<div class="min-w-0 flex-1">
 										<p
-											class="font-['Geist:Medium'] text-[18px] leading-[28px] font-medium text-foreground"
+											class="font-['Geist:Medium'] text-[15px] leading-[22px] font-medium text-foreground md:text-[18px] md:leading-[28px]"
 										>
 											{entry.subject}
 										</p>
 										<p
-											class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
+											class="font-['Geist:Regular'] text-xs leading-[18px] text-muted-foreground md:text-[14px] md:leading-[20px]"
 										>
 											{entry.ticketNumber} · {entry.category} · {priorityLabel(entry.priority)}
 										</p>
 										<p
-											class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
+											class="font-['Geist:Regular'] text-xs leading-[18px] text-muted-foreground md:text-[14px] md:leading-[20px]"
 										>
 											{m.account_tickets_updated({ date: formatDateTime(entry.updatedAt) || '—' })}
 										</p>
@@ -407,7 +409,7 @@
 											{selected.subject}
 										</p>
 										<p
-											class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
+											class="font-['Geist:Regular'] text-xs leading-[18px] text-muted-foreground md:text-[14px] md:leading-[20px]"
 										>
 											{selected.ticketNumber} · {selected.category} · {priorityLabel(
 												selected.priority
@@ -454,7 +456,7 @@
 										<p class="text-sm text-destructive" role="alert">{replyError}</p>
 									{/if}
 									<div>
-										<Button type="submit" disabled={replying}>
+										<Button type="submit" class="w-full max-md:h-11 md:w-auto" disabled={replying}>
 											{replying ? m.account_tickets_sending() : m.account_tickets_send_reply()}
 										</Button>
 									</div>

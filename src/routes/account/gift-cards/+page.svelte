@@ -153,7 +153,7 @@
 						</div>
 					{:else if cards.length === 0}
 						<div
-							class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px] overflow-clip rounded-[14px] bg-card p-4 shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] sm:p-6"
+							class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px] overflow-clip rounded-[14px] bg-card p-4 shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] md:p-6"
 							data-name="Card"
 						>
 							<p class="font-['Geist:Regular'] text-[16px] leading-[24px] text-muted-foreground">
@@ -167,7 +167,7 @@
 						>
 							{#each cards as card (card.id)}
 								<div
-									class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px] overflow-clip rounded-[14px] bg-card p-4 shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] sm:p-6"
+									class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px] overflow-clip rounded-[14px] bg-card p-4 shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] md:p-6"
 									data-name="Card"
 								>
 									<div

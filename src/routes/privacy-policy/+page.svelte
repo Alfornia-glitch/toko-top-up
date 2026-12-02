@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
+	import { ChevronDown } from '@lucide/svelte';
 	import { onMount } from 'svelte';
 	import SiteHeader from '#lib/frontend/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/frontend/components/SiteFooter.svelte';
 	import * as Breadcrumb from '#lib/frontend/components/ui/breadcrumb/index.ts';
 	import * as Card from '#lib/frontend/components/ui/card/index.ts';
+	import * as Collapsible from '#lib/frontend/components/ui/collapsible/index.ts';
 	import * as ScrollArea from '#lib/frontend/components/ui/scroll-area/index.ts';
 	import { Badge } from '#lib/frontend/components/ui/badge/index.ts';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
@@ -13,6 +15,8 @@
 	import { formatDate } from '#lib/frontend/modules/commerce/format.ts';
 
 	const LAST_UPDATED = new Date(2026, 10, 7);
+
+	let tocOpen = $state(false);
 
 	const sections = [
 		{ id: 'information-we-collect', title: m.storefront_privacy_section_collect() },
@@ -34,7 +38,7 @@
 <div class="flex min-h-screen w-full flex-col bg-background">
 	<SiteHeader />
 	<main class="flex-1">
-		<div class="mx-auto w-full max-w-[1280px] px-4 pt-6 sm:px-8">
+		<div class="mx-auto w-full max-w-[1280px] px-4 pt-4 md:px-8 md:pt-6">
 			<Breadcrumb.Root>
 				<Breadcrumb.List>
 					<Breadcrumb.Item>
@@ -48,15 +52,17 @@
 			</Breadcrumb.Root>
 		</div>
 
-		<div class="mx-auto w-full max-w-[1280px] px-4 py-10 sm:px-8">
+		<div class="mx-auto w-full max-w-[1280px] px-4 py-5 md:px-8 md:py-10">
 			<div class="flex flex-col items-start gap-3">
 				<Badge variant="secondary">{m.storefront_privacy_badge()}</Badge>
 				<h1
-					class="text-3xl font-bold tracking-tight text-foreground max-[480px]:text-2xl max-[480px]:leading-8 sm:text-4xl"
+					class="text-2xl leading-tight font-bold tracking-tight text-foreground md:text-4xl md:leading-10"
 				>
 					{m.storefront_privacy_breadcrumb()}
 				</h1>
-				<p class="max-w-2xl text-sm leading-relaxed text-muted-foreground">
+				<p
+					class="max-w-2xl text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed"
+				>
 					{m.storefront_privacy_intro({ store: site.storeName })}
 				</p>
 				<p class="text-xs text-muted-foreground">
@@ -65,10 +71,38 @@
 			</div>
 		</div>
 
-		<div class="mx-auto w-full max-w-[1280px] px-4 py-10 sm:px-8">
-			<div class="grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+		<div class="mx-auto w-full max-w-[1280px] px-4 py-5 md:px-8 md:py-10">
+			<div class="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8">
 				<aside class="lg:sticky lg:top-24 lg:self-start">
-					<Card.Root>
+					<Collapsible.Root
+						bind:open={tocOpen}
+						class="rounded-xl border border-border bg-card md:hidden"
+					>
+						<Collapsible.Trigger
+							class="group flex min-h-12 w-full items-center justify-between gap-3 px-4 py-3 text-left text-[15px] font-medium text-foreground"
+						>
+							{m.storefront_privacy_toc_label()}
+							<ChevronDown
+								class="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
+								aria-hidden="true"
+							/>
+						</Collapsible.Trigger>
+						<Collapsible.Content>
+							<nav aria-label={m.storefront_privacy_toc_label()} class="grid gap-0.5 px-2 pb-3">
+								{#each sections as section (section.id)}
+									<a
+										href={`#${section.id}`}
+										onclick={() => (tocOpen = false)}
+										class="flex min-h-10 items-center rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+									>
+										{section.title}
+									</a>
+								{/each}
+							</nav>
+						</Collapsible.Content>
+					</Collapsible.Root>
+
+					<Card.Root class="max-md:hidden">
 						<Card.Header>
 							<Card.Title>{m.storefront_privacy_toc_title()}</Card.Title>
 						</Card.Header>
@@ -92,15 +126,19 @@
 					</Card.Root>
 				</aside>
 
-				<div class="min-w-0 space-y-10">
+				<div class="min-w-0 space-y-8 md:space-y-10">
 					<section id="information-we-collect" class="scroll-mt-24 space-y-4">
-						<h2 class="text-xl font-semibold text-foreground">
+						<h2
+							class="text-lg leading-tight font-bold text-foreground md:text-xl md:leading-7 md:font-semibold"
+						>
 							{m.storefront_privacy_section_collect()}
 						</h2>
-						<p class="text-sm leading-relaxed text-muted-foreground">
+						<p class="text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed">
 							{m.storefront_privacy_collect_intro({ store: site.storeName })}
 						</p>
-						<ul class="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
+						<ul
+							class="list-disc space-y-2 pl-5 text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed"
+						>
 							<li>
 								<span class="font-medium text-foreground"
 									>{m.storefront_privacy_collect_account_lead()}</span
@@ -135,13 +173,17 @@
 					</section>
 
 					<section id="how-we-use" class="scroll-mt-24 space-y-4">
-						<h2 class="text-xl font-semibold text-foreground">
+						<h2
+							class="text-lg leading-tight font-bold text-foreground md:text-xl md:leading-7 md:font-semibold"
+						>
 							{m.storefront_privacy_section_use()}
 						</h2>
-						<p class="text-sm leading-relaxed text-muted-foreground">
+						<p class="text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed">
 							{m.storefront_privacy_use_intro({ store: site.storeName })}
 						</p>
-						<ul class="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
+						<ul
+							class="list-disc space-y-2 pl-5 text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed"
+						>
 							<li>
 								<span class="font-medium text-foreground"
 									>{m.storefront_privacy_use_fulfil_lead()}</span
@@ -176,13 +218,17 @@
 					</section>
 
 					<section id="sharing" class="scroll-mt-24 space-y-4">
-						<h2 class="text-xl font-semibold text-foreground">
+						<h2
+							class="text-lg leading-tight font-bold text-foreground md:text-xl md:leading-7 md:font-semibold"
+						>
 							{m.storefront_privacy_section_sharing()}
 						</h2>
-						<p class="text-sm leading-relaxed text-muted-foreground">
+						<p class="text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed">
 							{m.storefront_privacy_sharing_intro()}
 						</p>
-						<ul class="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
+						<ul
+							class="list-disc space-y-2 pl-5 text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed"
+						>
 							<li>
 								<span class="font-medium text-foreground"
 									>{m.storefront_privacy_sharing_payment_lead()}</span
@@ -210,7 +256,9 @@
 						</ul>
 						<Card.Root class="bg-muted/50">
 							<Card.Content class="py-4">
-								<p class="text-sm leading-relaxed text-muted-foreground">
+								<p
+									class="text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed"
+								>
 									<span class="font-medium text-foreground"
 										>{m.storefront_privacy_never_sell_lead()}</span
 									>
@@ -221,13 +269,17 @@
 					</section>
 
 					<section id="cookies" class="scroll-mt-24 space-y-4">
-						<h2 class="text-xl font-semibold text-foreground">
+						<h2
+							class="text-lg leading-tight font-bold text-foreground md:text-xl md:leading-7 md:font-semibold"
+						>
 							{m.storefront_privacy_section_cookies()}
 						</h2>
-						<p class="text-sm leading-relaxed text-muted-foreground">
+						<p class="text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed">
 							{m.storefront_privacy_cookies_intro()}
 						</p>
-						<ul class="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
+						<ul
+							class="list-disc space-y-2 pl-5 text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed"
+						>
 							<li>
 								<span class="font-medium text-foreground"
 									>{m.storefront_privacy_cookies_essential_lead()}</span
@@ -247,34 +299,40 @@
 								{m.storefront_privacy_cookies_preference_text()}
 							</li>
 						</ul>
-						<p class="text-sm leading-relaxed text-muted-foreground">
+						<p class="text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed">
 							{m.storefront_privacy_cookies_manage()}
 						</p>
 					</section>
 
 					<section id="security" class="scroll-mt-24 space-y-4">
-						<h2 class="text-xl font-semibold text-foreground">
+						<h2
+							class="text-lg leading-tight font-bold text-foreground md:text-xl md:leading-7 md:font-semibold"
+						>
 							{m.storefront_privacy_section_security()}
 						</h2>
-						<p class="text-sm leading-relaxed text-muted-foreground">
+						<p class="text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed">
 							{m.storefront_privacy_security_1()}
 						</p>
-						<p class="text-sm leading-relaxed text-muted-foreground">
+						<p class="text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed">
 							{m.storefront_privacy_security_2()}
 						</p>
-						<p class="text-sm leading-relaxed text-muted-foreground">
+						<p class="text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed">
 							{m.storefront_privacy_security_3()}
 						</p>
 					</section>
 
 					<section id="your-rights" class="scroll-mt-24 space-y-4">
-						<h2 class="text-xl font-semibold text-foreground">
+						<h2
+							class="text-lg leading-tight font-bold text-foreground md:text-xl md:leading-7 md:font-semibold"
+						>
 							{m.storefront_privacy_section_rights()}
 						</h2>
-						<p class="text-sm leading-relaxed text-muted-foreground">
+						<p class="text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed">
 							{m.storefront_privacy_rights_intro()}
 						</p>
-						<ul class="list-disc space-y-2 pl-5 text-sm leading-relaxed text-muted-foreground">
+						<ul
+							class="list-disc space-y-2 pl-5 text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed"
+						>
 							<li>
 								<span class="font-medium text-foreground"
 									>{m.storefront_privacy_rights_access_lead()}</span
@@ -306,7 +364,7 @@
 								{m.storefront_privacy_rights_objection_text()}
 							</li>
 						</ul>
-						<p class="text-sm leading-relaxed text-muted-foreground">
+						<p class="text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed">
 							{m.storefront_privacy_rights_exercise()}
 							<a
 								href={`mailto:${site.contact.email}`}
@@ -318,34 +376,40 @@
 					</section>
 
 					<section id="children" class="scroll-mt-24 space-y-4">
-						<h2 class="text-xl font-semibold text-foreground">
+						<h2
+							class="text-lg leading-tight font-bold text-foreground md:text-xl md:leading-7 md:font-semibold"
+						>
 							{m.storefront_privacy_section_children()}
 						</h2>
-						<p class="text-sm leading-relaxed text-muted-foreground">
+						<p class="text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed">
 							{m.storefront_privacy_children_1({ store: site.storeName })}
 						</p>
-						<p class="text-sm leading-relaxed text-muted-foreground">
+						<p class="text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed">
 							{m.storefront_privacy_children_2()}
 						</p>
 					</section>
 
 					<section id="changes" class="scroll-mt-24 space-y-4">
-						<h2 class="text-xl font-semibold text-foreground">
+						<h2
+							class="text-lg leading-tight font-bold text-foreground md:text-xl md:leading-7 md:font-semibold"
+						>
 							{m.storefront_privacy_section_changes()}
 						</h2>
-						<p class="text-sm leading-relaxed text-muted-foreground">
+						<p class="text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed">
 							{m.storefront_privacy_changes_1()}
 						</p>
-						<p class="text-sm leading-relaxed text-muted-foreground">
+						<p class="text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed">
 							{m.storefront_privacy_changes_2()}
 						</p>
 					</section>
 
 					<section id="contact" class="scroll-mt-24 space-y-4">
-						<h2 class="text-xl font-semibold text-foreground">
+						<h2
+							class="text-lg leading-tight font-bold text-foreground md:text-xl md:leading-7 md:font-semibold"
+						>
 							{m.storefront_privacy_section_contact()}
 						</h2>
-						<p class="text-sm leading-relaxed text-muted-foreground">
+						<p class="text-[15px] leading-7 text-muted-foreground md:text-sm md:leading-relaxed">
 							{m.storefront_privacy_contact_intro()}
 						</p>
 						<Card.Root>
@@ -380,7 +444,7 @@
 								</div>
 								<Separator />
 								<div>
-									<Button class="h-10 w-full sm:h-8 sm:w-auto" href="/account/support-tickets"
+									<Button class="h-11 w-full md:h-8 md:w-auto" href="/account/support-tickets"
 										>{m.storefront_pp_contact_support()}</Button
 									>
 								</div>

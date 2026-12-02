@@ -147,11 +147,11 @@
 		<RadioGroup.Root
 			value={manualMethod}
 			onValueChange={(value) => (manualMethod = value as ManualMethod)}
-			class="grid gap-3 sm:grid-cols-3"
+			class="grid gap-3 md:grid-cols-3"
 		>
 			{#each visibleManual as option (option.value)}
 				<label
-					class="flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors {manualMethod ===
+					class="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors {manualMethod ===
 					option.value
 						? 'border-primary bg-muted/30 ring-1 ring-primary/20'
 						: 'hover:bg-muted/30'}"

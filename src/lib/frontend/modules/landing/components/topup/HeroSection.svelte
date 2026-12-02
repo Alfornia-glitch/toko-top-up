@@ -43,7 +43,7 @@
 </script>
 
 <section
-	class="mx-auto mt-4 w-full px-4 sm:mt-8 sm:px-8"
+	class="mx-auto mt-4 w-full px-4 md:mt-8 md:px-8"
 	data-name="Hero"
 	aria-label={m.components_landing_hero_promo()}
 	onmouseenter={() => (paused = true)}
@@ -53,10 +53,10 @@
 >
 	{#if banners.length === 0}
 		{#if home.loading}
-			<Skeleton class="aspect-[16/9] w-full rounded-2xl md:aspect-[21/9]" />
+			<Skeleton class="h-[232px] w-full rounded-2xl md:aspect-[21/9] md:h-auto" />
 		{:else}
 			<ImagePlaceholder
-				class="aspect-[16/9] w-full rounded-2xl md:aspect-[21/9]"
+				class="h-[232px] w-full rounded-2xl md:aspect-[21/9] md:h-auto"
 				label={m.components_landing_hero_promo()}
 			/>
 		{/if}
@@ -69,7 +69,9 @@
 			<Carousel.Content class="ms-0">
 				{#each banners as banner (banner.id)}
 					<Carousel.Item class="ps-0">
-						<div class="relative aspect-[16/9] w-full overflow-hidden bg-muted md:aspect-[21/9]">
+						<div
+							class="relative h-[232px] w-full overflow-hidden bg-muted md:aspect-[21/9] md:h-auto"
+						>
 							<picture>
 								{#if banner.mobileImageUrl}
 									<source media="(max-width: 767px)" srcset={banner.mobileImageUrl} />
@@ -78,18 +80,20 @@
 									src={banner.imageUrl}
 									alt={banner.title}
 									draggable="false"
-									class="absolute inset-0 size-full object-cover"
+									class="absolute inset-y-0 end-0 w-[46%] object-contain md:inset-0 md:size-full md:object-cover"
 								/>
 							</picture>
 							<div
-								class="absolute inset-0 flex flex-col justify-center gap-3 bg-gradient-to-r from-background/90 via-background/50 to-transparent p-4 sm:p-6 md:p-12"
+								class="absolute inset-y-0 start-0 end-[46%] flex flex-col justify-center gap-2 p-4 md:inset-0 md:gap-3 md:bg-gradient-to-r md:from-background/90 md:via-background/50 md:to-transparent md:p-12"
 							>
 								<Badge class="w-fit">{m.components_landing_hero_badge()}</Badge>
 								<h2 class="max-w-xl text-2xl leading-tight font-bold italic md:text-5xl">
 									{banner.title}
 								</h2>
 								{#if banner.subtitle}
-									<p class="max-w-md text-sm text-muted-foreground">{banner.subtitle}</p>
+									<p class="line-clamp-1 max-w-md text-sm text-muted-foreground md:line-clamp-none">
+										{banner.subtitle}
+									</p>
 								{/if}
 								{#if banner.ctaLabel && banner.ctaUrl}
 									<Button href={banner.ctaUrl} class="w-fit">{banner.ctaLabel}</Button>
@@ -101,9 +105,11 @@
 			</Carousel.Content>
 
 			{#if banners.length > 1}
-				<Carousel.Previous class="start-3 end-auto bg-background/70" />
-				<Carousel.Next class="start-auto end-3 bg-background/70" />
-				<div class="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
+				<Carousel.Previous class="start-3 end-auto bg-background/70 max-md:hidden" />
+				<Carousel.Next class="start-auto end-3 bg-background/70 max-md:hidden" />
+				<div
+					class="absolute bottom-2 left-4 flex gap-1.5 md:bottom-3 md:left-1/2 md:-translate-x-1/2"
+				>
 					{#each banners as banner, index (banner.id)}
 						<button
 							type="button"

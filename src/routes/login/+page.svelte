@@ -61,7 +61,7 @@
 				<Field.Field>
 					<Field.Label for="email">{m.common_email()}</Field.Label>
 					<Input
-						class="h-10 sm:h-8"
+						class="h-11 md:h-8"
 						id="email"
 						type="email"
 						placeholder={m.auth_email_placeholder()}
@@ -92,7 +92,7 @@
 					{m.auth_forgot_title()}
 				</a>
 			</div>
-			<Button type="submit" class="h-10 w-full sm:h-8" disabled={loading}>
+			<Button type="submit" class="h-11 w-full md:h-8" disabled={loading}>
 				{#if loading}
 					<Spinner />
 					{m.auth_login_submitting()}

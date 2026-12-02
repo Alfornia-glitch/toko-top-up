@@ -63,12 +63,21 @@
 
 <div class="relative flex size-full flex-col items-center bg-background">
 	<SiteHeader />
-	<div class="flex w-full flex-col items-center bg-white py-10 sm:py-14">
+	<div
+		class="flex min-h-[70svh] w-full flex-col items-center justify-center bg-background py-6 md:min-h-0 md:justify-start md:bg-white md:py-14"
+	>
 		<main class="mx-auto w-full max-w-[640px] px-4 sm:px-8">
 			<Card.Root>
-				<Card.Header>
-					<div class="flex items-start justify-between gap-4">
-						<div class="flex flex-col gap-1">
+				<Card.Header class="items-center text-center md:items-start md:text-left">
+					<span
+						class="mx-auto flex size-14 items-center justify-center rounded-full bg-muted md:hidden"
+					>
+						<copy.icon class="size-7 text-muted-foreground" />
+					</span>
+					<div
+						class="flex flex-col items-center gap-3 md:flex-row md:items-start md:justify-between md:gap-4"
+					>
+						<div class="flex flex-col items-center gap-1 md:items-stretch">
 							<Card.Title class="text-xl">{copy.title}</Card.Title>
 							<Card.Description>Order {data.order.orderNumber}</Card.Description>
 						</div>
@@ -76,10 +85,10 @@
 					</div>
 				</Card.Header>
 
-				<Card.Content class="flex flex-col gap-4">
+				<Card.Content class="flex flex-col gap-4 text-center md:text-left">
 					<div class="flex items-start gap-3">
-						<copy.icon class="mt-0.5 size-5 shrink-0 text-muted-foreground" />
-						<p class="text-sm text-muted-foreground">{copy.body}</p>
+						<copy.icon class="mt-0.5 hidden size-5 shrink-0 text-muted-foreground md:block" />
+						<p class="flex-1 text-sm text-muted-foreground">{copy.body}</p>
 					</div>
 
 					{#if data.leftPaymentPage && data.state === 'pending'}
@@ -89,7 +98,9 @@
 						</p>
 					{/if}
 
-					<div class="flex flex-wrap justify-between gap-2 border-t pt-4 text-sm">
+					<div
+						class="flex flex-wrap justify-between gap-2 border-t pt-4 text-sm max-md:flex-col max-md:items-center max-md:text-center"
+					>
 						<span class="text-muted-foreground">
 							Placed {formatDate(data.order.placedAt)}
 						</span>
@@ -99,11 +110,11 @@
 					</div>
 				</Card.Content>
 
-				<Card.Footer class="flex flex-col gap-2 sm:flex-row sm:justify-end">
+				<Card.Footer class="flex flex-col gap-2 md:flex-row md:justify-end">
 					{#if data.state === 'pending'}
 						<Button
 							variant="outline"
-							class="h-10 w-full sm:w-auto"
+							class="h-11 w-full md:h-10 md:w-auto"
 							onclick={refresh}
 							disabled={refreshing}
 						>
@@ -116,7 +127,7 @@
 						</Button>
 					{/if}
 					<Button
-						class="h-10 w-full sm:w-auto"
+						class="h-11 w-full md:h-10 md:w-auto"
 						href={`/account/orders/${encodeURIComponent(data.order.orderNumber)}`}
 					>
 						View order

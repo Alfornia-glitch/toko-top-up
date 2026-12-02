@@ -28,7 +28,7 @@
 
 	{#if categoryBanners.length > 1}
 		<section
-			class="relative flex w-full max-w-[1440px] shrink-0 content-stretch items-center justify-center py-9 md:py-[56px]"
+			class="relative flex w-full max-w-[1440px] shrink-0 content-stretch items-center justify-center py-5 md:py-[56px]"
 			data-name="Hero"
 		>
 			<div
@@ -37,7 +37,7 @@
 				{#each categoryBanners as banner (banner.id)}
 					<a
 						href={banner.ctaUrl ?? '/products'}
-						class="group relative flex min-h-[240px] flex-col justify-end overflow-clip rounded-[8px] bg-primary p-[24px] text-primary-foreground"
+						class="group relative flex min-h-[160px] flex-col justify-end overflow-clip rounded-[16px] bg-primary p-4 text-primary-foreground md:min-h-[240px] md:rounded-[8px] md:p-[24px]"
 						data-name="Card"
 					>
 						{#if banner.imageUrl}
@@ -52,7 +52,9 @@
 							<ImagePlaceholder variant="dark" class="pointer-events-none absolute inset-0" />
 						{/if}
 						<div class="relative flex flex-col gap-[8px]">
-							<p class="font-['Geist:Bold'] text-[24px] leading-[32px] font-bold">
+							<p
+								class="font-['Geist:Bold'] text-lg leading-tight font-bold md:text-[24px] md:leading-[32px]"
+							>
 								{banner.title}
 							</p>
 							{#if banner.subtitle}
@@ -79,7 +81,7 @@
 		{@const children = home.categories.filter((category) => category.parentId === root.id)}
 		{@const cards = children.length > 0 ? children : [root]}
 		<section
-			class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center py-9 md:py-[56px]"
+			class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center py-5 md:py-[56px]"
 			data-name="Product category"
 		>
 			<div
@@ -91,25 +93,25 @@
 					data-name="Flex Horizontal"
 				>
 					<h2
-						class="relative min-w-0 flex-[1_0_0] font-['Geist:Bold'] text-2xl leading-8 font-bold [word-break:break-word] text-foreground md:text-[30px] md:leading-[36px]"
+						class="relative min-w-0 flex-[1_0_0] font-['Geist:Bold'] text-lg leading-tight font-bold [word-break:break-word] text-foreground md:text-[30px] md:leading-[36px]"
 					>
 						{root.name}
 					</h2>
 					<a
 						href={`/products?categoryId=${root.id}`}
-						class="shrink-0 font-['Geist:Medium'] text-[18px] leading-[28px] font-medium text-foreground transition hover:text-muted-foreground"
+						class="shrink-0 font-['Geist:Medium'] text-sm leading-5 font-medium whitespace-nowrap text-foreground transition hover:text-muted-foreground md:text-[18px] md:leading-[28px]"
 					>
 						{m.common_view_all()}
 					</a>
 				</div>
 				<div
-					class="relative grid w-full shrink-0 grid-cols-2 content-stretch items-start gap-3 sm:gap-4 lg:grid-cols-4"
+					class="relative grid w-full shrink-0 grid-cols-3 content-stretch items-start gap-2 md:grid-cols-2 md:gap-4 lg:grid-cols-4"
 					data-name="Flex Horizontal"
 				>
 					{#each cards as category (category.id)}
 						<a
 							href={`/products?categoryId=${category.id}`}
-							class="group flex flex-col overflow-hidden rounded-[14px] bg-card pb-[16px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_30px_color-mix(in_oklab,var(--foreground)_12%,transparent)]"
+							class="group flex flex-col overflow-hidden rounded-xl bg-card pb-2 shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_30px_color-mix(in_oklab,var(--foreground)_12%,transparent)] md:rounded-[14px] md:pb-[16px]"
 							data-name="Categories Card"
 						>
 							<div
@@ -127,13 +129,16 @@
 									<ImagePlaceholder class="size-full" label={category.name} />
 								{/if}
 							</div>
-							<div class="flex w-full flex-col gap-[4px] px-[16px] pt-[16px]" data-name="card-body">
+							<div
+								class="flex w-full flex-col gap-1 px-2 pt-2 md:gap-[4px] md:px-[16px] md:pt-[16px]"
+								data-name="card-body"
+							>
 								<p
-									class="font-['Geist:SemiBold'] text-[18px] leading-[28px] font-semibold [word-break:break-word] text-foreground"
+									class="font-['Geist:SemiBold'] text-xs leading-4 font-semibold [word-break:break-word] text-foreground md:text-[18px] md:leading-[28px]"
 								>
 									{category.name}
 								</p>
-								<p class="text-[14px] leading-[20px] text-muted-foreground">
+								<p class="hidden text-[14px] leading-[20px] text-muted-foreground md:block">
 									{m.storefront_categories_products_count({ count: category.productCount })}
 								</p>
 							</div>
@@ -146,7 +151,7 @@
 
 	{#if home.brands.length > 0}
 		<section
-			class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center py-9 md:py-[56px]"
+			class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center py-5 md:py-[56px]"
 			data-name="Product category"
 		>
 			<div
@@ -158,7 +163,7 @@
 					data-name="Flex Horizontal"
 				>
 					<h2
-						class="relative min-w-0 flex-[1_0_0] font-['Geist:Bold'] text-2xl leading-8 font-bold [word-break:break-word] text-foreground md:text-[30px] md:leading-[36px]"
+						class="relative min-w-0 flex-[1_0_0] font-['Geist:Bold'] text-lg leading-tight font-bold [word-break:break-word] text-foreground md:text-[30px] md:leading-[36px]"
 					>
 						{m.storefront_categories_brands_title()}
 					</h2>
@@ -206,7 +211,7 @@
 	{#if firstDeal}
 		{@const discount = discountPercent(firstDeal.price, firstDeal.compareAtPrice)}
 		<section
-			class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center py-9 md:py-[56px]"
+			class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center py-5 md:py-[56px]"
 			data-name="Feature"
 		>
 			<div
@@ -218,13 +223,13 @@
 					data-name="Flex Horizontal"
 				>
 					<h2
-						class="relative min-w-0 flex-[1_0_0] font-['Geist:Bold'] text-2xl leading-8 font-bold [word-break:break-word] text-foreground md:text-[30px] md:leading-[36px]"
+						class="relative min-w-0 flex-[1_0_0] font-['Geist:Bold'] text-lg leading-tight font-bold [word-break:break-word] text-foreground md:text-[30px] md:leading-[36px]"
 					>
 						{m.storefront_categories_deals_title()}
 					</h2>
 					<a
 						href="/products?deal=true"
-						class="shrink-0 font-['Geist:Medium'] text-[18px] leading-[28px] font-medium text-foreground transition hover:text-muted-foreground"
+						class="shrink-0 font-['Geist:Medium'] text-sm leading-5 font-medium whitespace-nowrap text-foreground transition hover:text-muted-foreground md:text-[18px] md:leading-[28px]"
 					>
 						{m.common_view_all()}
 					</a>

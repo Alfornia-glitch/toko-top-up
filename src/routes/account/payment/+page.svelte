@@ -233,10 +233,11 @@
 						>
 							{formTitle}
 						</p>
-						<div class="grid w-full gap-[16px] sm:grid-cols-2">
+						<div class="grid w-full gap-[16px] md:grid-cols-2">
 							<div class="grid gap-[6px]">
 								<Label for="payment-brand">{m.account_payment_brand()}</Label>
 								<Input
+									class="max-md:h-11"
 									id="payment-brand"
 									bind:value={form.brand}
 									placeholder="Visa"
@@ -247,6 +248,7 @@
 							<div class="grid gap-[6px]">
 								<Label for="payment-last4">{m.account_payment_last4()}</Label>
 								<Input
+									class="max-md:h-11"
 									id="payment-last4"
 									bind:value={form.last4}
 									placeholder="4242"
@@ -260,6 +262,7 @@
 							<div class="grid gap-[6px]">
 								<Label for="payment-exp-month">{m.account_payment_exp_month()}</Label>
 								<Input
+									class="max-md:h-11"
 									id="payment-exp-month"
 									type="number"
 									min={1}
@@ -272,6 +275,7 @@
 							<div class="grid gap-[6px]">
 								<Label for="payment-exp-year">{m.account_payment_exp_year()}</Label>
 								<Input
+									class="max-md:h-11"
 									id="payment-exp-year"
 									type="number"
 									min={2000}
@@ -292,7 +296,7 @@
 							<p class="text-[14px] leading-[20px] text-destructive">{formError}</p>
 						{/if}
 						<div class="flex items-center gap-[8px]">
-							<Button type="submit" disabled={saving}>
+							<Button type="submit" class="w-full max-md:h-11 md:w-auto" disabled={saving}>
 								{#if saving}
 									<Spinner />
 									{m.common_saving()}

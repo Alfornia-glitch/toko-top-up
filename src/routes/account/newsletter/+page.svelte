@@ -256,6 +256,7 @@
 								<div class="grid w-full max-w-[400px] gap-[6px]">
 									<Label for="newsletter-email">{m.account_newsletter_email_label()}</Label>
 									<Input
+										class="max-md:h-11"
 										id="newsletter-email"
 										type="email"
 										bind:value={email}
@@ -267,7 +268,7 @@
 								{#if formError}
 									<p class="text-[14px] leading-[20px] text-destructive">{formError}</p>
 								{/if}
-								<Button type="submit" disabled={saving}>
+								<Button type="submit" class="w-full max-md:h-11 md:w-auto" disabled={saving}>
 									{#if saving}
 										<Spinner />
 										{m.account_newsletter_subscribing()}

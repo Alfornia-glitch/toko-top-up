@@ -90,7 +90,7 @@
 	<SiteHeader />
 	<main class="flex-1">
 		<div
-			class="mx-auto flex w-full max-w-[1280px] flex-col gap-12 px-4 py-8 sm:px-8 sm:py-12 lg:gap-16"
+			class="mx-auto flex w-full max-w-[1280px] flex-col gap-8 px-4 py-4 md:gap-12 md:px-8 md:py-12 lg:gap-16"
 		>
 			<Breadcrumb.Root>
 				<Breadcrumb.List>
@@ -108,39 +108,41 @@
 				</Breadcrumb.List>
 			</Breadcrumb.Root>
 
-			<section class="flex flex-col items-start gap-5 rounded-[14px] border bg-muted p-6 sm:p-10">
+			<section
+				class="flex flex-col items-start gap-3 rounded-xl border bg-muted p-5 md:gap-5 md:rounded-[14px] md:p-10"
+			>
 				<Badge variant="secondary">{m.storefront_pp_badge()}</Badge>
-				<h1
-					class="font-['Geist:Bold'] text-3xl leading-tight text-foreground max-[480px]:text-2xl max-[480px]:leading-8 sm:text-4xl"
-				>
+				<h1 class="font-['Geist:Bold'] text-2xl leading-tight text-foreground md:text-4xl">
 					{m.storefront_pp_title()}
 				</h1>
-				<p class="max-w-2xl text-base text-muted-foreground sm:text-lg">
+				<p class="max-w-2xl text-sm text-muted-foreground md:text-lg">
 					{m.storefront_pp_intro()}
 				</p>
-				<div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
-					<Button class="h-10 w-full sm:h-8 sm:w-auto" href="/products"
+				<div
+					class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center md:gap-3"
+				>
+					<Button class="h-11 w-full md:h-8 md:w-auto" href="/products"
 						>{m.storefront_pp_start_shopping()}</Button
 					>
 					<Button
-						class="h-10 w-full sm:h-8 sm:w-auto"
+						class="h-11 w-full md:h-8 md:w-auto"
 						variant="outline"
 						href="/account/support-tickets">{m.storefront_pp_file_claim()}</Button
 					>
 				</div>
 			</section>
 
-			<section class="flex flex-col gap-6">
-				<h2 class="font-['Geist:Bold'] text-2xl leading-tight text-foreground sm:text-3xl">
+			<section class="flex flex-col gap-4 md:gap-6">
+				<h2 class="font-['Geist:Bold'] text-lg leading-tight text-foreground md:text-3xl">
 					{m.storefront_pp_includes_title()}
 				</h2>
-				<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+				<div class="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
 					{#each benefits as benefit (benefit.title)}
 						{@const Icon = benefit.icon}
-						<Card.Root class="h-full">
+						<Card.Root class="h-full gap-3 md:gap-4">
 							<Card.Header>
 								<div
-									class="flex size-11 items-center justify-center rounded-full bg-muted text-foreground"
+									class="flex size-9 items-center justify-center rounded-full bg-muted text-foreground md:size-11"
 								>
 									<Icon class="size-5" aria-hidden="true" />
 								</div>
@@ -154,12 +156,12 @@
 				</div>
 			</section>
 
-			<section class="flex flex-col gap-6">
-				<h2 class="font-['Geist:Bold'] text-2xl leading-tight text-foreground sm:text-3xl">
+			<section class="flex flex-col gap-4 md:gap-6">
+				<h2 class="font-['Geist:Bold'] text-lg leading-tight text-foreground md:text-3xl">
 					{m.storefront_pp_coverage_title()}
 				</h2>
-				<div class="grid gap-6 md:grid-cols-2">
-					<Card.Root class="h-full">
+				<div class="grid gap-3 md:grid-cols-2 md:gap-6">
+					<Card.Root class="h-full gap-3 md:gap-4">
 						<Card.Header>
 							<h3 class="flex items-center gap-2 text-lg font-semibold text-foreground">
 								<Check class="size-5 text-success" aria-hidden="true" />
@@ -178,7 +180,7 @@
 						</Card.Content>
 					</Card.Root>
 
-					<Card.Root class="h-full">
+					<Card.Root class="h-full gap-3 md:gap-4">
 						<Card.Header>
 							<h3 class="flex items-center gap-2 text-lg font-semibold text-foreground">
 								<X class="size-5 text-destructive" aria-hidden="true" />
@@ -199,14 +201,14 @@
 				</div>
 			</section>
 
-			<section class="flex flex-col gap-6">
-				<h2 class="font-['Geist:Bold'] text-2xl leading-tight text-foreground sm:text-3xl">
+			<section class="flex flex-col gap-4 md:gap-6">
+				<h2 class="font-['Geist:Bold'] text-lg leading-tight text-foreground md:text-3xl">
 					{m.storefront_pp_how_title()}
 				</h2>
-				<ol class="grid list-none gap-4 md:grid-cols-2">
+				<ol class="grid list-none gap-3 md:grid-cols-2 md:gap-4">
 					{#each steps as step, index (step.title)}
 						<li>
-							<Card.Root class="h-full">
+							<Card.Root class="h-full gap-3 md:gap-4">
 								<Card.Content class="flex items-start gap-4 py-2">
 									<span
 										class="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground text-sm font-semibold text-background"
@@ -225,21 +227,21 @@
 				</ol>
 			</section>
 
-			<Card.Root class="items-center gap-4 bg-muted py-10 text-center ring-0">
+			<Card.Root class="items-center gap-4 bg-muted py-6 text-center ring-0 md:py-10">
 				<Card.Content class="flex flex-col items-center gap-4">
-					<h2 class="font-['Geist:Bold'] text-2xl leading-tight text-foreground sm:text-3xl">
+					<h2 class="font-['Geist:Bold'] text-lg leading-tight text-foreground md:text-3xl">
 						{m.storefront_pp_cta_title()}
 					</h2>
-					<p class="max-w-xl text-sm text-muted-foreground sm:text-base">
+					<p class="max-w-xl text-sm text-muted-foreground md:text-base">
 						{m.storefront_pp_cta_desc()}
 					</p>
 					<div
-						class="flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row sm:flex-wrap"
+						class="flex w-full flex-col items-center justify-center gap-2 md:w-auto md:flex-row md:flex-wrap md:gap-3"
 					>
-						<Button class="h-10 w-full sm:h-8 sm:w-auto" href="/account/support-tickets"
+						<Button class="h-11 w-full md:h-8 md:w-auto" href="/account/support-tickets"
 							>{m.storefront_pp_contact_support()}</Button
 						>
-						<Button class="h-10 w-full sm:h-8 sm:w-auto" variant="outline" href="/account/orders"
+						<Button class="h-11 w-full md:h-8 md:w-auto" variant="outline" href="/account/orders"
 							>{m.storefront_pp_view_orders()}</Button
 						>
 					</div>

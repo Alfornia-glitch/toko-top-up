@@ -38,11 +38,11 @@
 >
 	<SiteHeader />
 	<div
-		class="relative flex w-full max-w-[1440px] shrink-0 flex-col content-stretch items-center justify-center bg-card px-4 py-[56px] max-[480px]:py-9 sm:px-6"
+		class="relative flex w-full max-w-[1440px] shrink-0 flex-col content-stretch items-center justify-center bg-card px-4 py-6 sm:px-6 md:py-[56px]"
 		data-name="Error"
 	>
 		<div
-			class="relative flex w-full max-w-[1216px] shrink-0 flex-col content-stretch items-center justify-center gap-[24px] overflow-clip rounded-[6px] bg-muted px-[24px] py-8 sm:py-[48px]"
+			class="relative flex w-full max-w-[1216px] shrink-0 flex-col content-stretch items-center justify-center gap-[24px] overflow-clip rounded-xl bg-muted px-[24px] py-8 md:rounded-[6px] md:py-[48px]"
 			data-name="Flex Horizontal"
 		>
 			<div
@@ -62,7 +62,7 @@
 				data-name="Product details"
 			>
 				<p
-					class="relative w-full shrink-0 font-['Geist:SemiBold'] text-[30px] leading-[36px] font-semibold text-foreground max-[480px]:text-2xl max-[480px]:leading-8"
+					class="relative w-full shrink-0 font-['Geist:SemiBold'] text-xl leading-7 font-semibold text-foreground md:text-[30px] md:leading-[36px]"
 				>
 					{m.cart_empty_page_title()}
 				</p>
@@ -79,7 +79,7 @@
 				{#if cart.count > 0}
 					<a
 						href="/cart"
-						class="inline-flex min-h-10 items-center justify-center self-center rounded-[10px] border border-solid border-primary bg-primary px-[16px] py-[8px] font-['Geist:Medium'] text-[14px] leading-[20px] font-medium text-primary-foreground transition hover:bg-primary/90"
+						class="inline-flex min-h-11 w-full items-center justify-center self-stretch rounded-[10px] border border-solid border-primary bg-primary px-[16px] py-[8px] font-['Geist:Medium'] text-[14px] leading-[20px] font-medium text-primary-foreground transition hover:bg-primary/90 md:min-h-10 md:w-auto md:self-center"
 					>
 						{m.cart_empty_page_view_cart()}
 					</a>

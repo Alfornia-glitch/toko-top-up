@@ -39,6 +39,18 @@
 	let notFound = $state(false);
 	let error = $state('');
 	let activeImage = $state(0);
+	let railEl = $state<HTMLDivElement | null>(null);
+
+	/** Keeps the mobile dot indicator in step with the swipe position. */
+	function syncRail() {
+		if (!railEl || railEl.clientWidth === 0) return;
+		activeImage = Math.round(railEl.scrollLeft / railEl.clientWidth);
+	}
+
+	function scrollToImage(index: number) {
+		activeImage = index;
+		railEl?.scrollTo({ left: index * (railEl.clientWidth ?? 0), behavior: 'smooth' });
+	}
 	let quantity = $state(1);
 	let selectedOptions = $state<Record<string, string>>({});
 	/** Account errors show after a failed add to cart, then follow the values as they change. */
@@ -170,7 +182,7 @@
 		<SiteHeader />
 		<main class="mx-auto w-full max-w-[1280px] px-4 pt-6 pb-28 sm:py-10 lg:px-8 lg:pb-10">
 			{#if loading}
-				<div class="grid gap-6 lg:grid-cols-2 lg:gap-10">
+				<div class="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-10">
 					<Skeleton class="aspect-square w-full rounded-[14px]" />
 					<div class="flex flex-col gap-4">
 						<Skeleton class="h-4 w-24" />
@@ -203,44 +215,92 @@
 					</Card.Content>
 				</Card.Root>
 			{:else if product}
-				<div class="grid gap-6 lg:grid-cols-2 lg:gap-10">
+				<div class="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-10">
 					<div class="flex flex-col gap-4">
-						<div
-							class="relative aspect-square overflow-hidden rounded-[14px] border border-border bg-muted"
-						>
-							{#if images[activeImage]}
-								<img
-									src={images[activeImage].url}
-									alt={images[activeImage].alt ?? product.name}
-									class="size-full object-cover"
-								/>
-							{:else}
-								<ImagePlaceholder class="size-full" label={product.name} />
-							{/if}
-						</div>
-						{#if images.length > 1}
-							<div class="flex gap-3 overflow-x-auto pb-1">
-								{#each images as image, index (image.id)}
-									<button
-										type="button"
-										onclick={() => (activeImage = index)}
-										aria-label={m.storefront_product_view_image({
-											name: image.alt ?? product.name
-										})}
-										class={`relative size-20 shrink-0 overflow-hidden rounded-[10px] border bg-muted transition ${
-											index === activeImage
-												? 'border-foreground ring-2 ring-foreground/10'
-												: 'border-border hover:border-ring'
-										}`}
+						<div class="flex flex-col gap-4 max-lg:-mx-4">
+							<div class="relative lg:hidden">
+								<div
+									bind:this={railEl}
+									onscroll={syncRail}
+									class="flex snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto [&::-webkit-scrollbar]:hidden"
+									data-name="Gallery rail"
+								>
+									{#if images.length > 0}
+										{#each images as image (image.id)}
+											<div
+												class="aspect-square w-full shrink-0 snap-start overflow-hidden bg-muted"
+											>
+												<img
+													src={image.url}
+													alt={image.alt ?? product.name}
+													class="size-full object-cover"
+												/>
+											</div>
+										{/each}
+									{:else}
+										<div class="aspect-square w-full shrink-0 snap-start bg-muted">
+											<ImagePlaceholder class="size-full" label={product.name} />
+										</div>
+									{/if}
+								</div>
+								{#if images.length > 1}
+									<div
+										class="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1.5"
 									>
-										<img src={image.url} alt="" class="size-full object-cover" loading="lazy" />
-									</button>
-								{/each}
+										{#each images as image, index (image.id)}
+											<button
+												type="button"
+												onclick={() => scrollToImage(index)}
+												aria-label={m.storefront_product_view_image({
+													name: image.alt ?? product.name
+												})}
+												class={`pointer-events-auto h-1.5 rounded-full transition-all ${
+													index === activeImage ? 'w-5 bg-foreground' : 'w-1.5 bg-foreground/30'
+												}`}
+											></button>
+										{/each}
+									</div>
+								{/if}
 							</div>
-						{/if}
+							<div class="hidden flex-col gap-4 lg:flex">
+								<div
+									class="relative aspect-square overflow-hidden rounded-[14px] border border-border bg-muted"
+								>
+									{#if images[activeImage]}
+										<img
+											src={images[activeImage].url}
+											alt={images[activeImage].alt ?? product.name}
+											class="size-full object-cover"
+										/>
+									{:else}
+										<ImagePlaceholder class="size-full" label={product.name} />
+									{/if}
+								</div>
+								{#if images.length > 1}
+									<div class="flex gap-3 overflow-x-auto pb-1">
+										{#each images as image, index (image.id)}
+											<button
+												type="button"
+												onclick={() => (activeImage = index)}
+												aria-label={m.storefront_product_view_image({
+													name: image.alt ?? product.name
+												})}
+												class={`relative size-20 shrink-0 overflow-hidden rounded-[10px] border bg-muted transition ${
+													index === activeImage
+														? 'border-foreground ring-2 ring-foreground/10'
+														: 'border-border hover:border-ring'
+												}`}
+											>
+												<img src={image.url} alt="" class="size-full object-cover" loading="lazy" />
+											</button>
+										{/each}
+									</div>
+								{/if}
+							</div>
+						</div>
 					</div>
 
-					<div class="flex flex-col gap-6">
+					<div class="flex flex-col gap-4 lg:gap-6">
 						<div class="flex flex-col gap-3">
 							<div class="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
 								{#if product.categoryName}
@@ -251,7 +311,7 @@
 									<span class="font-medium text-foreground">{product.brandName}</span>
 								{/if}
 							</div>
-							<h1 class="text-2xl leading-tight font-bold break-words text-foreground sm:text-3xl">
+							<h1 class="text-xl leading-tight font-bold break-words text-foreground sm:text-3xl">
 								{product.name}
 							</h1>
 							<div class="flex flex-wrap items-center gap-2">
@@ -280,7 +340,7 @@
 						</div>
 
 						<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-							<span class="text-2xl font-bold text-foreground sm:text-3xl">
+							<span class="text-xl font-bold text-foreground sm:text-3xl">
 								{formatMoney(displayPrice, product.currency)}
 							</span>
 							{#if compareAt}
@@ -301,20 +361,43 @@
 								{#each product.options as option (option.id)}
 									<div class="flex flex-col gap-2">
 										<span class="text-sm font-medium text-foreground">{option.name}</span>
-										<Select.Root type="single" bind:value={selectedOptions[option.name]}>
-											<Select.Trigger class="w-full justify-between">
-												<Select.Value
-													placeholder={m.storefront_product_select_option({ name: option.name })}
-												/>
-											</Select.Trigger>
-											<Select.Content>
-												{#each option.values as value (value.value)}
-													<Select.Item value={value.value} label={value.value}>
-														{value.value}
-													</Select.Item>
-												{/each}
-											</Select.Content>
-										</Select.Root>
+										<div
+											role="group"
+											aria-label={option.name}
+											class="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 pb-1 md:hidden [&::-webkit-scrollbar]:hidden"
+										>
+											{#each option.values as value (value.value)}
+												{@const active = selectedOptions[option.name] === value.value}
+												<button
+													type="button"
+													aria-pressed={active}
+													onclick={() => (selectedOptions[option.name] = value.value)}
+													class={`h-10 shrink-0 rounded-full border px-4 text-sm font-medium ${
+														active
+															? 'border-foreground bg-foreground text-background'
+															: 'border-border bg-card text-foreground'
+													}`}
+												>
+													{value.value}
+												</button>
+											{/each}
+										</div>
+										<div class="hidden md:block">
+											<Select.Root type="single" bind:value={selectedOptions[option.name]}>
+												<Select.Trigger class="w-full justify-between">
+													<Select.Value
+														placeholder={m.storefront_product_select_option({ name: option.name })}
+													/>
+												</Select.Trigger>
+												<Select.Content>
+													{#each option.values as value (value.value)}
+														<Select.Item value={value.value} label={value.value}>
+															{value.value}
+														</Select.Item>
+													{/each}
+												</Select.Content>
+											</Select.Root>
+										</div>
 									</div>
 								{/each}
 							</div>
@@ -364,7 +447,7 @@
 
 						<div class="flex flex-wrap items-center gap-3">
 							<div
-								class="flex items-center gap-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:border-t max-lg:border-border max-lg:bg-background max-lg:p-3 max-lg:shadow-[0_-4px_16px_color-mix(in_oklab,var(--foreground)_10%,transparent)] lg:contents"
+								class="flex items-center gap-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-30 max-lg:border-t max-lg:border-border max-lg:bg-background max-lg:px-4 max-lg:pt-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:shadow-[0_-4px_16px_color-mix(in_oklab,var(--foreground)_10%,transparent)] lg:contents lg:gap-3"
 							>
 								<div class="flex items-center gap-2">
 									<Button
@@ -381,7 +464,7 @@
 										min="1"
 										max={Math.max(1, displayStock)}
 										bind:value={quantity}
-										class="w-16 min-w-0 text-center"
+										class="w-14 min-w-0 text-center lg:w-16"
 									/>
 									<Button
 										variant="outline"
@@ -395,7 +478,7 @@
 								</div>
 								<Button
 									size="lg"
-									class="h-10 min-w-0 flex-1 px-4 sm:px-6"
+									class="h-11 min-w-0 flex-1 px-4 sm:px-6 lg:h-10"
 									disabled={displayStock <= 0}
 									onclick={addToCart}
 								>

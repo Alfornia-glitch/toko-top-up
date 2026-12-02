@@ -12,9 +12,11 @@
 	} = $props();
 </script>
 
-<div class="flex flex-wrap items-start justify-between gap-4">
+<div class="flex flex-wrap items-start justify-between gap-3 md:gap-4">
 	<div class="flex min-w-0 flex-col gap-1.5">
-		<h1 class="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{title}</h1>
+		<h1 class="text-xl font-bold tracking-tight text-foreground md:text-3xl md:font-semibold">
+			{title}
+		</h1>
 		{#if description}
 			<p class="text-sm text-muted-foreground">{description}</p>
 		{/if}

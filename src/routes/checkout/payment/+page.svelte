@@ -3,7 +3,7 @@
 	import { errorMessage } from '#lib/frontend/i18n/index.ts';
 	import { onMount } from 'svelte';
 	import { goto, invalidateAll } from '$app/navigation';
-	import { Lock, MapPin, Truck, UserRound } from '@lucide/svelte';
+	import { ChevronDown, Lock, MapPin, Truck, UserRound } from '@lucide/svelte';
 	import SiteHeader from '#lib/frontend/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/frontend/components/SiteFooter.svelte';
 	import ImagePlaceholder from '#lib/frontend/components/ui/ImagePlaceholder.svelte';
@@ -45,6 +45,8 @@
 	let error = $state('');
 	/** Set when the server rejected the account forms, so the buyer can go back and fix them. */
 	let formsRejected = $state(false);
+	/** Mobile only: the order summary folds away. Desktop always shows it. */
+	let summaryOpen = $state(false);
 
 	const isTopup = $derived(site.storefrontLayout === 'topup');
 	/** Account details per cart product, for the summary: the chosen form's non-empty values. */
@@ -178,10 +180,10 @@
 	data-name="Shopix - Payment"
 >
 	<SiteHeader />
-	<div class="flex w-full flex-col items-center bg-card py-10 sm:py-14">
+	<div class="flex w-full flex-col items-center bg-card pb-28 md:py-14">
 		<main class="mx-auto w-full max-w-[1280px] px-4 sm:px-8">
-			<div class="flex flex-col gap-1">
-				<h1 class="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+			<div class="flex flex-col gap-1 pt-4 pb-3 md:p-0">
+				<h1 class="text-xl font-bold tracking-tight text-foreground md:text-3xl md:font-semibold">
 					{m.common_payment()}
 				</h1>
 				<p class="text-sm text-muted-foreground">
@@ -193,7 +195,7 @@
 
 			{#if !ready}
 				<div
-					class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
+					class="mt-5 grid grid-cols-1 gap-6 md:mt-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
 					aria-busy="true"
 					aria-live="polite"
 				>
@@ -204,7 +206,9 @@
 					<Skeleton class="h-96 w-full rounded-xl" />
 				</div>
 			{:else}
-				<div class="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+				<div
+					class="mt-5 grid grid-cols-1 gap-6 md:mt-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
+				>
 					<div class="flex min-w-0 flex-col gap-6">
 						{#if formSummary.length > 0}
 							<Card.Root>
@@ -336,12 +340,28 @@
 							<Card.Description>
 								{m.cart_items_in_cart({ count: cart.count })}
 							</Card.Description>
+							<Card.Action class="md:hidden">
+								<Button
+									variant="ghost"
+									size="icon"
+									class="size-10 text-muted-foreground"
+									aria-label={m.cart_order_summary()}
+									aria-expanded={summaryOpen}
+									onclick={() => (summaryOpen = !summaryOpen)}
+								>
+									<ChevronDown
+										class="size-4 transition-transform {summaryOpen ? 'rotate-180' : ''}"
+									/>
+								</Button>
+							</Card.Action>
 						</Card.Header>
-						<Card.Content class="flex flex-col gap-4">
+						<Card.Content class="flex flex-col gap-4 {summaryOpen ? '' : 'max-md:hidden'}">
 							<div class="flex flex-col gap-4">
 								{#each cart.items as item (item.id)}
-									<div class="flex items-center gap-4">
-										<div class="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted">
+									<div class="flex items-center gap-3 md:gap-4">
+										<div
+											class="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted md:size-20"
+										>
 											{#if item.imageUrl}
 												<img
 													src={item.imageUrl}
@@ -398,10 +418,10 @@
 								<span>{formatMoney(total, cart.currency)}</span>
 							</div>
 						</Card.Content>
-						<Card.Footer class="flex-col items-stretch gap-2">
+						<Card.Footer class="flex-col items-stretch gap-2 {summaryOpen ? '' : 'max-md:hidden'}">
 							<Button
 								size="lg"
-								class="h-10 w-full"
+								class="h-10 w-full max-md:hidden"
 								disabled={placing || loading || !ready || noPaymentOffered}
 								onclick={placeOrder}
 							>
@@ -417,6 +437,29 @@
 							</p>
 						</Card.Footer>
 					</Card.Root>
+				</div>
+				<div
+					class="fixed inset-x-0 bottom-0 z-40 flex flex-col gap-2 border-t bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+				>
+					<div class="flex items-center justify-between gap-3 text-sm">
+						<span class="text-muted-foreground">{m.cart_total_payable()}</span>
+						<span class="text-base font-bold text-foreground"
+							>{formatMoney(total, cart.currency)}</span
+						>
+					</div>
+					<Button
+						size="lg"
+						class="h-11 w-full"
+						disabled={placing || loading || !ready || noPaymentOffered}
+						onclick={placeOrder}
+					>
+						{#if placing}
+							<Spinner />
+						{:else}
+							<Lock class="size-4" />
+						{/if}
+						{placing ? m.checkout_payment_placing() : m.checkout_payment_place()}
+					</Button>
 				</div>
 			{/if}
 		</main>

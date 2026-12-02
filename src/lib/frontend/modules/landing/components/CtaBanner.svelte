@@ -8,16 +8,16 @@
 </script>
 
 <div
-	class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center bg-card"
+	class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center bg-card py-5 md:py-0"
 	data-name="CTA"
 >
 	{#if banner}
 		<div
-			class="relative flex min-h-[320px] w-full max-w-[1280px] shrink-0 flex-col content-stretch items-start px-4 sm:px-8 md:h-[400px]"
+			class="relative flex w-full max-w-[1280px] shrink-0 flex-col content-stretch items-start px-4 md:h-[400px] md:min-h-[320px] md:px-8"
 			data-name="Flex Vertrical"
 		>
 			<div
-				class="relative flex min-h-[320px] w-full shrink-0 flex-col content-stretch items-center justify-center overflow-clip rounded-[8px] md:h-[400px]"
+				class="relative flex min-h-[184px] w-full shrink-0 flex-col content-stretch items-center justify-center overflow-clip rounded-2xl md:h-[400px] md:min-h-[320px] md:rounded-[8px]"
 				data-name="Flex Vertrical"
 			>
 				<div class="absolute inset-0 h-full w-full" data-name="Background Image">
@@ -43,21 +43,21 @@
 					</div>
 				</div>
 				<div
-					class="relative flex min-h-[320px] w-full max-w-[1280px] shrink-0 flex-col content-stretch items-start justify-center gap-4 px-6 py-10 md:h-[400px] md:gap-[16px] md:py-0 md:pl-[40px]"
+					class="relative flex min-h-[184px] w-full max-w-[1280px] shrink-0 flex-col content-stretch items-start justify-center gap-3 px-5 py-6 md:h-[400px] md:min-h-[320px] md:gap-[16px] md:px-6 md:py-0 md:pl-[40px]"
 					data-name="Flex Horizontal"
 				>
 					<div
-						class="relative flex w-full max-w-[605px] shrink-0 flex-col content-stretch items-start gap-[8px] [word-break:break-word] text-white"
+						class="relative flex w-full max-w-[605px] shrink-0 flex-col content-stretch items-start gap-1.5 [word-break:break-word] text-white md:gap-[8px]"
 						data-name="Flex Vertical"
 					>
 						<p
-							class="relative w-full shrink-0 font-['Geist:Bold'] text-3xl leading-tight font-bold sm:text-4xl md:text-[48px] md:leading-[normal]"
+							class="relative w-full shrink-0 font-['Geist:Bold'] text-xl leading-tight font-bold md:text-[48px] md:leading-[normal]"
 						>
 							{banner.title}
 						</p>
 						{#if banner.subtitle}
 							<p
-								class="relative w-full shrink-0 font-['Geist:Regular'] text-[18px] leading-[28px] font-normal"
+								class="relative line-clamp-2 w-full shrink-0 font-['Geist:Regular'] text-sm leading-5 font-normal md:line-clamp-none md:text-[18px] md:leading-[28px]"
 							>
 								{banner.subtitle}
 							</p>
@@ -66,7 +66,7 @@
 					{#if banner.ctaLabel}
 						<a
 							href={banner.ctaUrl ?? '/products'}
-							class="relative flex shrink-0 content-stretch items-center justify-center gap-[6px] rounded-[10px] border border-solid border-border bg-card px-[16px] py-[8px]"
+							class="relative flex shrink-0 content-stretch items-center justify-center gap-[6px] rounded-[10px] border border-solid border-border bg-card px-3 py-1.5 md:px-[16px] md:py-[8px]"
 							data-name="Solid button"
 						>
 							<div

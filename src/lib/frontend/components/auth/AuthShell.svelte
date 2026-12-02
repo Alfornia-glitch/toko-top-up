@@ -28,10 +28,14 @@
 <div class={cn('flex min-h-screen w-full flex-col items-center bg-background', className)}>
 	<SiteHeader />
 	<main
-		class="flex w-full min-w-0 flex-1 items-center justify-center bg-muted/40 px-4 py-8 sm:py-16"
+		class="flex w-full min-w-0 flex-1 items-start justify-center bg-background px-5 pt-6 pb-8 md:items-center md:bg-muted/40 md:px-4 md:py-16"
 	>
-		<Card.Root class="w-full max-w-md min-w-0 shadow-sm">
-			<Card.Header class="items-center justify-items-center gap-4 text-center">
+		<Card.Root
+			class="w-full max-w-md min-w-0 shadow-sm max-md:gap-6 max-md:bg-transparent max-md:py-0 max-md:shadow-none max-md:ring-0"
+		>
+			<Card.Header
+				class="items-center justify-items-center gap-4 text-center max-md:gap-3 max-md:px-0"
+			>
 				{#if icon}
 					{@render icon()}
 				{/if}
@@ -44,11 +48,13 @@
 					>
 				</div>
 			</Card.Header>
-			<Card.Content>
+			<Card.Content class="max-md:px-0">
 				{@render children()}
 			</Card.Content>
 			{#if footer}
-				<Card.Footer class="justify-center border-t bg-muted/30 py-4">
+				<Card.Footer
+					class="justify-center border-t bg-muted/30 py-4 max-md:border-t-0 max-md:bg-transparent max-md:p-0 max-md:pt-2 max-md:pb-4"
+				>
 					{@render footer()}
 				</Card.Footer>
 			{/if}

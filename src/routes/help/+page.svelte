@@ -3,6 +3,7 @@
 	import { site } from '#lib/frontend/modules/commerce/site.svelte.ts';
 	import {
 		ChevronDown,
+		ChevronRight,
 		CreditCard,
 		LifeBuoy,
 		MapPin,
@@ -114,18 +115,16 @@
 <div class="flex min-h-screen w-full flex-col bg-background">
 	<SiteHeader />
 	<main class="flex-1">
-		<section class="mx-auto max-w-[1280px] px-4 py-12 text-center sm:px-8 sm:py-16">
-			<div class="mx-auto flex max-w-2xl flex-col items-center gap-4">
+		<section class="mx-auto max-w-[1280px] px-4 pt-6 pb-4 text-center md:px-8 md:py-16">
+			<div class="mx-auto flex max-w-2xl flex-col items-center gap-3 md:gap-4">
 				<Badge variant="secondary">{m.storefront_help_badge()}</Badge>
-				<h1
-					class="font-['Geist:Bold'] text-3xl leading-tight text-foreground max-[480px]:text-2xl max-[480px]:leading-8 sm:text-4xl"
-				>
+				<h1 class="font-['Geist:Bold'] text-2xl leading-tight text-foreground md:text-4xl">
 					{m.storefront_help_title()}
 				</h1>
-				<p class="font-['Geist:Regular'] text-base text-muted-foreground sm:text-lg">
+				<p class="font-['Geist:Regular'] text-sm text-muted-foreground md:text-lg">
 					{m.storefront_help_subtitle()}
 				</p>
-				<div class="relative mt-2 w-full max-w-xl">
+				<div class="relative mt-1 w-full max-w-xl md:mt-2">
 					<Search
 						class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
 						aria-hidden="true"
@@ -142,13 +141,43 @@
 		</section>
 
 		<section
-			class="mx-auto max-w-[1280px] px-4 pb-12 sm:px-8 sm:pb-16"
+			class="mx-auto max-w-[1280px] px-4 pb-6 md:px-8 md:pb-16"
 			aria-labelledby="topics-heading"
 		>
-			<h2 id="topics-heading" class="mb-6 font-['Geist:Bold'] text-2xl text-foreground">
+			<h2
+				id="topics-heading"
+				class="mb-3 font-['Geist:Bold'] text-lg leading-tight text-foreground md:mb-6 md:text-2xl md:leading-8"
+			>
 				{m.storefront_help_browse_topics()}
 			</h2>
-			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+			<ul
+				class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card md:hidden"
+			>
+				{#each filteredTopics as topic (topic.href)}
+					{@const Icon = topic.icon}
+					<li>
+						<a
+							href={topic.href}
+							class="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted active:bg-muted"
+						>
+							<span
+								class="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted"
+								aria-hidden="true"
+							>
+								<Icon class="size-4 text-foreground" />
+							</span>
+							<span class="flex min-w-0 flex-1 flex-col gap-0.5">
+								<span class="text-[15px] leading-5 font-medium text-foreground">{topic.title}</span>
+								<span class="line-clamp-2 text-xs leading-4 text-muted-foreground">
+									{topic.description}
+								</span>
+							</span>
+							<ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+						</a>
+					</li>
+				{/each}
+			</ul>
+			<div class="hidden gap-4 md:grid md:grid-cols-2 lg:grid-cols-3">
 				{#each filteredTopics as topic (topic.href)}
 					{@const Icon = topic.icon}
 					<Card.Root class="h-full">
@@ -174,29 +203,32 @@
 						</Card.Footer>
 					</Card.Root>
 				{/each}
-				{#if filteredTopics.length === 0}
-					<Card.Root class="bg-muted sm:col-span-2 lg:col-span-3">
-						<Card.Content class="py-10 text-center">
-							<p class="font-['Geist:Regular'] text-sm text-muted-foreground">
-								{m.storefront_help_no_topics()}
-							</p>
-						</Card.Content>
-					</Card.Root>
-				{/if}
 			</div>
+			{#if filteredTopics.length === 0}
+				<Card.Root class="mt-3 bg-muted md:mt-4">
+					<Card.Content class="py-8 text-center md:py-10">
+						<p class="font-['Geist:Regular'] text-sm text-muted-foreground">
+							{m.storefront_help_no_topics()}
+						</p>
+					</Card.Content>
+				</Card.Root>
+			{/if}
 		</section>
 
 		<section class="border-t border-border" aria-labelledby="faq-heading">
-			<div class="mx-auto max-w-[1280px] px-4 py-12 sm:px-8 sm:py-16">
+			<div class="mx-auto max-w-[1280px] px-4 py-6 md:px-8 md:py-16">
 				<div class="mx-auto max-w-3xl">
-					<h2 id="faq-heading" class="font-['Geist:Bold'] text-2xl text-foreground">
+					<h2
+						id="faq-heading"
+						class="font-['Geist:Bold'] text-lg leading-tight text-foreground md:text-2xl md:leading-8"
+					>
 						{m.storefront_help_faq_title()}
 					</h2>
-					<div class="mt-6 flex flex-col gap-3">
+					<div class="mt-3 flex flex-col gap-2 md:mt-6 md:gap-3">
 						{#each filteredFaqs as faq (faq.id)}
 							<Collapsible.Root class="rounded-xl border border-border bg-card">
 								<Collapsible.Trigger
-									class="group flex w-full items-center justify-between gap-4 px-4 py-4 text-left font-['Geist:Medium'] text-sm text-foreground sm:text-base"
+									class="group flex min-h-12 w-full items-center justify-between gap-4 px-4 py-3 text-left font-['Geist:Medium'] text-[15px] text-foreground md:min-h-0 md:py-4 md:text-base"
 								>
 									<span>{faq.question}</span>
 									<ChevronDown
@@ -205,7 +237,9 @@
 									/>
 								</Collapsible.Trigger>
 								<Collapsible.Content>
-									<p class="px-4 pb-4 font-['Geist:Regular'] text-sm text-muted-foreground">
+									<p
+										class="px-4 pb-4 font-['Geist:Regular'] text-sm leading-6 text-muted-foreground md:leading-5"
+									>
 										{faq.answer}
 									</p>
 								</Collapsible.Content>
@@ -225,24 +259,30 @@
 			</div>
 		</section>
 
-		<section class="mx-auto max-w-[1280px] px-4 pb-16 sm:px-8 sm:pb-20">
-			<Card.Root class="bg-muted">
-				<Card.Content class="flex flex-col items-center gap-4 py-10 text-center sm:py-12">
-					<LifeBuoy class="size-8 text-foreground" aria-hidden="true" />
-					<h2 class="font-['Geist:Bold'] text-2xl text-foreground">
+		<section class="mx-auto max-w-[1280px] px-4 pb-8 md:px-8 md:pb-20">
+			<Card.Root class="bg-muted max-md:gap-0 max-md:py-0">
+				<Card.Content
+					class="flex flex-col items-start gap-3 py-5 text-left md:items-center md:gap-4 md:py-12 md:text-center"
+				>
+					<LifeBuoy class="size-6 text-foreground md:size-8" aria-hidden="true" />
+					<h2
+						class="font-['Geist:Bold'] text-lg leading-tight text-foreground md:text-2xl md:leading-8"
+					>
 						{m.storefront_help_still_need()}
 					</h2>
-					<p class="max-w-xl font-['Geist:Regular'] text-sm text-muted-foreground sm:text-base">
+					<p class="font-['Geist:Regular'] text-sm text-muted-foreground md:max-w-xl md:text-base">
 						{m.storefront_help_still_need_desc()}
 					</p>
-					<div class="flex w-full flex-wrap items-center justify-center gap-3 sm:w-auto">
-						<Button href="/account/support-tickets" class="h-10 w-full sm:h-8 sm:w-auto"
+					<div
+						class="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center md:justify-center md:gap-3"
+					>
+						<Button href="/account/support-tickets" class="h-11 w-full md:h-8 md:w-auto"
 							>{m.storefront_help_contact_support()}</Button
 						>
 						<Button
 							variant="outline"
 							href="/account/order-tracking"
-							class="h-10 w-full sm:h-8 sm:w-auto">{m.storefront_help_track_order()}</Button
+							class="h-11 w-full md:h-8 md:w-auto">{m.storefront_help_track_order()}</Button
 						>
 					</div>
 				</Card.Content>

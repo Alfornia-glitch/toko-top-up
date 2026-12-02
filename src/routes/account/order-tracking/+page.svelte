@@ -288,7 +288,7 @@
 									</div>
 								</div>
 
-								<div class="grid w-full gap-[12px] sm:grid-cols-2">
+								<div class="grid w-full gap-[12px] md:grid-cols-2">
 									<div>
 										<p
 											class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
@@ -475,7 +475,7 @@
 								</p>
 								{#if tracking && (tracking.live || trackingHistory.length > 0)}
 									<div
-										class="grid w-full gap-[12px] rounded-[8px] bg-[#f5f5f5] p-[16px] sm:grid-cols-3"
+										class="grid w-full gap-[12px] rounded-[8px] bg-[#f5f5f5] p-[16px] md:grid-cols-3"
 									>
 										<div>
 											<p class="font-['Geist:Regular'] text-[14px] leading-[20px] text-[#737373]">
