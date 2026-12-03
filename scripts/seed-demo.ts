@@ -1,8 +1,13 @@
 /**
- * Idempotent demo catalog seed. Products reference local photos served from
- * `static/images/products/` at `/images/products/<file>`. Re-running updates
- * rows in place (keyed by slug / sku / category slug) and replaces each
- * product's image rows.
+ * Idempotent demo catalog seed: brands, categories, products (with variants)
+ * and storefront banners. Product photos are served from
+ * `static/images/products/` at `/images/products/<file>`; banner images from
+ * `static/images/banners/` at `/images/banners/<file>`. Re-running updates rows
+ * in place (products/brands/categories keyed by slug / sku, banners by a fixed
+ * id) and replaces each product's image rows.
+ *
+ * Also deactivates (never deletes) legacy banners from `scripts/seed.ts` whose
+ * local image under `static/` is missing.
  *
  * Usage: pnpm run seed:demo
  */
@@ -37,8 +42,12 @@ const now = new Date();
 const id = () => crypto.randomUUID();
 const daysFromNow = (days: number) => new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
 
-const IMAGE_DIR = fileURLToPath(new URL('../static/images/products/', import.meta.url));
+const STATIC_DIR = fileURLToPath(new URL('../static/', import.meta.url));
+const IMAGE_DIR = join(STATIC_DIR, 'images/products/');
 const IMAGE_URL_PREFIX = '/images/products/';
+const BANNER_IMAGE_DIR = join(STATIC_DIR, 'images/banners/');
+const BANNER_URL_PREFIX = '/images/banners/';
+const DEMO_BANNER_ID_PREFIX = 'demo-banner-';
 
 type BrandSlug = 'vorlen' | 'nordara' | 'kestrel-row' | 'lumi-atelier' | 'hearthwood';
 type CategorySlug = 'electronics' | 'fashion' | 'shoes' | 'accessories' | 'beauty' | 'home-living';
@@ -97,6 +106,157 @@ const CATEGORIES: { name: string; slug: CategorySlug; description: string }[] = 
 	},
 	{ name: 'Beauty', slug: 'beauty', description: 'Skincare, makeup and fragrance.' },
 	{ name: 'Home & Living', slug: 'home-living', description: 'Lighting, ceramics and decor.' }
+];
+
+type BannerKey = 'hero' | 'promo' | 'cta' | 'category';
+
+type BannerSeed = {
+	/** Stable id (`demo-banner-*`) so re-runs update the same row. */
+	id: string;
+	key: BannerKey;
+	title: string;
+	subtitle: string;
+	/** File name inside static/images/banners/. */
+	image: string;
+	/** File name inside static/images/banners/, when a mobile crop exists. */
+	mobileImage?: string;
+	ctaLabel: string;
+	ctaUrl: string;
+	position: number;
+};
+
+const BANNERS: BannerSeed[] = [
+	// Hero carousel
+	{
+		id: 'demo-banner-hero-audio',
+		key: 'hero',
+		title: 'Sound that follows you',
+		subtitle: 'Aurelia headphones with adaptive noise cancelling and 40 hours of battery.',
+		image: 'hero-audio.jpg',
+		mobileImage: 'hero-audio-mobile.jpg',
+		ctaLabel: 'Shop headphones',
+		ctaUrl: '/products/aurelia-wireless-headphones',
+		position: 0
+	},
+	{
+		id: 'demo-banner-hero-fashion',
+		key: 'hero',
+		title: 'Everyday fits, made to layer',
+		subtitle: 'Denim, knits and tees in relaxed cuts you will reach for daily.',
+		image: 'hero-fashion.jpg',
+		mobileImage: 'hero-fashion-mobile.jpg',
+		ctaLabel: 'Shop fashion',
+		ctaUrl: '/categories/fashion',
+		position: 1
+	},
+	{
+		id: 'demo-banner-hero-sneakers',
+		key: 'hero',
+		title: 'Step into your next favorite pair',
+		subtitle: 'Clean court sneakers and runners built for all-day comfort.',
+		image: 'hero-sneakers.jpg',
+		mobileImage: 'hero-sneakers-mobile.jpg',
+		ctaLabel: 'Shop shoes',
+		ctaUrl: '/categories/shoes',
+		position: 2
+	},
+	{
+		id: 'demo-banner-hero-beauty',
+		key: 'hero',
+		title: 'Glow that lasts all day',
+		subtitle: 'Hydrating serums, matte lipsticks and warm evening fragrance.',
+		image: 'hero-beauty.jpg',
+		mobileImage: 'hero-beauty-mobile.jpg',
+		ctaLabel: 'Shop beauty',
+		ctaUrl: '/categories/beauty',
+		position: 3
+	},
+
+	// Promo strip
+	{
+		id: 'demo-banner-promo-deals',
+		key: 'promo',
+		title: 'Big savings on top picks',
+		subtitle: 'Limited-time markdowns across electronics, shoes and beauty.',
+		image: 'promo-deals.jpg',
+		ctaLabel: 'Shop deals',
+		ctaUrl: '/products?deal=true',
+		position: 0
+	},
+
+	// Call to action
+	{
+		id: 'demo-banner-cta-new-arrivals',
+		key: 'cta',
+		title: 'Fresh arrivals, just landed',
+		subtitle: 'New this week: smartwatches, knits, Chelsea boots and more.',
+		image: 'cta-new-arrivals.jpg',
+		ctaLabel: "See what's new",
+		ctaUrl: '/products?newArrival=true',
+		position: 0
+	},
+
+	// Category tiles
+	{
+		id: 'demo-banner-category-electronics',
+		key: 'category',
+		title: 'Electronics',
+		subtitle: 'Headphones, watches and gadgets that work hard.',
+		image: 'category-electronics.jpg',
+		ctaLabel: 'Shop electronics',
+		ctaUrl: '/categories/electronics',
+		position: 0
+	},
+	{
+		id: 'demo-banner-category-fashion',
+		key: 'category',
+		title: 'Fashion',
+		subtitle: 'Layering pieces for every day of the week.',
+		image: 'category-fashion.jpg',
+		ctaLabel: 'Shop fashion',
+		ctaUrl: '/categories/fashion',
+		position: 1
+	},
+	{
+		id: 'demo-banner-category-shoes',
+		key: 'category',
+		title: 'Shoes',
+		subtitle: 'Sneakers, trainers and boots for every step.',
+		image: 'category-shoes.jpg',
+		ctaLabel: 'Shop shoes',
+		ctaUrl: '/categories/shoes',
+		position: 2
+	},
+	{
+		id: 'demo-banner-category-accessories',
+		key: 'category',
+		title: 'Accessories',
+		subtitle: 'Leather goods and watches that finish the look.',
+		image: 'category-accessories.jpg',
+		ctaLabel: 'Shop accessories',
+		ctaUrl: '/categories/accessories',
+		position: 3
+	},
+	{
+		id: 'demo-banner-category-beauty',
+		key: 'category',
+		title: 'Beauty',
+		subtitle: 'Serums, lipsticks and fragrance worth reaching for.',
+		image: 'category-beauty.jpg',
+		ctaLabel: 'Shop beauty',
+		ctaUrl: '/categories/beauty',
+		position: 4
+	},
+	{
+		id: 'demo-banner-category-home-living',
+		key: 'category',
+		title: 'Home & Living',
+		subtitle: 'Warm lighting and ceramics for slow mornings.',
+		image: 'category-home-living.jpg',
+		ctaLabel: 'Shop home & living',
+		ctaUrl: '/categories/home-living',
+		position: 5
+	}
 ];
 
 const PRODUCTS: ProductSeed[] = [
@@ -657,14 +817,23 @@ function assertUniqueKeys() {
 	}
 }
 
-/** Warns (does not fail) for images that are not in static/images/products/. */
-function checkImages(): number {
-	const files = new Set(PRODUCTS.map((product) => product.image));
-	let missing = 0;
-	for (const file of files) {
+/** Warns (does not fail) for product and banner images missing from static/images/. */
+function checkImages(): { products: number; banners: number } {
+	const missing = { products: 0, banners: 0 };
+	const productFiles = new Set(PRODUCTS.map((product) => product.image));
+	for (const file of productFiles) {
 		if (!existsSync(join(IMAGE_DIR, file))) {
-			missing++;
+			missing.products++;
 			console.warn(`Warning: missing static/images/products/${file} (seeded anyway)`);
+		}
+	}
+	const bannerFiles = new Set(
+		BANNERS.flatMap((banner) => [banner.image, banner.mobileImage].filter(Boolean) as string[])
+	);
+	for (const file of bannerFiles) {
+		if (!existsSync(join(BANNER_IMAGE_DIR, file))) {
+			missing.banners++;
+			console.warn(`Warning: missing static/images/banners/${file} (seeded anyway)`);
 		}
 	}
 	return missing;
@@ -682,6 +851,61 @@ async function upsertBy(table: any, key: string, value: unknown, data: Record<st
 	const rowId = id();
 	await db.insert(table).values({ id: rowId, ...data, createdAt: now, updatedAt: now });
 	return rowId;
+}
+
+/** Upserts by fixed id: several banners share a key, so key-based upsert is not usable. */
+async function upsertBanner(banner: BannerSeed) {
+	const data = {
+		key: banner.key,
+		title: banner.title,
+		subtitle: banner.subtitle,
+		imageUrl: BANNER_URL_PREFIX + banner.image,
+		mobileImageUrl: banner.mobileImage ? BANNER_URL_PREFIX + banner.mobileImage : null,
+		ctaLabel: banner.ctaLabel,
+		ctaUrl: banner.ctaUrl,
+		position: banner.position,
+		active: true,
+		startsAt: null,
+		endsAt: null
+	};
+	const [existing] = await db
+		.select({ id: s.banners.id })
+		.from(s.banners)
+		.where(eq(s.banners.id, banner.id))
+		.limit(1);
+	if (existing) {
+		await db
+			.update(s.banners)
+			.set({ ...data, updatedAt: now })
+			.where(eq(s.banners.id, banner.id));
+		return;
+	}
+	await db.insert(s.banners).values({ id: banner.id, ...data, createdAt: now, updatedAt: now });
+}
+
+/**
+ * Deactivates legacy banners (from scripts/seed.ts) whose local `/...` image is
+ * not under static/. Never deletes rows, skips demo banners and absolute URLs.
+ */
+async function deactivateBrokenLegacyBanners(): Promise<number> {
+	const rows = await db
+		.select({ id: s.banners.id, imageUrl: s.banners.imageUrl, active: s.banners.active })
+		.from(s.banners);
+	let deactivated = 0;
+	for (const row of rows) {
+		if (!row.active) continue;
+		if (String(row.id).startsWith(DEMO_BANNER_ID_PREFIX)) continue;
+		const imageUrl = String(row.imageUrl ?? '');
+		if (!imageUrl.startsWith('/') || imageUrl.startsWith('//')) continue;
+		if (existsSync(join(STATIC_DIR, imageUrl))) continue;
+
+		await db
+			.update(s.banners)
+			.set({ active: false, updatedAt: now })
+			.where(eq(s.banners.id, row.id));
+		deactivated++;
+	}
+	return deactivated;
 }
 
 async function ensureOption(productId: string, name: string, position: number) {
@@ -844,6 +1068,11 @@ async function main() {
 		}
 	}
 
+	for (const banner of BANNERS) {
+		await upsertBanner(banner);
+	}
+	const legacyDeactivated = await deactivateBrokenLegacyBanners();
+
 	console.log('Demo seed complete.');
 	console.log(`  brands:         ${BRANDS.length}`);
 	console.log(`  categories:     ${CATEGORIES.length}`);
@@ -851,7 +1080,11 @@ async function main() {
 	console.log(`  product images: ${PRODUCTS.length}`);
 	console.log(`  option values:  ${optionValueCount}`);
 	console.log(`  variants:       ${variantCount}`);
-	console.log(`  missing images: ${missingImages}`);
+	console.log(`  banners:        ${BANNERS.length}`);
+	console.log(`  legacy banners deactivated (missing image): ${legacyDeactivated}`);
+	console.log(
+		`  missing images: ${missingImages.products} product, ${missingImages.banners} banner`
+	);
 }
 
 async function closeDb() {

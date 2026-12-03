@@ -13,7 +13,7 @@ pnpm + Node repo (no Bun). Run `pnpm install` from `web/`. Requires **Node >= 22
 - `pnpm run preview` — `vite preview` of the production build
 - `pnpm run check` — `svelte-kit sync` + `svelte-check` (must stay 0 errors / 0 warnings)
 - `pnpm run db:push` — `tsx scripts/setup-db.ts` (creates the `auth_app` schema for Postgres, the data directory for SQLite) then `tsx scripts/db-tool.ts push` (a wrapper over drizzle-kit; reads `DB_PROVIDER` and picks `drizzle.pg.config.ts` or `drizzle.sqlite.config.ts`). Also `pnpm run db:generate` / `db:migrate`
-- `pnpm run seed:demo` — `tsx scripts/seed-demo.ts`, idempotent demo catalog (22 fictional products, brands, categories, variants) using photos from `static/images/products/`
+- `pnpm run seed:demo` — `tsx scripts/seed-demo.ts`, idempotent demo catalog (22 fictional products, brands, categories, variants, 12 storefront banners) using photos from `static/images/products/` and `static/images/banners/`; also deactivates (never deletes) legacy banners whose local image is missing
 - `pnpm run create-superadmin -- --email a@b.c --name "Admin" --password '…'` — creates a superadmin (or promotes and unbans an existing user, optionally resetting its password); also reads `SUPERADMIN_EMAIL` / `SUPERADMIN_NAME` / `SUPERADMIN_PASSWORD`, and prompts for the password on a TTY
 - `pnpm run storage:setup` — `tsx scripts/setup-storage.ts` (creates or updates the public Supabase Storage bucket from `SUPABASE_STORAGE_BUCKET` with the 5 MiB/MIME limits; no-op when `STORAGE_PROVIDER=rustfs`)
 - `pnpm run lint` / `pnpm run format` — ESLint / Prettier write (required before finishing)
