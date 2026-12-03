@@ -7,7 +7,7 @@
 	import Seo from '#lib/frontend/components/Seo.svelte';
 	import { categoryMeta } from '#lib/frontend/modules/seo/index.ts';
 	import { site } from '#lib/frontend/modules/commerce/site.svelte.ts';
-	import ProductGridSidebar from '#lib/frontend/pages/ProductGridSidebar.svelte';
+	import ProductGridBanner from '#lib/frontend/pages/ProductGridBanner.svelte';
 	import ImagePlaceholder from '#lib/frontend/components/ui/ImagePlaceholder.svelte';
 	import { Badge } from '#lib/frontend/components/ui/badge/index.ts';
 	import * as Breadcrumb from '#lib/frontend/components/ui/breadcrumb/index.ts';
@@ -66,10 +66,11 @@
 		<SiteFooter />
 	</div>
 {:else}
-	<ProductGridSidebar
+	<ProductGridBanner
 		query={{ categoryId: category.id }}
 		basePath={`/categories/${category.slug}`}
 		lockedCategoryId={category.id}
+		showBanner={false}
 	>
 		{#snippet before()}
 			<div class="flex w-full flex-col gap-4 pt-4 md:gap-6 md:pt-8">
@@ -133,5 +134,5 @@
 				</div>
 			</div>
 		{/snippet}
-	</ProductGridSidebar>
+	</ProductGridBanner>
 {/if}

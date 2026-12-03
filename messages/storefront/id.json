@@ -151,6 +151,7 @@
 	"storefront_listing_total": "{count} produk",
 	"storefront_listing_empty": "Tidak ada produk yang sesuai dengan filter yang dipilih.",
 	"storefront_listing_load_failed": "Gagal memuat produk",
+	"storefront_listing_search_results": "Hasil untuk “{query}”",
 	"storefront_pp_benefit_secure_title": "Pembayaran aman",
 	"storefront_pp_benefit_secure_desc": "Detail kartu dan token pembayaran dienkripsi dari ujung ke ujung, dengan pemantauan penipuan otomatis pada setiap checkout.",
 	"storefront_pp_benefit_delivery_title": "Jaminan pengiriman",

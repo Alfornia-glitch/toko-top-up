@@ -169,6 +169,7 @@
 	],
 	"storefront_listing_empty": "No products found for the selected filters.",
 	"storefront_listing_load_failed": "Could not load products",
+	"storefront_listing_search_results": "Results for “{query}”",
 	"storefront_pp_benefit_secure_title": "Secure payments",
 	"storefront_pp_benefit_secure_desc": "Card details and payment tokens are encrypted end to end, with automated fraud monitoring on every checkout.",
 	"storefront_pp_benefit_delivery_title": "Delivery guarantee",
