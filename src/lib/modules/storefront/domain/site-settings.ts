@@ -1,4 +1,6 @@
 import { DEFAULT_THEME, sanitizeTheme, type Theme } from '#shared/theme.ts';
+import { DEFAULT_SEO_SETTINGS, sanitizeSeo, type SeoSettings } from '#shared/seo.ts';
+import { DEFAULT_STORE_CONTACT, sanitizeContact, type StoreContact } from '#shared/contact.ts';
 
 export {
 	ACCOUNT_FIELD_TYPES,
@@ -35,7 +37,8 @@ export const STORE_LOGO_TYPES = [
 ] as const;
 
 export interface SiteSettings {
-	contact: { address1: string; address2: string; phone: string; email: string };
+	/** Address, phone and email shown in the footer, help and privacy pages; empty hides the line. */
+	contact: StoreContact;
 	social: { instagram: string; facebook: string; twitter: string };
 	downloads: { appStore: string; googlePlay: string };
 	shipping: SiteShippingMethod[];
@@ -47,15 +50,12 @@ export interface SiteSettings {
 	logoUrl: string | null;
 	/** Colour overrides for the whole site, edited by superadmins at `/admin/super/theme`. */
 	theme: Theme;
+	/** Search and social-sharing settings, edited by superadmins at `/admin/super/seo`. */
+	seo: SeoSettings;
 }
 
 const defaultSettings: SiteSettings = {
-	contact: {
-		address1: 'Shop 009A, Level 4, Block A',
-		address2: 'Demo Park, Ottawa',
-		phone: '+1-613-598-6981',
-		email: 'shopix@gmail.com'
-	},
+	contact: DEFAULT_STORE_CONTACT,
 	social: { instagram: '', facebook: '', twitter: '' },
 	downloads: { appStore: '', googlePlay: '' },
 	shipping: [
@@ -88,7 +88,8 @@ const defaultSettings: SiteSettings = {
 	storefrontLayout: 'regular',
 	storeName: DEFAULT_STORE_NAME,
 	logoUrl: null,
-	theme: DEFAULT_THEME
+	theme: DEFAULT_THEME,
+	seo: DEFAULT_SEO_SETTINGS
 };
 
 function isStorefrontLayout(value: unknown): value is StorefrontLayout {
@@ -140,7 +141,8 @@ export function resolveSiteSettings(
 		storefrontLayout: defaultSettings.storefrontLayout,
 		storeName: defaultSettings.storeName,
 		logoUrl: defaultSettings.logoUrl,
-		theme: defaultSettings.theme
+		theme: defaultSettings.theme,
+		seo: sanitizeSeo(undefined)
 	};
 
 	for (const row of rows) {
@@ -149,7 +151,7 @@ export function resolveSiteSettings(
 
 		switch (key) {
 			case 'contact':
-				settings.contact = mergeRecord(settings.contact, value);
+				settings.contact = sanitizeContact(value, defaultSettings.contact);
 				break;
 			case 'social':
 				settings.social = mergeRecord(settings.social, value);
@@ -178,6 +180,9 @@ export function resolveSiteSettings(
 			}
 			case 'theme':
 				settings.theme = sanitizeTheme(value);
+				break;
+			case 'seo':
+				settings.seo = sanitizeSeo(value);
 				break;
 		}
 	}

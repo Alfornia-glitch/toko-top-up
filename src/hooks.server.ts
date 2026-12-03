@@ -72,15 +72,16 @@ const requestContextHandle: Handle = async ({ event, resolve }) => {
 };
 
 const runtimeHandle: Handle = ({ event, resolve }) => {
-	// Prerendered pages are static SPA shells and never touch the database.
+	// The build renders no pages, so only a running server needs the services.
 	if (building) return resolve(event);
 	event.locals.services = getRuntime().services;
 	return resolve(event);
 };
 
 /**
- * Pages are SPA shells (`ssr = false`), so only API calls and admin routes (guarded and loaded on
- * the server) read the session. Public storefront reads skip the database lookup entirely.
+ * Pages are SPA shells (`ssr = false`) except the landing page, which renders logged-out for every
+ * visitor. So only API calls and admin routes (guarded and loaded on the server) read the session.
+ * Public storefront reads skip the database lookup entirely.
  */
 function needsSession(event: RequestEvent): boolean {
 	const { pathname } = event.url;
@@ -89,9 +90,31 @@ function needsSession(event: RequestEvent): boolean {
 	return !(event.request.method === 'GET' && pathname.startsWith('/api/storefront/'));
 }
 
-/** Writes title, Open Graph and JSON-LD tags into the shell so crawlers that skip JS see them. */
+/** The landing page is the only SSR page; its CDN lifetime is short so edits show quickly. */
+const LANDING_CACHE_SECONDS = 300;
+
+/**
+ * Writes title, Open Graph and JSON-LD tags into the SPA shell so crawlers that skip JS see them.
+ * The landing page is the exception: its root layout renders `<Seo>` during SSR, so the tags come
+ * from the component and only the theme head is injected here (one set of tags per page).
+ */
 const seoHandle: Handle = async ({ event, resolve }) => {
 	if (!event.route.id || event.url.pathname.startsWith('/api/')) return resolve(event);
+
+	if (event.route.id === '/') {
+		const themeHead = await resolveThemeHead(event);
+		const response = await resolve(event, {
+			transformPageChunk: ({ html }) => html.replace('</head>', `\t${themeHead}\n\t</head>`)
+		});
+		setCacheHeaders(response, LANDING_CACHE_SECONDS);
+		// The page text follows the language cookie, so a shared cache must key on it.
+		// Netlify keys only on the locale cookie, so session cookies do not split the CDN cache.
+		if (response.headers.has('netlify-cdn-cache-control')) {
+			response.headers.set('vary', 'cookie');
+			response.headers.set('netlify-vary', 'cookie=PARAGLIDE_LOCALE');
+		}
+		return response;
+	}
 
 	const [seo, themeHead] = await Promise.all([resolvePageSeo(event), resolveThemeHead(event)]);
 	const response = await resolve(event, {

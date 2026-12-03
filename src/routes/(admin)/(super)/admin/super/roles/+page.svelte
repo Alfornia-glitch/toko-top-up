@@ -108,7 +108,7 @@
 
 <div class="space-y-6">
 	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">{m.admin_super_roles_title()}</h1>
+		<h1 class="text-xl font-semibold tracking-tight md:text-2xl">{m.admin_super_roles_title()}</h1>
 		<p class="text-sm text-muted-foreground">
 			{m.admin_super_roles_subtitle()}
 		</p>
@@ -126,10 +126,10 @@
 			</Card.Content>
 		</Card.Root>
 	{:else if payload}
-		<div class="grid gap-4 sm:grid-cols-3">
+		<div class="grid gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">
 			{#each roleOrder as role (role)}
 				<Card.Root>
-					<Card.Content class="flex items-center justify-between gap-3">
+					<Card.Content class="flex flex-wrap items-center justify-between gap-3">
 						<div class="space-y-1">
 							<Badge variant={roleVariant(role)}>{roleLabel(role)}</Badge>
 							<p class="text-sm text-muted-foreground">{m.admin_super_roles_accounts()}</p>
@@ -148,8 +148,8 @@
 				</Card.Description>
 			</Card.Header>
 			<Card.Content>
-				<div class="overflow-hidden rounded-lg border">
-					<Table.Root>
+				<div class="overflow-x-auto rounded-lg border">
+					<Table.Root class="text-xs md:text-sm">
 						<Table.Header>
 							<Table.Row>
 								<Table.Head>{m.admin_super_roles_permission()}</Table.Head>

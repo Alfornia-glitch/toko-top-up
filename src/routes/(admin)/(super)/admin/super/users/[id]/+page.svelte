@@ -2,13 +2,22 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { ArrowLeft, Ban, LoaderCircle, LogIn, RefreshCw, ShieldCheck } from '@lucide/svelte';
+	import {
+		ArrowLeft,
+		Ban,
+		Ellipsis,
+		LoaderCircle,
+		LogIn,
+		RefreshCw,
+		ShieldCheck
+	} from '@lucide/svelte';
 	import ConfirmDialog from '#lib/frontend/components/admin/ConfirmDialog.svelte';
 	import StatusBadge from '#lib/frontend/components/admin/StatusBadge.svelte';
 	import * as AlertDialog from '#lib/frontend/components/ui/alert-dialog/index.ts';
 	import { Badge, type BadgeVariant } from '#lib/frontend/components/ui/badge/index.ts';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
 	import * as Card from '#lib/frontend/components/ui/card/index.ts';
+	import * as DropdownMenu from '#lib/frontend/components/ui/dropdown-menu/index.ts';
 	import * as Field from '#lib/frontend/components/ui/field/index.ts';
 	import { Input } from '#lib/frontend/components/ui/input/index.ts';
 	import * as Select from '#lib/frontend/components/ui/select/index.ts';
@@ -276,13 +285,13 @@
 {:else if profile}
 	<div class="space-y-6">
 		<div class="flex flex-wrap items-start justify-between gap-3">
-			<div class="space-y-2">
+			<div class="min-w-0 space-y-2">
 				<Button variant="ghost" size="sm" href="/admin/super/users">
 					<ArrowLeft class="size-4" />
 					{m.admin_super_user_back()}
 				</Button>
 				<div class="flex flex-wrap items-center gap-2">
-					<h1 class="text-2xl font-semibold tracking-tight">
+					<h1 class="text-xl font-semibold tracking-tight break-words md:text-2xl">
 						{profile.name ?? m.admin_super_unnamed_user()}
 					</h1>
 					<Badge variant={roleVariant(profile.role)}>{roleLabel(profile.role)}</Badge>
@@ -296,9 +305,42 @@
 						<Badge variant="outline">{m.admin_super_user_unverified()}</Badge>
 					{/if}
 				</div>
-				<p class="text-sm text-muted-foreground">{profile.email}</p>
+				<p class="text-sm break-all text-muted-foreground">{profile.email}</p>
 			</div>
-			<div class="flex flex-wrap items-center gap-2">
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button
+							{...props}
+							variant="outline"
+							size="icon"
+							class="size-10 md:hidden"
+							aria-label={m.common_actions()}
+						>
+							<Ellipsis class="size-5" />
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end" class="w-56">
+					<DropdownMenu.Item disabled={impersonating || profile.banned} onclick={impersonate}>
+						<LogIn class="size-4" />
+						{m.admin_super_user_impersonate()}
+					</DropdownMenu.Item>
+					<DropdownMenu.Separator />
+					{#if profile.banned}
+						<DropdownMenu.Item disabled={unbanning} onclick={unban}>
+							<RefreshCw class="size-4" />
+							{m.admin_super_user_unban()}
+						</DropdownMenu.Item>
+					{:else}
+						<DropdownMenu.Item variant="destructive" onclick={openBan}>
+							<Ban class="size-4" />
+							{m.admin_super_user_ban()}
+						</DropdownMenu.Item>
+					{/if}
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+			<div class="hidden flex-wrap items-center gap-2 md:flex">
 				<Button variant="outline" onclick={impersonate} disabled={impersonating || profile.banned}>
 					{#if impersonating}
 						<LoaderCircle class="size-4 animate-spin" />
@@ -401,11 +443,13 @@
 					</div>
 					<div class="flex items-center justify-between gap-3">
 						<span class="text-muted-foreground">{m.admin_super_user_reason()}</span>
-						<span class="text-right">{profile.banReason ?? m.common_dash()}</span>
+						<span class="min-w-0 text-right break-words"
+							>{profile.banReason ?? m.common_dash()}</span
+						>
 					</div>
 					<div class="flex items-center justify-between gap-3">
 						<span class="text-muted-foreground">{m.admin_super_user_expires()}</span>
-						<span class="text-right">{formatDate(profile.banExpires)}</span>
+						<span class="min-w-0 text-right break-words">{formatDate(profile.banExpires)}</span>
 					</div>
 					<div class="flex items-center justify-between gap-3">
 						<span class="text-muted-foreground">{m.admin_super_user_active_sessions()}</span>
@@ -424,7 +468,7 @@
 				{#if profile.sessions.length === 0}
 					<p class="text-sm text-muted-foreground">{m.admin_super_user_no_sessions()}</p>
 				{:else}
-					<div class="overflow-hidden rounded-lg border">
+					<div class="hidden overflow-hidden rounded-lg border md:block">
 						<Table.Root>
 							<Table.Header>
 								<Table.Row>
@@ -469,6 +513,34 @@
 							</Table.Body>
 						</Table.Root>
 					</div>
+					<ul class="space-y-2 md:hidden">
+						{#each profile.sessions as session (session.id)}
+							<li class="space-y-2 rounded-xl border bg-card p-3 text-sm">
+								<div class="flex items-start justify-between gap-2">
+									<code class="min-w-0 text-xs break-all text-muted-foreground">{session.id}</code>
+									{#if session.impersonatedBy}
+										<Badge variant="secondary" class="shrink-0">
+											{m.admin_super_user_impersonated()}
+										</Badge>
+									{/if}
+								</div>
+								<dl class="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+									<dt class="text-muted-foreground">{m.admin_super_audit_ip()}</dt>
+									<dd class="text-right break-all">{session.ipAddress ?? m.common_dash()}</dd>
+									<dt class="text-muted-foreground">{m.admin_super_user_col_created()}</dt>
+									<dd class="text-right">{formatDate(session.createdAt)}</dd>
+									<dt class="text-muted-foreground">{m.admin_super_user_expires()}</dt>
+									<dd class="text-right">{formatDate(session.expiresAt)}</dd>
+								</dl>
+								<p class="truncate text-xs text-muted-foreground">
+									{session.userAgent ?? m.common_dash()}
+								</p>
+								<Button variant="outline" class="h-10 w-full" onclick={() => openRevoke(session)}>
+									{m.admin_super_user_revoke()}
+								</Button>
+							</li>
+						{/each}
+					</ul>
 				{/if}
 			</Card.Content>
 		</Card.Root>

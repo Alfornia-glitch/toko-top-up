@@ -188,16 +188,16 @@
 >
 	<SiteHeader />
 	<div
-		class="relative flex w-full max-w-[1440px] shrink-0 flex-col flex-wrap content-stretch items-center justify-center bg-card py-[56px]"
+		class="relative flex w-full max-w-[1440px] shrink-0 flex-col flex-wrap content-stretch items-center justify-center bg-card py-9 sm:py-14"
 		data-name="Support tickets"
 	>
 		<div
-			class="relative flex w-full max-w-[1280px] min-w-[328px] content-stretch items-start gap-[24px] px-[32px]"
+			class="relative flex w-full max-w-[1280px] min-w-0 flex-col content-stretch items-start gap-6 px-4 sm:px-8 lg:flex-row"
 		>
 			<AccountSidebar />
 
 			<div
-				class="relative flex min-w-px flex-[1_0_0] flex-col content-stretch items-start gap-[14px]"
+				class="relative flex w-full min-w-0 flex-col content-stretch items-start gap-[14px] lg:min-w-px lg:flex-[1_0_0]"
 				data-name="Flex Vertical"
 			>
 				<p
@@ -211,7 +211,7 @@
 					data-name="Card"
 				>
 					<div
-						class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px] px-[24px]"
+						class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px] px-4 sm:px-6"
 						data-name="card-body"
 					>
 						<p
@@ -221,10 +221,11 @@
 						</p>
 
 						<form class="flex w-full flex-col gap-[16px]" onsubmit={submitTicket}>
-							<div class="grid w-full gap-[12px] sm:grid-cols-2">
+							<div class="grid w-full gap-[12px] md:grid-cols-2">
 								<div class="flex flex-col gap-[6px]">
 									<Label for="ticket-subject">{m.account_tickets_subject()}</Label>
 									<Input
+										class="max-md:h-11"
 										id="ticket-subject"
 										bind:value={form.subject}
 										placeholder={m.account_tickets_subject_placeholder()}
@@ -234,6 +235,7 @@
 								<div class="flex flex-col gap-[6px]">
 									<Label for="ticket-category">{m.common_category()}</Label>
 									<Input
+										class="max-md:h-11"
 										id="ticket-category"
 										bind:value={form.category}
 										placeholder={m.account_tickets_category_placeholder()}
@@ -294,7 +296,7 @@
 							{/if}
 
 							<div>
-								<Button type="submit" disabled={submitting}>
+								<Button type="submit" class="w-full max-md:h-11 md:w-auto" disabled={submitting}>
 									{submitting ? m.account_shared_submitting() : m.account_tickets_create()}
 								</Button>
 							</div>
@@ -304,7 +306,7 @@
 
 				{#if loading}
 					<div
-						class="relative flex w-full items-center justify-center gap-3 rounded-[14px] bg-card px-[24px] py-[64px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]"
+						class="relative flex w-full items-center justify-center gap-3 rounded-[14px] bg-card px-4 py-10 shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] sm:px-6 sm:py-16"
 						data-name="Card"
 					>
 						<Spinner class="size-5" aria-label={m.account_tickets_loading()} />
@@ -314,7 +316,7 @@
 					</div>
 				{:else if error}
 					<div
-						class="relative flex w-full rounded-[14px] border border-destructive/30 bg-destructive/10 px-[24px] py-[16px] text-destructive"
+						class="relative flex w-full rounded-[14px] border border-destructive/30 bg-destructive/10 px-4 py-[16px] text-destructive sm:px-6"
 						data-name="Card"
 						role="alert"
 					>
@@ -322,7 +324,7 @@
 					</div>
 				{:else if tickets.length === 0}
 					<div
-						class="relative flex w-full flex-col items-start gap-[12px] rounded-[14px] bg-card px-[24px] py-[32px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]"
+						class="relative flex w-full flex-col items-start gap-[12px] rounded-[14px] bg-card px-4 py-6 shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] sm:px-6 sm:py-8"
 						data-name="Card"
 					>
 						<p
@@ -346,7 +348,7 @@
 							{#each tickets as entry (entry.id)}
 								<button
 									type="button"
-									class={`flex w-full flex-wrap items-start justify-between gap-[12px] rounded-[8px] border border-border p-[16px] text-left transition-colors ${
+									class={`flex w-full flex-wrap items-start justify-between gap-3 rounded-xl border border-border p-4 text-left transition-colors md:gap-[12px] md:rounded-[8px] md:p-[16px] ${
 										selected?.id === entry.id ? 'bg-muted' : 'bg-card hover:bg-primary-foreground'
 									}`}
 									aria-pressed={selected?.id === entry.id}
@@ -354,17 +356,17 @@
 								>
 									<div class="min-w-0 flex-1">
 										<p
-											class="font-['Geist:Medium'] text-[18px] leading-[28px] font-medium text-foreground"
+											class="font-['Geist:Medium'] text-[15px] leading-[22px] font-medium text-foreground md:text-[18px] md:leading-[28px]"
 										>
 											{entry.subject}
 										</p>
 										<p
-											class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
+											class="font-['Geist:Regular'] text-xs leading-[18px] text-muted-foreground md:text-[14px] md:leading-[20px]"
 										>
 											{entry.ticketNumber} · {entry.category} · {priorityLabel(entry.priority)}
 										</p>
 										<p
-											class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
+											class="font-['Geist:Regular'] text-xs leading-[18px] text-muted-foreground md:text-[14px] md:leading-[20px]"
 										>
 											{m.account_tickets_updated({ date: formatDateTime(entry.updatedAt) || '—' })}
 										</p>
@@ -384,7 +386,7 @@
 						data-name="Card"
 					>
 						<div
-							class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px] px-[24px]"
+							class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px] px-4 sm:px-6"
 							data-name="card-body"
 						>
 							{#if detailLoading}
@@ -407,7 +409,7 @@
 											{selected.subject}
 										</p>
 										<p
-											class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
+											class="font-['Geist:Regular'] text-xs leading-[18px] text-muted-foreground md:text-[14px] md:leading-[20px]"
 										>
 											{selected.ticketNumber} · {selected.category} · {priorityLabel(
 												selected.priority
@@ -454,7 +456,7 @@
 										<p class="text-sm text-destructive" role="alert">{replyError}</p>
 									{/if}
 									<div>
-										<Button type="submit" disabled={replying}>
+										<Button type="submit" class="w-full max-md:h-11 md:w-auto" disabled={replying}>
 											{replying ? m.account_tickets_sending() : m.account_tickets_send_reply()}
 										</Button>
 									</div>

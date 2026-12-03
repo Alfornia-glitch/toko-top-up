@@ -53,7 +53,7 @@
 
 <div class="space-y-6">
 	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">{m.admin_super_system_title()}</h1>
+		<h1 class="text-xl font-semibold tracking-tight md:text-2xl">{m.admin_super_system_title()}</h1>
 		<p class="text-sm text-muted-foreground">{m.admin_super_system_subtitle()}</p>
 	</div>
 
@@ -64,14 +64,14 @@
 	{/if}
 
 	{#if loading}
-		<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+		<div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
 			{#each Array(4) as _, index (index)}
 				<Skeleton class="h-28 w-full rounded-xl" />
 			{/each}
 		</div>
 		<Skeleton class="h-64 w-full rounded-xl" />
 	{:else if system}
-		<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+		<div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
 			<StatCard
 				title={m.admin_super_system_node_version()}
 				value={system.runtimeVersion}
@@ -98,7 +98,7 @@
 			/>
 		</div>
 
-		<div class="grid gap-4 lg:grid-cols-2">
+		<div class="grid gap-3 md:gap-4 lg:grid-cols-2">
 			<Card.Root>
 				<Card.Header>
 					<Card.Title>{m.admin_super_system_runtime_title()}</Card.Title>
@@ -128,7 +128,7 @@
 					<Card.Description>{m.admin_super_system_records_desc()}</Card.Description>
 				</Card.Header>
 				<Card.Content>
-					<Table.Root>
+					<Table.Root class="text-xs md:text-sm">
 						<Table.Header>
 							<Table.Row>
 								<Table.Head>{m.admin_super_system_col_table()}</Table.Head>

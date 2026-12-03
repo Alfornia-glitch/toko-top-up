@@ -256,12 +256,14 @@
 <div class="space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_catalog_media_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+				{m.admin_catalog_media_title()}
+			</h1>
 			<p class="text-sm text-muted-foreground">
 				{m.admin_catalog_media_subtitle()}
 			</p>
 		</div>
-		<Button onclick={openUpload}>
+		<Button onclick={openUpload} class="max-md:w-full">
 			<Upload class="size-4" />
 			{m.admin_catalog_media_upload_image()}
 		</Button>
@@ -294,7 +296,7 @@
 					</div>
 				</div>
 
-				<div class="w-44 space-y-1.5">
+				<div class="w-full space-y-1.5 sm:w-44">
 					<Label for="media-folder-filter">{m.admin_catalog_media_folder()}</Label>
 					<Select.Root type="single" value={folder} onValueChange={handleFolderChange}>
 						<Select.Trigger id="media-folder-filter" class="w-full">
@@ -345,7 +347,7 @@
 					<p class="text-sm">{m.admin_catalog_media_empty()}</p>
 				</div>
 			{:else}
-				<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+				<div class="grid grid-cols-3 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 xl:grid-cols-5">
 					{#each assets as asset (asset.id)}
 						<div class="overflow-hidden rounded-lg border bg-card">
 							<img
@@ -354,16 +356,20 @@
 								class="aspect-square w-full bg-muted object-cover"
 								loading="lazy"
 							/>
-							<div class="space-y-2 p-3">
+							<div class="space-y-2 p-2 md:p-3">
 								<div class="min-w-0">
-									<p class="truncate font-medium" title={asset.path}>{asset.path}</p>
-									<p class="text-xs text-muted-foreground">
+									<p class="truncate text-xs font-medium md:text-sm" title={asset.path}>
+										{asset.path}
+									</p>
+									<p class="text-xs text-muted-foreground max-md:hidden">
 										{formatBytes(asset.sizeBytes)} · {formatDate(asset.createdAt) ||
 											m.common_dash()}
 									</p>
 								</div>
 								<div class="flex items-center justify-between gap-2">
-									<Badge variant="secondary">{folderLabel(asset.folder)}</Badge>
+									<Badge variant="secondary" class="max-md:hidden"
+										>{folderLabel(asset.folder)}</Badge
+									>
 									{@render assetActions(asset)}
 								</div>
 							</div>
@@ -440,7 +446,7 @@
 </div>
 
 <Dialog.Root bind:open={uploadOpen}>
-	<Dialog.Content class="sm:max-w-md">
+	<Dialog.Content class="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-md">
 		<Dialog.Header>
 			<Dialog.Title>{m.admin_catalog_media_upload_image()}</Dialog.Title>
 			<Dialog.Description>

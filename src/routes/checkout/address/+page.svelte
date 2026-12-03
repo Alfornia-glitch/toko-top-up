@@ -5,6 +5,7 @@
 	import { goto } from '$app/navigation';
 	import {
 		ArrowRight,
+		ChevronDown,
 		CreditCard,
 		MapPin,
 		Phone,
@@ -69,6 +70,8 @@
 	let newArea = $state<ShippingArea | null>(null);
 	/** Guards against an older rates request finishing after a newer one. */
 	let ratesRequest = 0;
+	/** Mobile only: the order summary folds away. Desktop always shows it. */
+	let summaryOpen = $state(false);
 
 	let form = $state<AddressForm>({
 		label: '',
@@ -325,10 +328,10 @@
 	data-name="Shopix - Address"
 >
 	<SiteHeader />
-	<div class="flex w-full flex-col items-center bg-card py-10 sm:py-14">
+	<div class="flex w-full flex-col items-center bg-card pb-28 md:py-14">
 		<main class="mx-auto w-full max-w-[1280px] px-4 sm:px-8">
-			<div class="flex flex-col gap-1">
-				<h1 class="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+			<div class="flex flex-col gap-1 pt-4 pb-3 md:p-0">
+				<h1 class="text-xl font-bold tracking-tight text-foreground md:text-3xl md:font-semibold">
 					{m.checkout_address_title()}
 				</h1>
 				<p class="text-sm text-muted-foreground">
@@ -340,7 +343,7 @@
 
 			{#if !ready}
 				<div
-					class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
+					class="mt-5 grid grid-cols-1 gap-6 md:mt-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
 					aria-busy="true"
 					aria-live="polite"
 				>
@@ -352,8 +355,8 @@
 					<Skeleton class="h-96 w-full rounded-xl" />
 				</div>
 			{:else if cart.items.length === 0}
-				<Card.Root class="mt-8">
-					<Card.Content class="flex flex-col items-center gap-4 py-12 text-center">
+				<Card.Root class="mt-5 w-full md:mt-8">
+					<Card.Content class="flex flex-col items-center gap-4 py-8 text-center md:py-12">
 						<div class="flex size-14 items-center justify-center rounded-full bg-muted">
 							<ShoppingCart class="size-7 text-muted-foreground" />
 						</div>
@@ -363,11 +366,15 @@
 								{m.checkout_address_empty_description()}
 							</Card.Description>
 						</div>
-						<Button href="/cart">{m.checkout_back_to_cart()}</Button>
+						<Button href="/cart" class="h-11 w-full md:h-10 md:w-auto"
+							>{m.checkout_back_to_cart()}</Button
+						>
 					</Card.Content>
 				</Card.Root>
 			{:else}
-				<div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+				<div
+					class="mt-5 grid grid-cols-1 gap-6 md:mt-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
+				>
 					<div class="flex min-w-0 flex-col gap-6">
 						<Card.Root>
 							<Card.Header>
@@ -460,7 +467,7 @@
 							</Card.Header>
 							<Card.Content>
 								{#if ratesStatus === 'loading'}
-									<div class="grid gap-3 sm:grid-cols-2" aria-busy="true" aria-live="polite">
+									<div class="grid gap-3 md:grid-cols-2" aria-busy="true" aria-live="polite">
 										<Skeleton class="h-24 w-full rounded-xl" />
 										<Skeleton class="h-24 w-full rounded-xl" />
 									</div>
@@ -470,7 +477,13 @@
 										role="alert"
 									>
 										<p>{m.checkout_rates_load_failed()}</p>
-										<Button type="button" variant="outline" size="sm" onclick={() => loadRates()}>
+										<Button
+											type="button"
+											variant="outline"
+											size="sm"
+											class="h-10 w-full md:h-7 md:w-auto"
+											onclick={() => loadRates()}
+										>
 											{m.common_retry()}
 										</Button>
 									</div>
@@ -481,7 +494,7 @@
 										<RadioGroup.Root
 											value={checkout.shippingId}
 											onValueChange={(value) => chooseRate(value)}
-											class="grid gap-3 sm:grid-cols-2"
+											class="grid gap-3 md:grid-cols-2"
 										>
 											{#each rates as rate (rate.id)}
 												<label
@@ -525,7 +538,7 @@
 										<RadioGroup.Root
 											value={checkout.shippingId}
 											onValueChange={(value) => checkout.selectShipping(value)}
-											class="grid gap-3 sm:grid-cols-2"
+											class="grid gap-3 md:grid-cols-2"
 										>
 											{#each site.shipping as option (option.id)}
 												<label
@@ -583,10 +596,11 @@
 							</Card.Header>
 							<Card.Content>
 								<form class="flex flex-col gap-4" onsubmit={submitAddress}>
-									<div class="grid gap-4 sm:grid-cols-2">
+									<div class="grid gap-4 md:grid-cols-2">
 										<Field.Field>
 											<Field.Label for="address-label">{m.checkout_address_label()}</Field.Label>
 											<Input
+												class="h-11 md:h-8"
 												id="address-label"
 												bind:value={form.label}
 												autocomplete="organization"
@@ -598,6 +612,7 @@
 												>{m.checkout_address_recipient()}</Field.Label
 											>
 											<Input
+												class="h-11 md:h-8"
 												id="address-recipient"
 												bind:value={form.recipientName}
 												autocomplete="name"
@@ -606,19 +621,25 @@
 										</Field.Field>
 										<Field.Field>
 											<Field.Label for="address-phone">{m.checkout_address_phone()}</Field.Label>
-											<Input id="address-phone" bind:value={form.phone} autocomplete="tel" />
+											<Input
+												class="h-11 md:h-8"
+												id="address-phone"
+												bind:value={form.phone}
+												autocomplete="tel"
+											/>
 										</Field.Field>
 										<Field.Field>
 											<Field.Label for="address-country">{m.checkout_address_country()}</Field.Label
 											>
 											<Input
+												class="h-11 md:h-8"
 												id="address-country"
 												bind:value={form.country}
 												autocomplete="country-name"
 												required
 											/>
 										</Field.Field>
-										<Field.Field class="sm:col-span-2">
+										<Field.Field class="md:col-span-2">
 											<Field.Label for="address-area"
 												>{m.components_shipping_area_label()}</Field.Label
 											>
@@ -628,18 +649,20 @@
 												onchange={selectNewArea}
 											/>
 										</Field.Field>
-										<Field.Field class="sm:col-span-2">
+										<Field.Field class="md:col-span-2">
 											<Field.Label for="address-line1">{m.checkout_address_line1()}</Field.Label>
 											<Input
+												class="h-11 md:h-8"
 												id="address-line1"
 												bind:value={form.line1}
 												autocomplete="address-line1"
 												required
 											/>
 										</Field.Field>
-										<Field.Field class="sm:col-span-2">
+										<Field.Field class="md:col-span-2">
 											<Field.Label for="address-line2">{m.checkout_address_line2()}</Field.Label>
 											<Input
+												class="h-11 md:h-8"
 												id="address-line2"
 												bind:value={form.line2}
 												autocomplete="address-line2"
@@ -648,6 +671,7 @@
 										<Field.Field>
 											<Field.Label for="address-city">{m.checkout_address_city()}</Field.Label>
 											<Input
+												class="h-11 md:h-8"
 												id="address-city"
 												bind:value={form.city}
 												autocomplete="address-level2"
@@ -657,6 +681,7 @@
 										<Field.Field>
 											<Field.Label for="address-region">{m.checkout_address_region()}</Field.Label>
 											<Input
+												class="h-11 md:h-8"
 												id="address-region"
 												bind:value={form.region}
 												autocomplete="address-level1"
@@ -665,6 +690,7 @@
 										<Field.Field>
 											<Field.Label for="address-postal">{m.checkout_address_postal()}</Field.Label>
 											<Input
+												class="h-11 md:h-8"
 												id="address-postal"
 												bind:value={form.postalCode}
 												autocomplete="postal-code"
@@ -694,7 +720,7 @@
 										<Field.Error>{formError}</Field.Error>
 									{/if}
 
-									<Button type="submit" class="w-full sm:w-auto" disabled={submitting}>
+									<Button type="submit" class="h-11 w-full md:h-10 md:w-auto" disabled={submitting}>
 										{#if submitting}
 											<Spinner />
 										{/if}
@@ -705,18 +731,34 @@
 						</Card.Root>
 					</div>
 
-					<Card.Root class="lg:sticky lg:top-24">
+					<Card.Root class="w-full min-w-0 lg:sticky lg:top-24">
 						<Card.Header>
 							<Card.Title>{m.cart_order_summary()}</Card.Title>
 							<Card.Description>
 								{m.cart_items_in_cart({ count: cart.count })}
 							</Card.Description>
+							<Card.Action class="md:hidden">
+								<Button
+									variant="ghost"
+									size="icon"
+									class="size-10 text-muted-foreground"
+									aria-label={m.cart_order_summary()}
+									aria-expanded={summaryOpen}
+									onclick={() => (summaryOpen = !summaryOpen)}
+								>
+									<ChevronDown
+										class="size-4 transition-transform {summaryOpen ? 'rotate-180' : ''}"
+									/>
+								</Button>
+							</Card.Action>
 						</Card.Header>
-						<Card.Content class="flex flex-col gap-4">
+						<Card.Content class="flex flex-col gap-4 {summaryOpen ? '' : 'max-md:hidden'}">
 							<div class="flex flex-col gap-4">
 								{#each cart.items as item (item.id)}
-									<div class="flex items-center gap-4">
-										<div class="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted">
+									<div class="flex items-center gap-3 md:gap-4">
+										<div
+											class="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted md:size-20"
+										>
 											{#if item.imageUrl}
 												<img
 													src={item.imageUrl}
@@ -773,13 +815,27 @@
 								<span>{formatMoney(total, cart.currency)}</span>
 							</div>
 						</Card.Content>
-						<Card.Footer class="flex-col items-stretch gap-2">
-							<Button size="lg" class="h-10 w-full" onclick={continueToPayment}>
+						<Card.Footer class="flex-col items-stretch gap-2 {summaryOpen ? '' : 'max-md:hidden'}">
+							<Button size="lg" class="h-10 w-full max-md:hidden" onclick={continueToPayment}>
 								{m.checkout_address_continue()}
 								<ArrowRight class="size-4" />
 							</Button>
 						</Card.Footer>
 					</Card.Root>
+				</div>
+				<div
+					class="fixed inset-x-0 bottom-0 z-40 flex flex-col gap-2 border-t bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+				>
+					<div class="flex items-center justify-between gap-3 text-sm">
+						<span class="text-muted-foreground">{m.cart_total_payable()}</span>
+						<span class="text-base font-bold text-foreground"
+							>{formatMoney(total, cart.currency)}</span
+						>
+					</div>
+					<Button size="lg" class="h-11 w-full" onclick={continueToPayment}>
+						{m.checkout_address_continue()}
+						<ArrowRight class="size-4" />
+					</Button>
 				</div>
 			{/if}
 		</main>

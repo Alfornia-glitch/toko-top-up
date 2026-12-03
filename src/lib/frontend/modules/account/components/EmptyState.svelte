@@ -15,7 +15,7 @@
 </script>
 
 <div
-	class="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-muted/20 p-8 text-center sm:p-12"
+	class="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-muted/20 p-6 text-center sm:p-12"
 >
 	{#if icon}
 		<div

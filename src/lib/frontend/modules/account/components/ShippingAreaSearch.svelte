@@ -92,7 +92,7 @@
 						{id}
 						type="button"
 						variant="outline"
-						class="h-9 min-w-0 flex-1 justify-start font-normal"
+						class="h-10 min-w-0 flex-1 justify-start font-normal sm:h-9"
 						aria-haspopup="dialog"
 					>
 						<MapPin class="size-4 shrink-0 text-muted-foreground" />
@@ -138,7 +138,7 @@
 				type="button"
 				variant="ghost"
 				size="icon"
-				class="size-9 shrink-0"
+				class="size-10 shrink-0 sm:size-9"
 				aria-label={m.components_shipping_area_clear()}
 				title={m.components_shipping_area_clear()}
 				onclick={clear}

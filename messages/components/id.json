@@ -31,6 +31,7 @@
 	"components_admin_sidebar_newsletter": "Newsletter",
 	"components_admin_sidebar_content": "Konten",
 	"components_admin_sidebar_media": "Media",
+	"components_admin_sidebar_accounting": "Akuntansi",
 	"components_admin_sidebar_reports": "Laporan",
 	"components_admin_sidebar_overview": "Ringkasan",
 	"components_admin_sidebar_users": "Pengguna",
@@ -49,6 +50,8 @@
 	"components_confirm_dialog_description": "Tindakan ini tidak dapat dibatalkan.",
 	"components_data_table_empty": "Tidak ada data.",
 	"components_data_table_range": "{from}–{to} dari {total}",
+	"components_data_table_sort_by": "Urutkan",
+	"components_data_table_sort_direction": "Ubah arah urutan",
 	"components_require_role_denied_title": "Akses ditolak",
 	"components_require_role_denied_description": "Akun Anda tidak memiliki izin untuk melihat area ini.",
 	"components_media_picker_load_failed": "Gagal memuat media",
@@ -438,5 +441,8 @@
 	"components_product_forms_add_custom": "Formulir khusus",
 	"components_product_forms_max": "Maksimal {max} formulir per produk.",
 	"components_product_forms_load_failed": "Gagal memuat template formulir",
-	"components_product_forms_attach_failed": "Gagal memasang template"
+	"components_product_forms_attach_failed": "Gagal memasang template",
+	"components_admin_sidebar_payment_methods": "Metode pembayaran",
+	"components_admin_sidebar_seo": "SEO",
+	"components_admin_sidebar_help": "Konten bantuan"
 }

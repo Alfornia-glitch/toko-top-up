@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Image as ImageIcon, Pencil, Plus, Trash2 } from '@lucide/svelte';
-	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
+	import DataTable, { type DataTableColumn } from '#lib/frontend/components/admin/DataTable.svelte';
 	import StatusBadge from '#lib/frontend/components/admin/StatusBadge.svelte';
 	import ConfirmDialog from '#lib/frontend/components/admin/ConfirmDialog.svelte';
 	import CategoryDialog from '#lib/frontend/components/admin/catalog/CategoryDialog.svelte';
@@ -24,10 +24,21 @@
 		productCount: number;
 	};
 
-	const columns = $derived([
-		{ key: 'name', label: m.common_name(), sortable: true },
-		{ key: 'slug', label: m.admin_catalog_categories_col_slug(), sortable: true },
-		{ key: 'parentName', label: m.admin_catalog_categories_col_parent() },
+	const columns = $derived<DataTableColumn[]>([
+		{ key: 'name', label: m.common_name(), sortable: true, mobile: 'title' },
+		{
+			key: 'slug',
+			label: m.admin_catalog_categories_col_slug(),
+			sortable: true,
+			class: 'hidden md:table-cell',
+			mobile: 'hide'
+		},
+		{
+			key: 'parentName',
+			label: m.admin_catalog_categories_col_parent(),
+			class: 'hidden md:table-cell',
+			mobile: 'subtitle'
+		},
 		{
 			key: 'productCount',
 			label: m.admin_catalog_categories_col_products(),
@@ -38,11 +49,18 @@
 			key: 'position',
 			label: m.admin_catalog_categories_col_position(),
 			sortable: true,
-			class: 'text-right'
+			class: 'text-right hidden md:table-cell',
+			mobile: 'hide'
 		},
-		{ key: 'status', label: m.common_status() },
-		{ key: 'updatedAt', label: m.admin_catalog_categories_col_updated(), sortable: true },
-		{ key: 'actions', label: '', class: 'text-right' }
+		{ key: 'status', label: m.common_status(), mobile: 'badge' },
+		{
+			key: 'updatedAt',
+			label: m.admin_catalog_categories_col_updated(),
+			sortable: true,
+			class: 'hidden md:table-cell',
+			mobile: 'hide'
+		},
+		{ key: 'actions', label: '', class: 'text-right', mobile: 'actions' }
 	]);
 
 	let categories = $state<CategoryRow[]>([]);
@@ -164,10 +182,12 @@
 <div class="space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_catalog_categories_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+				{m.admin_catalog_categories_title()}
+			</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_catalog_categories_subtitle()}</p>
 		</div>
-		<Button onclick={openCreate}>
+		<Button onclick={openCreate} class="max-md:w-full">
 			<Plus class="size-4" />
 			{m.admin_catalog_categories_new()}
 		</Button>

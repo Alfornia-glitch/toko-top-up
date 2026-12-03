@@ -1,4 +1,8 @@
 import type { Theme } from '#shared/theme.ts';
+import type { SeoSettings } from '#shared/seo.ts';
+
+/** Search and social settings (`/admin/super/seo`); the types live in `#shared/seo.ts`. */
+export type { SeoOrganizationType, SeoPageKey, SeoPageOverride, SeoSettings } from '#shared/seo.ts';
 
 export interface Banner {
 	id: string;
@@ -124,6 +128,30 @@ export interface ProductDetail extends StorefrontProduct {
 	forms: PublicProductForm[];
 }
 
+/** The product detail fields the product page reads (`GET /api/storefront/products/[slug]`). */
+export interface ProductPageDetail {
+	id: string;
+	sku: string;
+	name: string;
+	slug: string;
+	description: string | null;
+	shortDescription: string | null;
+	price: number;
+	compareAtPrice: number | null;
+	currency: string;
+	ratingAvg: number;
+	ratingCount: number;
+	soldCount: number;
+	shippingInfo: string | null;
+	returnPolicy: string | null;
+	brandName: string | null;
+	categoryName: string | null;
+	images: ProductImage[];
+	options: ProductOption[];
+	variants: ProductVariant[];
+	forms: PublicProductForm[];
+}
+
 export interface ProductFacets {
 	brands: { id: string; name: string; slug: string; logoUrl: string | null }[];
 	categories: { id: string; name: string; slug: string }[];
@@ -195,6 +223,7 @@ export interface SiteSettings {
 	storeName: string;
 	logoUrl: string | null;
 	theme: Theme;
+	seo: SeoSettings;
 }
 
 export interface HomeData {
@@ -336,6 +365,10 @@ export interface OrderDetail extends OrderSummary {
 	trackingNumber: string | null;
 	carrier: string | null;
 	estimatedDeliveryAt: string | null;
+	/** `manual`, `qris` or `ipaymu`; null when no payment was recorded. */
+	paymentProvider: string | null;
+	/** Gateway page of a pending iPaymu payment. */
+	paymentUrl: string | null;
 	items: OrderItem[];
 	events: OrderEvent[];
 	shipments: Shipment[];

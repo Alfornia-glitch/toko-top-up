@@ -20,7 +20,7 @@
 		TrendingUp,
 		TriangleAlert
 	} from '@lucide/svelte';
-	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
+	import DataTable, { type DataTableColumn } from '#lib/frontend/components/admin/DataTable.svelte';
 	import StatCard from '#lib/frontend/components/admin/StatCard.svelte';
 	import StatusBadge from '#lib/frontend/components/admin/StatusBadge.svelte';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
@@ -147,30 +147,64 @@
 			: []
 	);
 
-	const dailyColumns = $derived([
+	const dailyColumns: DataTableColumn[] = $derived([
 		{ key: 'date', label: m.admin_catalog_reports_col_date() },
 		{ key: 'orders', label: m.common_orders(), class: 'text-right' },
 		{ key: 'revenue', label: m.admin_catalog_reports_col_revenue(), class: 'text-right' }
 	]);
 
-	const topProductColumns = $derived([
-		{ key: 'name', label: m.common_product() },
-		{ key: 'sku', label: m.admin_catalog_products_col_sku() },
+	const topProductColumns: DataTableColumn[] = $derived([
+		{ key: 'name', label: m.common_product(), mobile: 'title' },
+		{
+			key: 'sku',
+			label: m.admin_catalog_products_col_sku(),
+			class: 'hidden md:table-cell',
+			mobile: 'subtitle'
+		},
 		{ key: 'quantity', label: m.admin_catalog_reports_col_units(), class: 'text-right' },
-		{ key: 'total', label: m.admin_catalog_reports_col_revenue(), class: 'text-right' }
+		{
+			key: 'total',
+			label: m.admin_catalog_reports_col_revenue(),
+			class: 'text-right',
+			mobile: 'badge'
+		}
 	]);
 
-	const lowStockColumns = $derived([
-		{ key: 'productName', label: m.common_product() },
-		{ key: 'name', label: m.admin_catalog_reports_col_variant() },
-		{ key: 'sku', label: m.admin_catalog_products_col_sku() },
-		{ key: 'stock', label: m.admin_catalog_inventory_col_stock(), class: 'text-right' }
+	const lowStockColumns: DataTableColumn[] = $derived([
+		{ key: 'productName', label: m.common_product(), mobile: 'title' },
+		{ key: 'name', label: m.admin_catalog_reports_col_variant(), mobile: 'subtitle' },
+		{
+			key: 'sku',
+			label: m.admin_catalog_products_col_sku(),
+			class: 'hidden md:table-cell',
+			mobile: 'meta'
+		},
+		{
+			key: 'stock',
+			label: m.admin_catalog_inventory_col_stock(),
+			class: 'text-right',
+			mobile: 'badge'
+		}
 	]);
 
-	const movementColumns = $derived([
-		{ key: 'variantId', label: m.admin_catalog_reports_col_variant() },
-		{ key: 'delta', label: m.admin_catalog_reports_col_net_change(), class: 'text-right' },
-		{ key: 'entries', label: m.admin_catalog_reports_col_entries(), class: 'text-right' }
+	const movementColumns: DataTableColumn[] = $derived([
+		{
+			key: 'variantId',
+			label: m.admin_catalog_reports_col_variant(),
+			class: 'hidden md:table-cell',
+			mobile: 'title'
+		},
+		{
+			key: 'delta',
+			label: m.admin_catalog_reports_col_net_change(),
+			class: 'text-right',
+			mobile: 'badge'
+		},
+		{
+			key: 'entries',
+			label: m.admin_catalog_reports_col_entries(),
+			class: 'text-right hidden md:table-cell'
+		}
 	]);
 
 	onMount(() => {
@@ -276,10 +310,17 @@
 <div class="space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_catalog_reports_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+				{m.admin_catalog_reports_title()}
+			</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_catalog_reports_subtitle()}</p>
 		</div>
-		<Button variant="outline" onclick={refresh} disabled={salesLoading && inventoryLoading}>
+		<Button
+			variant="outline"
+			class="h-10 shrink-0 md:h-8"
+			onclick={refresh}
+			disabled={salesLoading && inventoryLoading}
+		>
 			<RefreshCw class="size-4" />
 			{m.common_refresh()}
 		</Button>
@@ -302,13 +343,17 @@
 			{/if}
 
 			<Card.Root>
-				<Card.Content class="flex flex-wrap items-end gap-3 py-4">
-					<div class="space-y-1.5">
+				<Card.Content class="grid grid-cols-2 items-end gap-3 py-4 md:flex md:flex-wrap">
+					<div class="min-w-0 space-y-1.5">
 						<Label>{m.admin_catalog_reports_from()}</Label>
 						<Popover.Root bind:open={fromOpen}>
 							<Popover.Trigger>
 								{#snippet child({ props })}
-									<Button variant="outline" {...props}>
+									<Button
+										variant="outline"
+										class="h-10 w-full justify-start md:h-8 md:w-auto"
+										{...props}
+									>
 										<CalendarDays class="size-4" />
 										{formatRangeDate(fromDate)}
 									</Button>
@@ -326,12 +371,16 @@
 						</Popover.Root>
 					</div>
 
-					<div class="space-y-1.5">
+					<div class="min-w-0 space-y-1.5">
 						<Label>{m.admin_catalog_reports_to()}</Label>
 						<Popover.Root bind:open={toOpen}>
 							<Popover.Trigger>
 								{#snippet child({ props })}
-									<Button variant="outline" {...props}>
+									<Button
+										variant="outline"
+										class="h-10 w-full justify-start md:h-8 md:w-auto"
+										{...props}
+									>
 										<CalendarDays class="size-4" />
 										{formatRangeDate(toDate)}
 									</Button>
@@ -358,7 +407,7 @@
 					<LoaderCircle class="size-5 animate-spin" />
 				</div>
 			{:else if sales}
-				<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+				<div class="grid grid-cols-2 gap-2.5 md:gap-3 xl:grid-cols-4">
 					<StatCard
 						title={m.admin_catalog_reports_stat_revenue()}
 						value={formatMoney(sales.revenue)}
@@ -494,7 +543,7 @@
 					<LoaderCircle class="size-5 animate-spin" />
 				</div>
 			{:else if inventory}
-				<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+				<div class="grid grid-cols-2 gap-2.5 md:gap-3 xl:grid-cols-4">
 					<StatCard
 						title={m.admin_catalog_reports_stat_stock_value()}
 						value={formatMoney(inventory.stockValue)}

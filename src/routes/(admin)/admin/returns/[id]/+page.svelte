@@ -283,14 +283,14 @@
 		</Card.Content>
 	</Card.Root>
 {:else if request}
-	<div class="space-y-6">
+	<div class="space-y-4 md:space-y-6">
 		<div class="space-y-2">
 			<Button variant="ghost" size="sm" href="/admin/returns">
 				<ArrowLeft class="size-4" />
 				{m.admin_ops_return_back()}
 			</Button>
 			<div class="flex flex-wrap items-center gap-2">
-				<h1 class="text-2xl font-semibold tracking-tight">
+				<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
 					{m.admin_ops_return_heading({
 						type: formatType(request.type),
 						id: request.id.slice(0, 8)
@@ -353,7 +353,7 @@
 					{#if request.resolvedBy}
 						<div class="flex items-center justify-between gap-2">
 							<span class="text-muted-foreground">{m.admin_ops_return_resolved_by()}</span>
-							<span class="truncate text-xs">{request.resolvedBy}</span>
+							<span class="min-w-0 truncate text-xs">{request.resolvedBy}</span>
 						</div>
 					{/if}
 					<div class="flex items-center justify-between gap-2">
@@ -395,7 +395,7 @@
 					</div>
 					<div class="flex items-center justify-between gap-2">
 						<span class="text-muted-foreground">{m.admin_ops_return_item_id()}</span>
-						<span class="truncate text-xs">{request.orderItemId}</span>
+						<span class="min-w-0 truncate text-xs">{request.orderItemId}</span>
 					</div>
 					<div class="flex items-center justify-between gap-2">
 						<span class="text-muted-foreground">{m.admin_ops_return_requested()}</span>
@@ -527,7 +527,7 @@
 						<Field.Field>
 							<Field.Label for="return-resolution">{m.admin_ops_return_resolution()}</Field.Label>
 							<Select.Root type="single" bind:value={resolution}>
-								<Select.Trigger id="return-resolution" class="w-full">
+								<Select.Trigger id="return-resolution" class="w-full max-md:h-10">
 									<Select.Value placeholder={m.admin_ops_return_no_resolution()} />
 								</Select.Trigger>
 								<Select.Content>
@@ -551,6 +551,7 @@
 								min="0"
 								step="0.01"
 								bind:value={refundAmount}
+								class="max-md:h-10"
 								placeholder="0.00"
 							/>
 							<Field.Description>
@@ -569,6 +570,7 @@
 							<Input
 								id="return-exchange-variant"
 								bind:value={exchangeVariantId}
+								class="max-md:h-10"
 								placeholder={m.admin_ops_return_variant_id_placeholder()}
 							/>
 						</Field.Field>
@@ -588,7 +590,12 @@
 						<p class="text-xs text-muted-foreground">
 							{m.admin_ops_return_save_hint()}
 						</p>
-						<Button type="submit" variant="outline" disabled={savingDetails}>
+						<Button
+							type="submit"
+							variant="outline"
+							class="w-full sm:w-auto"
+							disabled={savingDetails}
+						>
 							<Save class="size-4" />
 							{savingDetails ? m.common_saving() : m.admin_ops_return_save_details()}
 						</Button>
@@ -608,13 +615,14 @@
 					{/if}
 				</Card.Description>
 			</Card.Header>
-			<Card.Content class="flex flex-wrap gap-2">
+			<Card.Content class="grid gap-2 sm:flex sm:flex-wrap">
 				{#if actions.length === 0}
 					<p class="text-sm text-muted-foreground">{m.admin_ops_return_no_actions()}</p>
 				{:else}
 					{#each actions as action (action.next)}
 						<Button
 							variant={action.variant ?? 'default'}
+							class="w-full sm:w-auto"
 							disabled={savingAction !== ''}
 							onclick={() => void applyStatus(action.next)}
 						>

@@ -58,24 +58,24 @@
 >
 	<SiteHeader />
 	<div
-		class="relative flex w-full max-w-[1440px] shrink-0 flex-col content-stretch items-center justify-center bg-card py-[56px] max-[480px]:py-9"
+		class="relative flex w-full max-w-[1440px] shrink-0 flex-col content-stretch items-center justify-center bg-card py-9 sm:py-14"
 		data-name="Gift card"
 	>
 		<div
-			class="relative flex w-full max-w-[1280px] min-w-[328px] shrink-0 content-stretch items-start gap-[24px] px-[32px] max-[480px]:px-3.5"
+			class="relative flex w-full max-w-[1280px] min-w-0 shrink-0 flex-col content-stretch items-start gap-6 px-4 sm:px-8 lg:flex-row"
 			data-name="Flex Horizontal"
 		>
 			<AccountSidebar />
 			<div
-				class="relative flex w-[893px] max-w-full shrink-0 flex-col content-stretch items-start gap-[14px]"
+				class="relative flex w-full min-w-0 flex-col content-stretch items-start gap-[14px] lg:flex-1"
 				data-name="Flex Vertical"
 			>
 				<div
-					class="relative flex w-full shrink-0 content-stretch items-center gap-[10px] overflow-clip rounded-[6px] bg-muted p-[24px]"
+					class="relative flex w-full shrink-0 content-stretch items-center gap-[10px] overflow-clip rounded-[6px] bg-muted p-4 sm:p-6"
 					data-name="Flex Horizontal"
 				>
 					<div
-						class="relative flex w-[474px] max-w-full shrink-0 flex-col content-stretch items-start gap-[16px]"
+						class="relative flex w-full max-w-full min-w-0 shrink-0 flex-col content-stretch items-start gap-[16px] md:w-[474px]"
 						data-name="Flex Vertical"
 					>
 						<div
@@ -115,7 +115,7 @@
 						</a>
 					</div>
 					<div
-						class="absolute top-[8px] left-[604px] hidden h-[213.833px] w-[255.437px] items-center justify-center lg:flex"
+						class="absolute top-[8px] left-[604px] hidden h-[213.833px] w-[255.437px] items-center justify-center xl:flex"
 					>
 						<div class="flex-none rotate-[3.38deg]">
 							<div class="relative h-[199.803px] w-[244.093px]" data-name="Hero Image">
@@ -153,7 +153,7 @@
 						</div>
 					{:else if cards.length === 0}
 						<div
-							class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px] overflow-clip rounded-[14px] bg-card p-[24px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]"
+							class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px] overflow-clip rounded-[14px] bg-card p-4 shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] md:p-6"
 							data-name="Card"
 						>
 							<p class="font-['Geist:Regular'] text-[16px] leading-[24px] text-muted-foreground">
@@ -167,7 +167,7 @@
 						>
 							{#each cards as card (card.id)}
 								<div
-									class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px] overflow-clip rounded-[14px] bg-card p-[24px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]"
+									class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px] overflow-clip rounded-[14px] bg-card p-4 shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] md:p-6"
 									data-name="Card"
 								>
 									<div

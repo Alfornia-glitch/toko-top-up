@@ -50,7 +50,9 @@
 
 <div class="space-y-6">
 	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">{m.admin_ops_dashboard_title()}</h1>
+		<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+			{m.admin_ops_dashboard_title()}
+		</h1>
 		<p class="text-sm text-muted-foreground">{m.admin_ops_dashboard_subtitle()}</p>
 	</div>
 
@@ -61,13 +63,13 @@
 	{/if}
 
 	{#if loading}
-		<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+		<div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 xl:grid-cols-6">
 			{#each Array(6) as _, index (index)}
-				<Skeleton class="h-28 w-full rounded-xl" />
+				<Skeleton class="h-24 w-full rounded-xl md:h-28" />
 			{/each}
 		</div>
 	{:else if stats}
-		<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+		<div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 xl:grid-cols-6">
 			<StatCard
 				title={m.admin_ops_dashboard_revenue()}
 				value={formatMoney(stats.revenue)}
@@ -106,51 +108,83 @@
 			/>
 		</div>
 
-		<div class="grid gap-4 lg:grid-cols-3">
+		<div class="grid gap-3 md:gap-4 lg:grid-cols-3">
 			<Card.Root class="lg:col-span-2">
 				<Card.Header>
 					<Card.Title>{m.admin_ops_dashboard_recent_orders()}</Card.Title>
 					<Card.Description>{m.admin_ops_dashboard_recent_orders_desc()}</Card.Description>
 				</Card.Header>
 				<Card.Content>
-					<Table.Root>
-						<Table.Header>
-							<Table.Row>
-								<Table.Head>{m.common_order()}</Table.Head>
-								<Table.Head>{m.common_status()}</Table.Head>
-								<Table.Head>{m.common_payment()}</Table.Head>
-								<Table.Head>{m.admin_ops_dashboard_col_placed()}</Table.Head>
-								<Table.Head class="text-right">{m.common_total()}</Table.Head>
-							</Table.Row>
-						</Table.Header>
-						<Table.Body>
-							{#if stats.recentOrders.length === 0}
+					<div class="divide-y md:hidden">
+						{#if stats.recentOrders.length === 0}
+							<p class="py-6 text-center text-sm text-muted-foreground">
+								{m.admin_ops_dashboard_no_orders()}
+							</p>
+						{:else}
+							{#each stats.recentOrders as order (order.id)}
+								<a
+									href={`/admin/orders/${order.id}`}
+									class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+								>
+									<div class="min-w-0">
+										<p class="truncate text-sm font-medium">{order.orderNumber}</p>
+										<p class="text-xs text-muted-foreground">{formatDateTime(order.placedAt)}</p>
+									</div>
+									<div class="flex shrink-0 flex-col items-end gap-1">
+										<span class="text-sm font-medium"
+											>{formatMoney(order.grandTotal, order.currency)}</span
+										>
+										<StatusBadge status={order.status} />
+									</div>
+								</a>
+							{/each}
+						{/if}
+					</div>
+
+					<div class="hidden md:block">
+						<Table.Root>
+							<Table.Header>
 								<Table.Row>
-									<Table.Cell colspan={5} class="h-24 text-center text-muted-foreground">
-										{m.admin_ops_dashboard_no_orders()}
-									</Table.Cell>
+									<Table.Head>{m.common_order()}</Table.Head>
+									<Table.Head>{m.common_status()}</Table.Head>
+									<Table.Head class="hidden md:table-cell">{m.common_payment()}</Table.Head>
+									<Table.Head class="hidden md:table-cell"
+										>{m.admin_ops_dashboard_col_placed()}</Table.Head
+									>
+									<Table.Head class="text-right">{m.common_total()}</Table.Head>
 								</Table.Row>
-							{:else}
-								{#each stats.recentOrders as order (order.id)}
+							</Table.Header>
+							<Table.Body>
+								{#if stats.recentOrders.length === 0}
 									<Table.Row>
-										<Table.Cell>
-											<a href={`/admin/orders/${order.id}`} class="font-medium hover:underline">
-												{order.orderNumber}
-											</a>
-										</Table.Cell>
-										<Table.Cell><StatusBadge status={order.status} /></Table.Cell>
-										<Table.Cell><StatusBadge status={order.paymentStatus} /></Table.Cell>
-										<Table.Cell class="text-muted-foreground">
-											{formatDateTime(order.placedAt)}
-										</Table.Cell>
-										<Table.Cell class="text-right">
-											{formatMoney(order.grandTotal, order.currency)}
+										<Table.Cell colspan={5} class="h-24 text-center text-muted-foreground">
+											{m.admin_ops_dashboard_no_orders()}
 										</Table.Cell>
 									</Table.Row>
-								{/each}
-							{/if}
-						</Table.Body>
-					</Table.Root>
+								{:else}
+									{#each stats.recentOrders as order (order.id)}
+										<Table.Row>
+											<Table.Cell>
+												<a href={`/admin/orders/${order.id}`} class="font-medium hover:underline">
+													{order.orderNumber}
+												</a>
+											</Table.Cell>
+											<Table.Cell><StatusBadge status={order.status} /></Table.Cell>
+											<Table.Cell class="hidden md:table-cell"
+												><StatusBadge status={order.paymentStatus} /></Table.Cell
+											>
+											<Table.Cell class="hidden text-muted-foreground md:table-cell">
+												{formatDateTime(order.placedAt)}
+											</Table.Cell>
+											<Table.Cell class="text-right">
+												{formatMoney(order.grandTotal, order.currency)}
+											</Table.Cell>
+										</Table.Row>
+									{/each}
+								{/if}
+							</Table.Body>
+						</Table.Root>
+					</div>
 				</Card.Content>
 			</Card.Root>
 

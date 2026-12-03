@@ -12,6 +12,8 @@ export interface PaymentsContractContext {
 	orders: ReturnType<typeof createFakeOrders>;
 	clock: TestClock;
 	expired: string[];
+	/** The QRIS toggle the service reads through `isMethodOffered`. */
+	offers: { qris: boolean };
 	reset(): Promise<void>;
 }
 
@@ -51,7 +53,7 @@ function file(bytes: Uint8Array, name = 'proof.png') {
 }
 
 export function runPaymentsContract(ctx: PaymentsContractContext) {
-	const { service, orders, clock } = ctx;
+	const { service, orders, clock, offers } = ctx;
 	let seq = 0;
 
 	function newOrder(userId = 'alice', total = 150_000) {
@@ -64,6 +66,7 @@ export function runPaymentsContract(ctx: PaymentsContractContext) {
 		clock.set(START);
 		ctx.expired.length = 0;
 		orders.markPaidCalls.length = 0;
+		offers.qris = true;
 	});
 
 	describe('payments: creation and unique amount', () => {
@@ -97,6 +100,47 @@ export function runPaymentsContract(ctx: PaymentsContractContext) {
 			const order = newOrder('alice');
 			const result = await service.createPayment(order.id, bob);
 			expect(result.ok).toBe(false);
+		});
+	});
+
+	describe('payments: QRIS only for QRIS orders, and only while offered', () => {
+		test('an order placed with manual or iPaymu cannot open a QRIS payment', async () => {
+			for (const paymentProvider of ['manual', 'ipaymu']) {
+				const order = orders.add({
+					id: `order-${paymentProvider}`,
+					userId: 'alice',
+					paymentProvider
+				});
+				const result = await service.createPayment(order.id, alice);
+				expect(result.ok, paymentProvider).toBe(false);
+				if (!result.ok) {
+					expect(result.error).toMatchObject({ messageKey: 'payment_method_unavailable' });
+				}
+			}
+			expect(await service.getMyPayment('order-manual', alice)).toMatchObject({ ok: false });
+		});
+
+		test('a new QRIS payment is refused while QRIS is switched off', async () => {
+			const order = newOrder();
+			offers.qris = false;
+
+			const result = await service.createPayment(order.id, alice);
+			expect(result.ok).toBe(false);
+			if (!result.ok) {
+				expect(result.error).toMatchObject({ messageKey: 'payment_method_unavailable' });
+			}
+		});
+
+		test('an existing QRIS payment is still returned and paid after QRIS is switched off', async () => {
+			const order = newOrder();
+			const payment = unwrap(await service.createPayment(order.id, alice));
+
+			offers.qris = false;
+
+			expect(unwrap(await service.createPayment(order.id, alice)).id).toBe(payment.id);
+			expect(unwrap(await service.getMyPayment(payment.id, alice)).id).toBe(payment.id);
+			const updated = unwrap(await service.uploadProof(payment.id, file(png(9)), alice));
+			expect(updated.status).toBe('awaiting_verification');
 		});
 	});
 

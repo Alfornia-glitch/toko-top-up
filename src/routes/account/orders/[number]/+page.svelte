@@ -46,6 +46,20 @@
 
 	let order = $state<OrderDetail | null>(null);
 	let loading = $state(true);
+
+	/**
+	 * Where "Complete payment" leads for a pending order, by how it was placed. Payment toggles do not
+	 * apply here: an existing order can always be paid. Null hides the button.
+	 */
+	const payAgainHref = $derived.by(() => {
+		if (!order || order.status !== 'pending' || order.paymentStatus !== 'pending') return null;
+		if (order.paymentProvider === 'qris') return `/account/payments/${order.id}`;
+		if (order.paymentProvider === 'ipaymu') return order.paymentUrl;
+		if (order.paymentProvider === 'manual') {
+			return `/account/order-tracking?order=${encodeURIComponent(order.orderNumber)}`;
+		}
+		return null;
+	});
 	let error = $state('');
 	let notFound = $state(false);
 	let noOrders = $state(false);
@@ -70,7 +84,7 @@
 				date: event.createdAt
 			})),
 			...order.shipments.map((shipment) => {
-				const label = statusLabel(ORDER_STATUS_LABELS, shipment.status);
+				const label = statusLabel('fulfillment', shipment.status);
 				const detail = [shipment.carrier, shipment.trackingNumber].filter(Boolean).join(' · ');
 
 				return {
@@ -170,10 +184,8 @@
 		: m.account_order_detail_description_fallback()}
 >
 	{#snippet actions()}
-		{#if order && order.status === 'pending' && order.paymentStatus === 'pending'}
-			<Button href={`/account/payments/${order.id}`}
-				>{m.account_order_detail_complete_payment()}</Button
-			>
+		{#if payAgainHref}
+			<Button href={payAgainHref}>{m.account_order_detail_complete_payment()}</Button>
 		{/if}
 		<Button variant="outline" href="/account/orders">
 			<ChevronLeft class="size-4" aria-hidden="true" />
@@ -281,7 +293,7 @@
 			</Card.Header>
 			<Card.Content class="flex flex-col gap-4">
 				<Separator />
-				<dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+				<dl class="grid grid-cols-2 gap-4 md:grid-cols-4">
 					<div class="min-w-0">
 						<dt class="text-xs text-muted-foreground">{m.account_order_detail_number()}</dt>
 						<dd class="truncate text-sm font-medium text-foreground">{order.orderNumber}</dd>
@@ -318,35 +330,35 @@
 					<ul class="flex flex-col divide-y divide-border">
 						{#each order.items as item (item.id)}
 							<li
-								class="flex flex-col gap-4 py-4 first:pt-0 last:pb-0 sm:grid sm:grid-cols-[72px_minmax(0,1fr)_auto] sm:items-center"
+								class="flex items-start gap-3 py-3 first:pt-0 last:pb-0 sm:grid sm:items-center sm:gap-4 md:grid-cols-[72px_minmax(0,1fr)_auto]"
 							>
 								{#if item.imageUrl}
 									<img
 										src={item.imageUrl}
 										alt={item.productName}
-										class="size-16 shrink-0 rounded-lg object-cover sm:size-[72px]"
+										class="size-14 shrink-0 rounded-lg object-cover sm:size-[72px]"
 										loading="lazy"
 									/>
 								{:else}
-									<ImagePlaceholder class="size-16 shrink-0 rounded-lg sm:size-[72px]" />
+									<ImagePlaceholder class="size-14 shrink-0 rounded-lg sm:size-[72px]" />
 								{/if}
-								<div class="min-w-0 space-y-1">
+								<div class="min-w-0 flex-1 space-y-0.5">
 									<p class="text-sm font-medium break-words text-foreground">{item.productName}</p>
 									<p class="text-xs text-muted-foreground">
 										{m.account_shared_sku({ sku: item.sku })}
 									</p>
-									<p class="text-sm text-muted-foreground">
+									<p class="text-xs text-muted-foreground tabular-nums">
 										{m.account_order_detail_line({
 											quantity: item.quantity,
 											price: formatMoney(item.unitPrice, order.currency)
 										})}
 									</p>
 								</div>
-								<div class="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
-									<OrderStatusBadge status={item.status} kind="order" />
-									<p class="text-sm font-medium text-foreground tabular-nums">
+								<div class="flex shrink-0 flex-col items-end gap-1 sm:gap-2">
+									<p class="text-sm font-semibold text-foreground tabular-nums">
 										{formatMoney(item.total, order.currency)}
 									</p>
+									<OrderStatusBadge status={item.status} kind="order" />
 								</div>
 							</li>
 						{/each}
@@ -418,7 +430,7 @@
 								</div>
 							{/if}
 							{#if group.details.length > 0}
-								<dl class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+								<dl class="grid gap-x-6 gap-y-1 text-sm md:grid-cols-[auto_1fr]">
 									{#each group.details as detail (detail.id)}
 										<dt class="text-muted-foreground">{detail.label}</dt>
 										<dd class="font-medium break-words text-foreground">{detail.value}</dd>
@@ -434,7 +446,7 @@
 		{/if}
 
 		{#if !accountOnly}
-			<div class="grid gap-4 sm:grid-cols-2">
+			<div class="grid gap-4 md:grid-cols-2">
 				<Card.Root>
 					<Card.Header>
 						<Card.Title class="flex items-center gap-2">
@@ -488,9 +500,9 @@
 				{#if timeline.length === 0}
 					<p class="text-sm text-muted-foreground">{m.account_order_detail_no_updates()}</p>
 				{:else}
-					<ol class="flex flex-col">
+					<ol class="flex flex-col gap-0">
 						{#each timeline as entry, index (entry.id)}
-							<li class="flex gap-4">
+							<li class="flex gap-3 sm:gap-4">
 								<div class="flex flex-col items-center">
 									<span
 										class="mt-1.5 size-2.5 shrink-0 rounded-full bg-foreground"
@@ -513,12 +525,12 @@
 			</Card.Content>
 		</Card.Root>
 
-		<div class="flex flex-wrap items-center gap-2">
-			<Button variant="outline" href="/account/returns-refunds">
+		<div class="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
+			<Button variant="outline" class="h-10 w-full sm:w-auto" href="/account/returns-refunds">
 				<RotateCcw class="size-4" aria-hidden="true" />
 				{m.account_order_detail_start_return()}
 			</Button>
-			<Button variant="ghost" href="/account/support-tickets">
+			<Button variant="ghost" class="h-10 w-full sm:w-auto" href="/account/support-tickets">
 				<LifeBuoy class="size-4" aria-hidden="true" />
 				{m.account_order_detail_get_help()}
 			</Button>

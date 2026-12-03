@@ -19,6 +19,7 @@ import {
 	type Result
 } from '#shared';
 import type { OrdersServices } from '#modules/orders/server.ts';
+import type { PaymentMethodId } from '#shared/payment-methods.ts';
 import {
 	DuplicateProofError,
 	OpenAmountCollisionError,
@@ -55,6 +56,11 @@ export interface PaymentsDependencies {
 	storage: ProofStorage;
 	config: PaymentsConfig;
 	hooks: PaymentsHooks;
+	/**
+	 * Whether the superadmin currently offers a method to buyers. Injected so this module does not
+	 * depend on storefront settings. Only `qris` is asked here.
+	 */
+	isMethodOffered: (method: PaymentMethodId) => Promise<boolean>;
 	clock?: Clock;
 	/** Injectable for tests; returns an integer in [min, max]. */
 	randomCode?: (min: number, max: number) => number;
@@ -105,7 +111,7 @@ const IMAGE_MIME: Record<string, string> = {
 };
 
 export function createPaymentsService(deps: PaymentsDependencies): PaymentsService {
-	const { repository, orders, storage, config, hooks } = deps;
+	const { repository, orders, storage, config, hooks, isMethodOffered } = deps;
 	const clock = deps.clock ?? systemClock;
 	const randomCode = deps.randomCode ?? ((min, max) => randomInt(min, max + 1));
 	const windowMs = config.windowMinutes * 60_000;
@@ -236,6 +242,20 @@ export function createPaymentsService(deps: PaymentsDependencies): PaymentsServi
 					if (current.status !== 'expired') return customerView(current);
 					throw new UnprocessableError('The payment window for this order has expired', {
 						messageKey: 'payment_window_expired'
+					});
+				}
+
+				// Only after the early return above: a buyer who already has a QR keeps it when QRIS is switched off.
+				if (order.paymentProvider !== 'qris') {
+					throw new UnprocessableError('This order was not placed with QRIS', {
+						messageKey: 'payment_method_unavailable',
+						details: { method: 'qris' }
+					});
+				}
+				if (!(await isMethodOffered('qris'))) {
+					throw new UnprocessableError('QRIS is not available right now', {
+						messageKey: 'payment_method_unavailable',
+						details: { method: 'qris' }
 					});
 				}
 

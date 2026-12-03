@@ -173,7 +173,7 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="sm:max-w-2xl">
+	<Dialog.Content class="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-2xl">
 		<Dialog.Header>
 			<Dialog.Title
 				>{coupon
@@ -187,7 +187,10 @@
 			</Dialog.Description>
 		</Dialog.Header>
 
-		<form class="grid gap-4" onsubmit={handleSubmit}>
+		<form
+			class="grid gap-4 max-md:[&_[role=combobox]]:h-10 max-md:[&_input]:h-10"
+			onsubmit={handleSubmit}
+		>
 			<Field.Group>
 				<div class="grid gap-4 sm:grid-cols-2">
 					<Field.Field>

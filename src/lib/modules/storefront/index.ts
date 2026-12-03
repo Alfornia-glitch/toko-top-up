@@ -15,5 +15,6 @@ export {
 	accountFieldId,
 	sanitizeAccountForm,
 	sanitizeLogoUrl,
+	resolveSiteSettings,
 	sanitizeStoreName
 } from './domain/site-settings.ts';

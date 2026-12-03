@@ -4,7 +4,7 @@
 	import { errorMessage } from '#lib/frontend/i18n/index.ts';
 	import { onMount } from 'svelte';
 	import { RefreshCw, Search } from '@lucide/svelte';
-	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
+	import DataTable, { type DataTableColumn } from '#lib/frontend/components/admin/DataTable.svelte';
 	import * as Avatar from '#lib/frontend/components/ui/avatar/index.ts';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
 	import * as Card from '#lib/frontend/components/ui/card/index.ts';
@@ -21,13 +21,29 @@
 		spent: number;
 	};
 
-	const columns = $derived([
-		{ key: 'name', label: m.common_customer(), sortable: true },
-		{ key: 'email', label: m.common_email(), sortable: true },
-		{ key: 'orderCount', label: m.common_orders(), class: 'text-right' },
-		{ key: 'spent', label: m.admin_ops_customers_col_spent(), class: 'text-right' },
-		{ key: 'createdAt', label: m.admin_ops_customers_col_joined(), sortable: true },
-		{ key: 'actions', label: '', class: 'text-right' }
+	const columns = $derived<DataTableColumn[]>([
+		{ key: 'name', label: m.common_customer(), sortable: true, mobile: 'title' },
+		{ key: 'email', label: m.common_email(), sortable: true, mobile: 'subtitle' },
+		{
+			key: 'orderCount',
+			label: m.common_orders(),
+			class: 'text-right hidden md:table-cell',
+			mobile: 'meta'
+		},
+		{
+			key: 'spent',
+			label: m.admin_ops_customers_col_spent(),
+			class: 'text-right',
+			mobile: 'meta'
+		},
+		{
+			key: 'createdAt',
+			label: m.admin_ops_customers_col_joined(),
+			sortable: true,
+			class: 'hidden md:table-cell',
+			mobile: 'meta'
+		},
+		{ key: 'actions', label: '', class: 'text-right', mobile: 'actions' }
 	]);
 
 	const pageSize = 25;
@@ -110,7 +126,7 @@
 <div class="space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.common_customers()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">{m.common_customers()}</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_ops_customers_subtitle()}</p>
 		</div>
 		<Button variant="outline" onclick={() => void loadCustomers()} disabled={loading}>
@@ -131,7 +147,7 @@
 	<Card.Root>
 		<Card.Content class="py-4">
 			<form class="flex flex-wrap items-end gap-3" onsubmit={handleSearch}>
-				<div class="min-w-56 flex-1 space-y-1.5">
+				<div class="min-w-0 flex-1 space-y-1.5 md:min-w-56">
 					<Label for="customer-search">{m.common_search()}</Label>
 					<div class="relative">
 						<Search
@@ -141,7 +157,7 @@
 							id="customer-search"
 							bind:value={search}
 							placeholder={m.admin_ops_customers_search_placeholder()}
-							class="pl-8"
+							class="pl-8 max-md:h-10"
 						/>
 					</div>
 				</div>
@@ -197,7 +213,12 @@
 				<span class="text-muted-foreground">{formatDate(String(row.createdAt ?? '')) || '—'}</span>
 			{:else if column.key === 'actions'}
 				<div class="flex items-center justify-end">
-					<Button variant="outline" size="sm" href={`/admin/customers/${String(row.id)}`}>
+					<Button
+						variant="outline"
+						size="sm"
+						class="max-md:h-10"
+						href={`/admin/customers/${String(row.id)}`}
+					>
 						{m.common_view()}
 					</Button>
 				</div>

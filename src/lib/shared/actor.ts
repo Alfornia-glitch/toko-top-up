@@ -7,7 +7,9 @@ export type Permission =
 	| 'catalog:write'
 	| 'catalog:inventory:read'
 	| 'catalog:inventory:write'
-	| 'payments:settle';
+	| 'payments:settle'
+	| 'accounting:read'
+	| 'accounting:write';
 
 export interface Actor {
 	readonly id: string;

@@ -27,6 +27,8 @@
 		"format": "prettier --cache --write .",
 		"grant-role": "tsx --env-file-if-exists=.env scripts/grant-role.ts",
 		"seed": "tsx --env-file-if-exists=.env scripts/seed.ts",
+		"seed:demo": "tsx --env-file-if-exists=.env scripts/seed-demo.ts",
+		"create-superadmin": "tsx --env-file-if-exists=.env scripts/create-superadmin.ts",
 		"format:check": "prettier --cache --check .",
 		"arch": "depcruise src --config dependency-cruiser.config.mjs && tsx --env-file-if-exists=.env scripts/arch-modules.ts",
 		"test": "vitest run",

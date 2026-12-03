@@ -7,6 +7,7 @@ import type {
 	ShipmentProvider,
 	ShippingSnapshot
 } from '#modules/orders/server.ts';
+import { readShipmentEvents } from '#modules/orders/index.ts';
 import type { Order, OrderEvent, Shipment } from '#modules/orders/index.ts';
 import { createAdminActor, createForbiddenActor } from '../../contracts/support/actor.ts';
 import { createTestClock } from '../../contracts/support/clock.ts';
@@ -419,6 +420,172 @@ describe('tracking', () => {
 		const { service } = setup(makeOrder(), fakeProvider());
 		const result = await service.getMyTracking('SX-ABC-1234', createForbiddenActor('user-bob'));
 		expect(result.ok).toBe(false);
+	});
+});
+
+describe('manual shipments', () => {
+	test('a packed shipment keeps a processing order processing', async () => {
+		const { service, orders, shipments } = setup(makeOrder({ status: 'processing' }));
+
+		const created = unwrapOk(
+			await service.createShipment(
+				'order-1',
+				{ carrier: 'Kurir Toko', status: 'processing' },
+				admin
+			)
+		);
+
+		expect(created.order.status).toBe('processing');
+		expect(orders.get('order-1')).toMatchObject({ status: 'processing' });
+		expect(shipments[0]).toMatchObject({
+			provider: 'manual',
+			status: 'processing',
+			trackingNumber: '',
+			shippedAt: null
+		});
+		expect(readShipmentEvents(shipments[0]!.eventsJson)).toEqual([
+			expect.objectContaining({ status: 'processing', code: null })
+		]);
+	});
+
+	test('in transit, out for delivery and delivered move the order to delivered and record each step', async () => {
+		const { service, orders, shipments, events } = setup(makeOrder({ status: 'processing' }));
+		unwrapOk(
+			await service.createShipment(
+				'order-1',
+				{ carrier: 'Kurir Toko', trackingNumber: 'TK-1', status: 'processing' },
+				admin
+			)
+		);
+		const shipmentId = shipments[0]!.id;
+		const at = new Date('2026-12-02T09:00:00.000Z');
+
+		unwrapOk(
+			await service.updateManualShipment(
+				'order-1',
+				shipmentId,
+				{ status: 'in_transit', at, location: 'Gudang Bandung' },
+				admin
+			)
+		);
+		expect(shipments[0]).toMatchObject({ status: 'in_transit', shippedAt: at });
+		expect(orders.get('order-1')).toMatchObject({
+			status: 'shipped',
+			fulfillmentStatus: 'fulfilled'
+		});
+
+		unwrapOk(
+			await service.updateManualShipment(
+				'order-1',
+				shipmentId,
+				{ status: 'out_for_delivery' },
+				admin
+			)
+		);
+		unwrapOk(
+			await service.updateManualShipment(
+				'order-1',
+				shipmentId,
+				{ status: 'delivered', note: 'Diterima satpam' },
+				admin
+			)
+		);
+
+		expect(orders.get('order-1')).toMatchObject({ status: 'delivered' });
+		expect(shipments[0]).toMatchObject({ status: 'delivered', shippedAt: at });
+		expect(shipments[0]?.deliveredAt).toBeInstanceOf(Date);
+		expect(readShipmentEvents(shipments[0]!.eventsJson).map((entry) => entry.status)).toEqual([
+			'processing',
+			'in_transit',
+			'out_for_delivery',
+			'delivered'
+		]);
+		expect(readShipmentEvents(shipments[0]!.eventsJson)[1]).toMatchObject({
+			location: 'Gudang Bandung'
+		});
+		expect(
+			events.some((event) => event.message === 'Shipment update: delivered (Diterima satpam)')
+		).toBe(true);
+	});
+
+	test('courier shipments cannot be updated by hand', async () => {
+		const provider = fakeProvider();
+		const { service, shipments } = setup(makeOrder(), provider);
+		unwrapOk(await service.bookKiriminAjaShipment('order-1', {}, admin));
+
+		const result = await service.updateManualShipment(
+			'order-1',
+			shipments[0]!.id,
+			{ status: 'delivered' },
+			admin
+		);
+		expect(result.ok).toBe(false);
+		if (!result.ok)
+			expect(result.error).toMatchObject({ status: 409, messageKey: 'shipment_not_manual' });
+		expect(shipments[0]?.status).toBe('processing');
+	});
+
+	test('a shipment in a final status takes no more updates', async () => {
+		const { service, shipments } = setup(makeOrder({ status: 'processing' }));
+		unwrapOk(
+			await service.createShipment(
+				'order-1',
+				{ carrier: 'Kurir Toko', status: 'processing' },
+				admin
+			)
+		);
+		const shipmentId = shipments[0]!.id;
+		unwrapOk(
+			await service.updateManualShipment('order-1', shipmentId, { status: 'delivered' }, admin)
+		);
+
+		const result = await service.updateManualShipment(
+			'order-1',
+			shipmentId,
+			{ status: 'in_transit' },
+			admin
+		);
+		expect(result.ok).toBe(false);
+		if (!result.ok)
+			expect(result.error).toMatchObject({ status: 409, messageKey: 'shipment_final' });
+		expect(shipments[0]?.status).toBe('delivered');
+	});
+
+	test('getMyTracking returns the manual history of the newest manual shipment', async () => {
+		const { service, shipments } = setup(makeOrder({ status: 'processing' }));
+		unwrapOk(
+			await service.createShipment(
+				'order-1',
+				{ carrier: 'Kurir Toko', trackingNumber: 'TK-9', status: 'processing' },
+				admin
+			)
+		);
+		unwrapOk(
+			await service.updateManualShipment(
+				'order-1',
+				shipments[0]!.id,
+				{ status: 'in_transit', location: 'Bandung hub', note: 'Dibawa motor' },
+				admin
+			)
+		);
+
+		const tracking = unwrapOk(await service.getMyTracking('SX-ABC-1234', ada));
+
+		expect(tracking).toMatchObject({
+			live: false,
+			awb: 'TK-9',
+			courier: 'Kurir Toko',
+			status: 'in_transit'
+		});
+		expect(tracking.histories).toEqual([
+			expect.objectContaining({ status: 'processing', code: null }),
+			expect.objectContaining({
+				status: 'in_transit',
+				code: null,
+				location: 'Bandung hub',
+				note: 'Dibawa motor'
+			})
+		]);
 	});
 });
 

@@ -35,7 +35,9 @@
 	<div class="relative">
 		<Separator />
 		<span class="absolute inset-0 flex items-center justify-center">
-			<span class="bg-card px-2 text-xs font-medium tracking-wide text-muted-foreground">
+			<span
+				class="bg-background px-2 text-xs font-medium tracking-wide text-muted-foreground md:bg-card"
+			>
 				{m.components_auth_or_continue_with()}
 			</span>
 		</span>
@@ -44,7 +46,7 @@
 		<Button
 			variant="outline"
 			type="button"
-			class="w-full gap-2"
+			class="h-11 w-full gap-2 md:h-8"
 			aria-label={m.components_auth_continue_google()}
 			disabled={googleLoading}
 			onclick={signInWithGoogle}

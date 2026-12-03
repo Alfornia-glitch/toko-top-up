@@ -46,7 +46,7 @@
 	{/snippet}
 
 	{#if loading}
-		<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+		<div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
 			{#each Array.from({ length: 6 }, (_, index) => index) as index (index)}
 				<div class="flex flex-col gap-3">
 					<Skeleton class="aspect-square w-full rounded-[14px]" />
@@ -75,7 +75,7 @@
 			{/snippet}
 		</EmptyState>
 	{:else}
-		<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+		<div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
 			{#each wishlist.items as item (item.id)}
 				<div class="flex h-full flex-col gap-3">
 					<div class="min-h-0 flex-1">

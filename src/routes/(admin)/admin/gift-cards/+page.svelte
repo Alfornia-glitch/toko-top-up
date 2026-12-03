@@ -4,7 +4,7 @@
 	import { errorMessage, statusLabel } from '#lib/frontend/i18n/index.ts';
 	import { onDestroy, onMount } from 'svelte';
 	import { Eye, LoaderCircle, Pencil, Plus } from '@lucide/svelte';
-	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
+	import DataTable, { type DataTableColumn } from '#lib/frontend/components/admin/DataTable.svelte';
 	import StatusBadge from '#lib/frontend/components/admin/StatusBadge.svelte';
 	import GiftCardDialog from '#lib/frontend/components/admin/marketing/GiftCardDialog.svelte';
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
@@ -42,14 +42,34 @@
 
 	type GiftCardDetail = GiftCardRow & { transactions: GiftCardTransaction[] };
 
-	const columns = $derived([
-		{ key: 'code', label: m.admin_ops_gift_cards_col_code() },
-		{ key: 'balance', label: m.admin_ops_gift_cards_col_balance(), class: 'text-right' },
-		{ key: 'initialAmount', label: m.admin_ops_gift_cards_col_initial(), class: 'text-right' },
-		{ key: 'status', label: m.common_status() },
-		{ key: 'recipient', label: m.admin_ops_gift_cards_col_recipient() },
-		{ key: 'expiresAt', label: m.admin_ops_gift_cards_col_expires() },
-		{ key: 'actions', label: '', class: 'text-right' }
+	const columns = $derived<DataTableColumn[]>([
+		{ key: 'code', label: m.admin_ops_gift_cards_col_code(), mobile: 'title' },
+		{
+			key: 'balance',
+			label: m.admin_ops_gift_cards_col_balance(),
+			class: 'text-right',
+			mobile: 'subtitle'
+		},
+		{
+			key: 'initialAmount',
+			label: m.admin_ops_gift_cards_col_initial(),
+			mobile: 'meta',
+			class: 'text-right hidden md:table-cell'
+		},
+		{ key: 'status', label: m.common_status(), mobile: 'badge' },
+		{
+			key: 'recipient',
+			label: m.admin_ops_gift_cards_col_recipient(),
+			mobile: 'meta',
+			class: 'hidden md:table-cell'
+		},
+		{
+			key: 'expiresAt',
+			label: m.admin_ops_gift_cards_col_expires(),
+			mobile: 'meta',
+			class: 'hidden md:table-cell'
+		},
+		{ key: 'actions', label: '', class: 'text-right', mobile: 'actions' }
 	]);
 
 	const pageSize = 25;
@@ -169,10 +189,12 @@
 <div class="space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_ops_gift_cards_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+				{m.admin_ops_gift_cards_title()}
+			</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_ops_gift_cards_subtitle()}</p>
 		</div>
-		<Button onclick={openCreate}>
+		<Button onclick={openCreate} class="max-md:w-full">
 			<Plus class="size-4" />
 			{m.admin_ops_gift_cards_issue()}
 		</Button>
@@ -193,6 +215,7 @@
 				<Label for="gift-card-search">{m.common_search()}</Label>
 				<Input
 					id="gift-card-search"
+					class="max-md:h-10"
 					bind:value={q}
 					oninput={handleSearch}
 					placeholder={m.admin_ops_gift_cards_search_placeholder()}
@@ -202,7 +225,7 @@
 			<div class="space-y-1.5">
 				<Label for="gift-card-status-filter">{m.common_status()}</Label>
 				<Select.Root type="single" value={statusFilter} onValueChange={handleStatusChange}>
-					<Select.Trigger id="gift-card-status-filter" class="w-full">
+					<Select.Trigger id="gift-card-status-filter" class="w-full max-md:h-10">
 						<Select.Value placeholder={m.common_all_statuses()} />
 					</Select.Trigger>
 					<Select.Content>
@@ -262,6 +285,7 @@
 					<Button
 						variant="ghost"
 						size="icon-sm"
+						class="max-md:h-10 max-md:w-10"
 						aria-label={m.admin_ops_gift_cards_view()}
 						onclick={() => openDetail(row)}
 					>
@@ -270,6 +294,7 @@
 					<Button
 						variant="ghost"
 						size="icon-sm"
+						class="max-md:h-10 max-md:w-10"
 						aria-label={m.admin_ops_gift_cards_edit()}
 						onclick={() => openEdit(row)}
 					>
@@ -288,7 +313,7 @@
 {/if}
 
 <Sheet.Root bind:open={detailOpen}>
-	<Sheet.Content class="sm:max-w-lg">
+	<Sheet.Content class="overflow-y-auto max-md:w-full sm:max-w-lg">
 		<Sheet.Header>
 			<Sheet.Title
 				>{detailCard
@@ -389,7 +414,9 @@
 		</div>
 
 		<Sheet.Footer>
-			<Button variant="outline" onclick={() => (detailOpen = false)}>{m.common_close()}</Button>
+			<Button variant="outline" class="max-md:w-full" onclick={() => (detailOpen = false)}
+				>{m.common_close()}</Button
+			>
 		</Sheet.Footer>
 	</Sheet.Content>
 </Sheet.Root>

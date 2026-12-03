@@ -1,20 +1,45 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
-	import { onMount, untrack } from 'svelte';
+	import { onMount, untrack, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page as appPage } from '$app/state';
-	import Pagination from '#lib/frontend/components/ui/Pagination.svelte';
+	import { ArrowRight, LayoutGrid, List, SlidersHorizontal, X } from '@lucide/svelte';
 	import SiteHeader from '#lib/frontend/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/frontend/components/SiteFooter.svelte';
 	import StorefrontProductCard from '#lib/frontend/components/storefront/StorefrontProductCard.svelte';
+	import ImagePlaceholder from '#lib/frontend/components/ui/ImagePlaceholder.svelte';
+	import { Badge } from '#lib/frontend/components/ui/badge/index.ts';
+	import { Button } from '#lib/frontend/components/ui/button/index.ts';
+	import * as Card from '#lib/frontend/components/ui/card/index.ts';
+	import { Checkbox } from '#lib/frontend/components/ui/checkbox/index.ts';
+	import { Input } from '#lib/frontend/components/ui/input/index.ts';
+	import * as Pagination from '#lib/frontend/components/ui/pagination/index.ts';
+	import * as Select from '#lib/frontend/components/ui/select/index.ts';
+	import { Separator } from '#lib/frontend/components/ui/separator/index.ts';
+	import * as Sheet from '#lib/frontend/components/ui/sheet/index.ts';
+	import { Skeleton } from '#lib/frontend/components/ui/skeleton/index.ts';
 	import { listProducts } from '#lib/frontend/modules/commerce/products.ts';
 	import type { ProductQuery } from '#lib/frontend/modules/commerce/products.ts';
 	import type { ProductListResult } from '#lib/frontend/modules/commerce/models.ts';
 	import { formatMoney } from '#lib/frontend/modules/commerce/format.ts';
 	import { errorMessage } from '#lib/frontend/i18n/index.ts';
 	import { home } from '#lib/frontend/modules/commerce/home.svelte.ts';
+	import ProductListingToolbar from '#lib/frontend/pages/ProductListingToolbar.svelte';
 
-	let { query = {} }: { query?: ProductQuery } = $props();
+	let {
+		query = {},
+		basePath = '/products',
+		lockedCategoryId = undefined,
+		showBanner = true,
+		before = undefined
+	}: {
+		query?: ProductQuery;
+		basePath?: string;
+		/** Category pages pin their category: it stays applied and is hidden from the filters. */
+		lockedCategoryId?: string;
+		showBanner?: boolean;
+		before?: Snippet;
+	} = $props();
 
 	type SortValue = NonNullable<ProductQuery['sort']>;
 
@@ -27,12 +52,20 @@
 		sort?: SortValue;
 	}
 
+	const SORT_OPTIONS: { value: SortValue; label: () => string }[] = [
+		{ value: 'recommended', label: m.storefront_listing_sort_recommended },
+		{ value: 'popular', label: m.storefront_listing_sort_popular },
+		{ value: 'price_asc', label: m.storefront_listing_sort_price_asc },
+		{ value: 'price_desc', label: m.storefront_listing_sort_price_desc },
+		{ value: 'newest', label: m.storefront_listing_sort_newest }
+	];
+
 	let result = $state<ProductListResult | null>(null);
 	let loading = $state(true);
 	let error = $state('');
 	let filters = $state<Filters>(
 		untrack(() => ({
-			categoryId: query.categoryId,
+			categoryId: lockedCategoryId ?? query.categoryId,
 			brandId: query.brandId,
 			minPrice: query.minPrice,
 			maxPrice: query.maxPrice,
@@ -41,6 +74,8 @@
 		}))
 	);
 	let page = $state(untrack(() => query.page ?? 1));
+	let minInput = $state(untrack(() => (query.minPrice != null ? String(query.minPrice) : '')));
+	let maxInput = $state(untrack(() => (query.maxPrice != null ? String(query.maxPrice) : '')));
 
 	let requestId = 0;
 
@@ -48,37 +83,58 @@
 		void home.ensure();
 	});
 
-	const banner = $derived(home.banner('promo'));
-	const brandName = $derived(
-		result?.facets.brands.find((brand) => brand.id === filters.brandId)?.name ?? ''
+	const banner = $derived(showBanner ? home.banner('promo') : undefined);
+	const searchTerm = $derived(query.q?.trim() ?? '');
+	const sort = $derived(filters.sort ?? 'recommended');
+	const sortLabel = $derived(SORT_OPTIONS.find((option) => option.value === sort)?.label() ?? '');
+	const categoryName = $derived(
+		result?.facets.categories.find((category) => category.id === filters.categoryId)?.name ??
+			home.categories.find((category) => category.id === filters.categoryId)?.name ??
+			''
 	);
-	const selectedCategory = $derived(
-		result?.facets.categories.find((category) => category.id === filters.categoryId)?.name ?? ''
+	const brandName = $derived(
+		result?.facets.brands.find((brand) => brand.id === filters.brandId)?.name ??
+			home.brands.find((brand) => brand.id === filters.brandId)?.name ??
+			''
+	);
+	const heading = $derived(
+		searchTerm
+			? m.storefront_listing_search_results({ query: searchTerm })
+			: categoryName || m.common_products()
+	);
+	const countLabel = $derived(
+		loading
+			? m.storefront_listing_loading()
+			: m.storefront_listing_total({ count: result?.total ?? 0 })
 	);
 	const priceLabel = $derived(
-		filters.minPrice != null || filters.maxPrice != null
-			? filters.minPrice != null && filters.maxPrice != null
-				? `${formatMoney(filters.minPrice)} – ${formatMoney(filters.maxPrice)}`
-				: filters.minPrice != null
-					? m.storefront_listing_price_from({ price: formatMoney(filters.minPrice) })
-					: m.storefront_listing_price_up_to({ price: formatMoney(filters.maxPrice ?? 0) })
-			: ''
+		filters.minPrice != null && filters.maxPrice != null
+			? `${formatMoney(filters.minPrice)} – ${formatMoney(filters.maxPrice)}`
+			: filters.minPrice != null
+				? m.storefront_listing_price_from({ price: formatMoney(filters.minPrice) })
+				: filters.maxPrice != null
+					? m.storefront_listing_price_up_to({ price: formatMoney(filters.maxPrice) })
+					: ''
 	);
-	const totalPages = $derived(
-		result ? Math.max(1, Math.ceil(result.total / Math.max(1, result.pageSize))) : 1
+	const hasActiveFilters = $derived(
+		Boolean(
+			(!lockedCategoryId && filters.categoryId) || filters.brandId || priceLabel || filters.color
+		)
 	);
-	const pageNumbers = $derived(buildPageNumbers(page, totalPages));
-
-	function buildPageNumbers(current: number, total: number): number[] {
-		if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1);
-		const start = Math.min(Math.max(current - 3, 1), total - 6);
-		return Array.from({ length: 7 }, (_, index) => start + index);
-	}
+	const priceRanges = $derived.by(() => {
+		const bounds = result?.facets.price;
+		if (!bounds || bounds.max <= bounds.min) return [];
+		const step = (bounds.max - bounds.min) / 4;
+		return Array.from({ length: 4 }, (_, index) => ({
+			min: Math.round(bounds.min + step * index),
+			max: index === 3 ? bounds.max : Math.round(bounds.min + step * (index + 1))
+		}));
+	});
 
 	function currentSearch(overrides: Record<string, string | number | null | undefined> = {}) {
 		const params = new URLSearchParams(appPage.url.search);
 		const values: Record<string, string | number | null | undefined> = {
-			categoryId: filters.categoryId,
+			categoryId: lockedCategoryId ? null : filters.categoryId,
 			brandId: filters.brandId,
 			minPrice: filters.minPrice,
 			maxPrice: filters.maxPrice,
@@ -98,12 +154,12 @@
 
 	function syncUrl(overrides: Record<string, string | number | null | undefined> = {}) {
 		const search = currentSearch(overrides);
-		void goto(`/products${search ? `?${search}` : ''}`, { replace: true, reset: false });
+		void goto(`${basePath}${search ? `?${search}` : ''}`, { replace: true, reset: false });
 	}
 
 	function viewHref(list: boolean) {
 		const search = currentSearch({ view: list ? 'list' : null });
-		return `/products${search ? `?${search}` : ''}`;
+		return `${basePath}${search ? `?${search}` : ''}`;
 	}
 
 	function selectCategory(id: string) {
@@ -112,23 +168,74 @@
 		syncUrl({ categoryId: filters.categoryId ?? null, page: null });
 	}
 
+	function selectBrand(id: string) {
+		filters.brandId = filters.brandId === id ? undefined : id;
+		page = 1;
+		syncUrl({ brandId: filters.brandId ?? null, page: null });
+	}
+
+	function selectColor(color: string) {
+		filters.color = filters.color === color ? undefined : color;
+		page = 1;
+		syncUrl({ color: filters.color ?? null, page: null });
+	}
+
 	function changeSort(next: SortValue) {
 		filters.sort = next;
 		page = 1;
 		syncUrl({ sort: next === 'recommended' ? null : next, page: null });
 	}
 
+	function parsePrice(value: string) {
+		if (value.trim() === '') return undefined;
+		const parsed = Math.round(Number(value));
+		return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+	}
+
+	function applyPrice(event?: SubmitEvent) {
+		event?.preventDefault();
+		filters.minPrice = parsePrice(minInput);
+		filters.maxPrice = parsePrice(maxInput);
+		page = 1;
+		syncUrl({ minPrice: filters.minPrice ?? null, maxPrice: filters.maxPrice ?? null, page: null });
+	}
+
+	function applyRange(min: number, max: number) {
+		minInput = String(min);
+		maxInput = String(max);
+		applyPrice();
+	}
+
 	function clearPrice() {
+		minInput = '';
+		maxInput = '';
+		applyPrice();
+	}
+
+	function clearAll() {
+		filters.categoryId = lockedCategoryId;
+		filters.brandId = undefined;
+		filters.color = undefined;
 		filters.minPrice = undefined;
 		filters.maxPrice = undefined;
+		minInput = '';
+		maxInput = '';
 		page = 1;
-		syncUrl({ minPrice: null, maxPrice: null, page: null });
+		syncUrl({
+			categoryId: null,
+			brandId: null,
+			minPrice: null,
+			maxPrice: null,
+			color: null,
+			page: null
+		});
 	}
 
 	function selectPage(next: number) {
-		if (next < 1 || next > totalPages || next === page) return;
+		if (next === page) return;
 		page = next;
 		syncUrl({ page: next > 1 ? next : null });
+		window.scrollTo({ top: 0, behavior: 'smooth' });
 	}
 
 	async function loadProducts() {
@@ -137,7 +244,12 @@
 		error = '';
 
 		try {
-			const response = await listProducts({ ...query, page, ...filters });
+			const response = await listProducts({
+				...query,
+				page,
+				...filters,
+				categoryId: lockedCategoryId ?? filters.categoryId
+			});
 			if (request !== requestId) return;
 			result = response;
 		} catch (cause) {
@@ -152,434 +264,371 @@
 	$effect(() => {
 		void loadProducts();
 	});
-
-	const imgMenuIcon = '/assets/a05bd.svg';
-	const imgGridIcon = '/assets/1b829.svg';
-	const imgListIcon = '/assets/0d4d6.svg';
-	const imgSelectIcon = '/assets/2ea59.svg';
-	const imgRightIcon = '/assets/96cdd.svg';
-	const imgX = '/assets/21a32.svg';
-	const imgLeftIcon = '/assets/ca51b.svg';
-	const imgLeftIcon1 = '/assets/6b5ef.svg';
 </script>
 
-<div
-	class="relative flex size-full flex-col content-stretch items-center bg-card"
-	data-name="Shopix - Product Listing Grid View With Banner"
->
-	<SiteHeader />
-	{#if banner}
-		<div
-			class="relative flex w-full shrink-0 content-stretch items-center justify-center overflow-clip py-[56px] max-[480px]:py-9"
-			data-name="Hero"
-		>
-			<div
-				class="relative flex max-w-[1280px] min-w-px flex-[1_0_0] content-stretch items-start px-[32px] max-[480px]:px-3.5"
-				data-name="Flex Horizontal"
+{#snippet filterSection(title: string, body: Snippet)}
+	<div class="flex flex-col gap-3">
+		<h3 class="text-sm font-semibold text-foreground">{title}</h3>
+		{@render body()}
+	</div>
+{/snippet}
+
+{#snippet categoryOptions()}
+	<div class="flex flex-col gap-0.5">
+		{#each result?.facets.categories ?? [] as category (category.id)}
+			{@const active = filters.categoryId === category.id}
+			<button
+				type="button"
+				aria-pressed={active}
+				class="flex h-9 items-center rounded-lg px-2.5 text-left text-sm transition-colors {active
+					? 'bg-primary/10 font-medium text-primary'
+					: 'text-muted-foreground hover:bg-muted hover:text-foreground'}"
+				onclick={() => selectCategory(category.id)}
 			>
-				<div
-					class="relative flex h-[370px] min-w-px flex-[1_0_0] content-stretch items-start justify-between overflow-clip rounded-[8px] bg-primary pt-[40px] pl-[40px]"
-					data-name="Flex Horizontal"
-				>
-					<div
-						class="relative flex min-w-[328px] shrink-0 flex-col content-stretch items-start justify-center gap-[16px]"
-						data-name="block-heading"
+				{category.name}
+			</button>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet brandOptions()}
+	<div class="flex flex-col gap-2.5">
+		{#each result?.facets.brands ?? [] as brand (brand.id)}
+			<label class="flex cursor-pointer items-center gap-2.5 text-sm text-foreground">
+				<Checkbox
+					checked={filters.brandId === brand.id}
+					onCheckedChange={() => selectBrand(brand.id)}
+				/>
+				{brand.name}
+			</label>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet priceOptions()}
+	<form class="flex flex-col gap-3" onsubmit={applyPrice}>
+		<div class="flex items-center gap-2">
+			<Input
+				type="number"
+				min="0"
+				inputmode="numeric"
+				aria-label={m.storefront_listing_min()}
+				placeholder={m.storefront_listing_min()}
+				bind:value={minInput}
+			/>
+			<span class="text-muted-foreground" aria-hidden="true">–</span>
+			<Input
+				type="number"
+				min="0"
+				inputmode="numeric"
+				aria-label={m.storefront_listing_max()}
+				placeholder={m.storefront_listing_max()}
+				bind:value={maxInput}
+			/>
+		</div>
+		<Button type="submit" variant="outline" size="sm" class="w-full">{m.common_apply()}</Button>
+		{#if priceRanges.length > 0}
+			<div class="flex flex-wrap gap-1.5">
+				{#each priceRanges as range, index (index)}
+					{@const active = filters.minPrice === range.min && filters.maxPrice === range.max}
+					<button
+						type="button"
+						aria-pressed={active}
+						class="rounded-full border px-2.5 py-1 text-xs transition-colors {active
+							? 'border-primary bg-primary text-primary-foreground'
+							: 'border-border text-muted-foreground hover:text-foreground'}"
+						onclick={() => applyRange(range.min, range.max)}
 					>
-						<div
-							class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[8px] [word-break:break-word] text-black"
-						>
-							<p
-								class="relative w-[628px] shrink-0 font-['Geist:Bold'] text-[48px] leading-[normal] font-bold"
-							>
-								{banner.title}
-							</p>
-							{#if banner.subtitle}
-								<p
-									class="relative w-[min-content] min-w-full shrink-0 font-['Geist:Regular'] text-[18px] leading-[28px] font-normal"
-								>
-									{banner.subtitle}
-								</p>
-							{/if}
-						</div>
-						{#if banner.ctaLabel && banner.ctaUrl}
-							<a
-								href={banner.ctaUrl}
-								class="relative flex shrink-0 content-stretch items-center justify-center gap-[6px] overflow-clip rounded-[10px] border border-solid border-muted bg-muted px-[16px] py-[8px]"
-								data-name="Solid button"
-							>
-								<div
-									class="relative flex shrink-0 flex-col justify-center font-['Geist:Medium'] text-[14px] leading-[0] font-medium [word-break:break-word] whitespace-nowrap text-primary"
-								>
-									<p class="leading-[20px]">{banner.ctaLabel}</p>
-								</div>
-								<div class="relative size-[16px] shrink-0" data-name="Right-icon">
-									<span
-										aria-hidden="true"
-										class="absolute inset-0 block size-full max-w-none bg-foreground mask-no-repeat"
-										style="mask-image: url('{imgRightIcon}')"
-									></span>
-								</div>
-							</a>
+						{formatMoney(range.min)} – {formatMoney(range.max)}
+					</button>
+				{/each}
+			</div>
+		{/if}
+	</form>
+{/snippet}
+
+{#snippet colorOptions()}
+	<div class="flex flex-wrap gap-1.5">
+		{#each result?.facets.colors ?? [] as color (color)}
+			{@const active = filters.color === color}
+			<button
+				type="button"
+				aria-pressed={active}
+				class="inline-flex items-center gap-1.5 rounded-full border py-1 pr-2.5 pl-1.5 text-xs transition-colors {active
+					? 'border-primary bg-primary/10 text-primary'
+					: 'border-border text-muted-foreground hover:text-foreground'}"
+				onclick={() => selectColor(color)}
+			>
+				<span
+					class="size-3.5 rounded-full border border-foreground/15"
+					style="background-color: {color.toLowerCase()}"
+					aria-hidden="true"
+				></span>
+				{color}
+			</button>
+		{/each}
+	</div>
+{/snippet}
+
+{#snippet filterPanel()}
+	<div class="flex flex-col gap-5">
+		<div class="flex items-center justify-between">
+			<h2 class="text-base font-semibold text-foreground">{m.common_filters()}</h2>
+			{#if hasActiveFilters}
+				<Button variant="link" size="sm" class="h-auto px-0 text-destructive" onclick={clearAll}>
+					{m.common_clear()}
+				</Button>
+			{/if}
+		</div>
+		{#if !lockedCategoryId && (result?.facets.categories.length ?? 0) > 0}
+			<Separator />
+			{@render filterSection(m.common_category(), categoryOptions)}
+		{/if}
+		{#if (result?.facets.brands.length ?? 0) > 0}
+			<Separator />
+			{@render filterSection(m.common_brand(), brandOptions)}
+		{/if}
+		<Separator />
+		{@render filterSection(m.common_price(), priceOptions)}
+		{#if (result?.facets.colors.length ?? 0) > 0}
+			<Separator />
+			{@render filterSection(m.storefront_listing_color(), colorOptions)}
+		{/if}
+	</div>
+{/snippet}
+
+{#snippet activeChip(label: string, onRemove: () => void)}
+	<Badge variant="secondary" class="h-7 gap-1 rounded-full pr-1 pl-3 text-xs">
+		{label}
+		<button
+			type="button"
+			class="flex size-5 items-center justify-center rounded-full hover:bg-foreground/10"
+			aria-label={`${m.common_clear()} ${label}`}
+			onclick={onRemove}
+		>
+			<X class="size-3" />
+		</button>
+	</Badge>
+{/snippet}
+
+<div class="relative flex min-h-screen w-full flex-col items-center bg-background">
+	<SiteHeader />
+	{@render before?.()}
+
+	{#if banner}
+		<section class="w-full max-w-[1280px] px-4 pt-4 md:px-8 md:pt-8">
+			<Card.Root
+				class="group relative h-[180px] gap-0 rounded-2xl py-0 ring-0 md:h-[280px] {banner.imageUrl
+					? 'bg-black text-white'
+					: 'bg-muted text-foreground'}"
+			>
+				{#if banner.imageUrl}
+					<picture>
+						{#if banner.mobileImageUrl}
+							<source media="(max-width: 767px)" srcset={banner.mobileImageUrl} />
 						{/if}
-					</div>
-					<div class="absolute top-[85px] left-[712px] h-[285px] w-[443px]" data-name="image 121">
 						<img
-							loading="lazy"
-							decoding="async"
 							src={banner.imageUrl}
 							alt={banner.title}
-							class="pointer-events-none absolute inset-0 size-full max-w-none object-bottom"
+							class="absolute inset-0 size-full object-cover transition-transform duration-700 group-hover:scale-105 motion-reduce:transition-none"
 						/>
-					</div>
-				</div>
-			</div>
-		</div>
-	{/if}
-	<div
-		class="relative flex w-full max-w-[1440px] shrink-0 flex-col content-stretch items-center justify-center bg-card py-[56px] max-[480px]:py-9"
-		data-name="Category filter"
-	>
-		<div
-			class="relative flex w-full max-w-[1280px] min-w-[328px] shrink-0 flex-col content-stretch items-start overflow-clip px-[32px] max-[480px]:px-3.5"
-			data-name="Flex Vertical"
-		>
-			<div
-				class="relative flex w-full shrink-0 flex-col content-stretch items-center justify-center gap-[32px]"
-				data-name="Flex Vertical"
-			>
-				<div
-					class="relative flex w-full shrink-0 flex-col content-stretch items-start justify-center gap-[8px]"
-					data-name="Flex Vertical"
-				>
+					</picture>
 					<div
-						class="relative flex w-full shrink-0 content-stretch items-center"
-						data-name="Flex Horizontal"
-					>
-						<div
-							class="relative flex w-[468px] shrink-0 content-stretch items-center gap-[12px]"
-							data-name="Flex Horizontal"
-						>
-							{#each result?.facets.categories ?? [] as category (category.id)}
-								<button
-									type="button"
-									class="relative flex shrink-0 cursor-pointer content-stretch items-center justify-center gap-[10px]"
-									data-name="Menu Item"
-									onclick={() => selectCategory(category.id)}
-								>
-									<p
-										class={`relative shrink-0 font-['Geist:Medium'] text-[16px] leading-[24px] font-medium [word-break:break-word] whitespace-nowrap ${
-											filters.categoryId === category.id
-												? 'text-primary'
-												: 'text-foreground opacity-60'
-										}`}
-									>
-										{category.name}
-									</p>
-									<div class="relative size-[16px] shrink-0" data-name="Left-icon">
-										<span
-											aria-hidden="true"
-											class="absolute inset-0 block size-full max-w-none bg-foreground mask-no-repeat"
-											style="mask-image: url('{imgMenuIcon}')"
-										></span>
-									</div>
-								</button>
-							{/each}
-						</div>
-						<div
-							class="relative flex min-w-px flex-[1_0_0] content-stretch items-center justify-end gap-[16px]"
-							data-name="Flex Horizontal"
-						>
-							<div
-								class="relative flex shrink-0 flex-col content-stretch items-end justify-center"
-								data-name="Flex Horizontal"
-							>
-								<div
-									class="relative isolate flex shrink-0 flex-wrap content-center items-center overflow-clip rounded-[10px] bg-muted p-[3px]"
-									data-name="Advance Tabs"
-								>
-									<div
-										class="relative z-[1] flex w-[358px] shrink-0 content-stretch items-center"
-										data-name="Items"
-									>
-										<a
-											href={viewHref(false)}
-											class="relative flex shrink-0 content-stretch items-center justify-center gap-[4px] overflow-clip rounded-[10px] border border-solid border-border bg-card px-[8px] py-[4px] shadow-[0px_1px_3px_0px_rgba(0,0,0,0.1),0px_1px_2px_-1px_rgba(0,0,0,0.1)]"
-											data-name="Tab 01"
-										>
-											<div class="relative size-[16px] shrink-0" data-name="left-icon">
-												<span
-													aria-hidden="true"
-													class="absolute inset-0 block size-full max-w-none bg-foreground mask-no-repeat"
-													style="mask-image: url('{imgGridIcon}')"
-												></span>
-											</div>
-											<p
-												class="relative shrink-0 font-['Geist:Medium'] text-[14px] leading-[20px] font-medium [word-break:break-word] whitespace-nowrap text-foreground"
-											>
-												{m.storefront_listing_view_grid()}
-											</p>
-										</a>
-										<a
-											href={viewHref(true)}
-											class="relative flex shrink-0 content-stretch items-center justify-center gap-[4px] rounded-[10px] px-[8px] py-[4px]"
-											data-name="Tab 02"
-										>
-											<div class="relative size-[16px] shrink-0" data-name="left-icon">
-												<span
-													aria-hidden="true"
-													class="absolute inset-0 block size-full max-w-none bg-foreground mask-no-repeat"
-													style="mask-image: url('{imgListIcon}')"
-												></span>
-											</div>
-											<p
-												class="relative shrink-0 font-['Geist:Medium'] text-[14px] leading-[20px] font-medium [word-break:break-word] whitespace-nowrap text-foreground opacity-60"
-											>
-												{m.storefront_listing_view_list()}
-											</p>
-										</a>
-									</div>
-								</div>
-							</div>
-							<div class="flex flex-row items-center self-stretch">
-								<div
-									class="relative flex h-full w-[160px] shrink-0 flex-col content-stretch items-start gap-[8px]"
-									data-name="Default Select"
-								>
-									<div
-										class="relative flex min-h-px w-full flex-[1_0_0] content-stretch items-center gap-[6px] rounded-[10px] border border-solid border-border bg-card px-[10px] py-[6px]"
-										data-name="SelectValue"
-									>
-										<select
-											class="w-full cursor-pointer appearance-none bg-transparent font-['Geist:Regular'] text-[12px] leading-[16px] font-normal text-muted-foreground outline-none"
-											value={filters.sort ?? 'recommended'}
-											onchange={(event) => changeSort(event.currentTarget.value as SortValue)}
-										>
-											<option value="recommended">{m.storefront_listing_sort_recommended()}</option>
-											<option value="popular">{m.storefront_listing_sort_popular()}</option>
-											<option value="price_asc">{m.storefront_listing_sort_price_asc()}</option>
-											<option value="price_desc">{m.storefront_listing_sort_price_desc()}</option>
-											<option value="newest">{m.storefront_listing_sort_newest()}</option>
-										</select>
-										<div class="relative size-[16px] shrink-0" data-name="chevron-down">
-											<span
-												aria-hidden="true"
-												class="absolute inset-0 block size-full max-w-none bg-foreground mask-no-repeat"
-												style="mask-image: url('{imgSelectIcon}')"
-											></span>
-										</div>
-									</div>
-								</div>
-							</div>
-						</div>
-					</div>
-					<div
-						class="relative flex shrink-0 content-stretch items-start gap-[12px]"
-						data-name="Flex Horizontal"
-					>
-						{#if filters.categoryId && selectedCategory}
-							<button
-								type="button"
-								class="relative flex h-[26px] shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-[12px] py-[4px]"
-								style="background-image: linear-gradient(90deg, color-mix(in oklab, var(--foreground) 10%, transparent) 0%, color-mix(in oklab, var(--foreground) 10%, transparent) 100%), linear-gradient(90deg, var(--background) 0%, var(--background) 100%)"
-								data-name="Soft Badge"
-								onclick={() => selectCategory(filters.categoryId ?? '')}
-							>
-								<p
-									class="font-['Geist:Medium'] text-[12px] leading-[16px] font-medium text-primary"
-								>
-									{selectedCategory}
-								</p>
-								<div class="relative size-[12px] shrink-0" data-name="x">
-									<span
-										aria-hidden="true"
-										class="absolute inset-0 block size-full max-w-none bg-foreground mask-no-repeat"
-										style="mask-image: url('{imgX}')"
-									></span>
-								</div>
-							</button>
-						{/if}
-						{#if filters.brandId && brandName}
-							<button
-								type="button"
-								class="relative flex h-[26px] shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-[12px] py-[4px]"
-								style="background-image: linear-gradient(90deg, color-mix(in oklab, var(--foreground) 10%, transparent) 0%, color-mix(in oklab, var(--foreground) 10%, transparent) 100%), linear-gradient(90deg, var(--background) 0%, var(--background) 100%)"
-								data-name="Soft Badge"
-								onclick={() => {
-									filters.brandId = undefined;
-									page = 1;
-									syncUrl({ brandId: null, page: null });
-								}}
-							>
-								<p
-									class="font-['Geist:Medium'] text-[12px] leading-[16px] font-medium text-primary"
-								>
-									{brandName}
-								</p>
-								<div class="relative size-[12px] shrink-0" data-name="x">
-									<span
-										aria-hidden="true"
-										class="absolute inset-0 block size-full max-w-none bg-foreground mask-no-repeat"
-										style="mask-image: url('{imgX}')"
-									></span>
-								</div>
-							</button>
-						{/if}
-						{#if priceLabel}
-							<button
-								type="button"
-								class="relative flex h-[26px] shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-[12px] py-[4px]"
-								style="background-image: linear-gradient(90deg, color-mix(in oklab, var(--foreground) 10%, transparent) 0%, color-mix(in oklab, var(--foreground) 10%, transparent) 100%), linear-gradient(90deg, var(--background) 0%, var(--background) 100%)"
-								data-name="Soft Badge"
-								onclick={clearPrice}
-							>
-								<p
-									class="font-['Geist:Medium'] text-[12px] leading-[16px] font-medium text-primary"
-								>
-									{priceLabel}
-								</p>
-								<div class="relative size-[12px] shrink-0" data-name="x">
-									<span
-										aria-hidden="true"
-										class="absolute inset-0 block size-full max-w-none bg-foreground mask-no-repeat"
-										style="mask-image: url('{imgX}')"
-									></span>
-								</div>
-							</button>
-						{/if}
-						{#if filters.color}
-							<button
-								type="button"
-								class="relative flex h-[26px] shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-[12px] py-[4px]"
-								style="background-image: linear-gradient(90deg, color-mix(in oklab, var(--foreground) 10%, transparent) 0%, color-mix(in oklab, var(--foreground) 10%, transparent) 100%), linear-gradient(90deg, var(--background) 0%, var(--background) 100%)"
-								data-name="Soft Badge"
-								onclick={() => {
-									filters.color = undefined;
-									page = 1;
-									syncUrl({ color: null, page: null });
-								}}
-							>
-								<p
-									class="font-['Geist:Medium'] text-[12px] leading-[16px] font-medium text-primary"
-								>
-									{filters.color}
-								</p>
-								<div class="relative size-[12px] shrink-0" data-name="x">
-									<span
-										aria-hidden="true"
-										class="absolute inset-0 block size-full max-w-none bg-foreground mask-no-repeat"
-										style="mask-image: url('{imgX}')"
-									></span>
-								</div>
-							</button>
-						{/if}
-					</div>
-				</div>
-				<div class="flex w-full items-center justify-between" data-name="Flex Horizontal">
-					<p class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground">
-						{loading
-							? m.storefront_listing_loading()
-							: m.storefront_listing_total({ count: result?.total ?? 0 })}
-					</p>
-				</div>
-				{#if loading}
-					<div
-						class="grid w-full shrink-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-						data-name="Flex Horizontal"
-					>
-						{#each [0, 1, 2, 3, 4, 5, 6, 7] as skeleton (skeleton)}
-							<div
-								class="relative flex flex-col content-stretch items-start"
-								data-name="Product Card"
-							>
-								<div
-									class="h-[448px] w-full shrink-0 animate-pulse rounded-[14px] bg-muted"
-									data-name="Card"
-								></div>
-							</div>
-						{/each}
-					</div>
-				{:else if error}
-					<p class="w-full font-['Geist:Regular'] text-[16px] leading-[24px] text-destructive">
-						{error}
-					</p>
-				{:else if result && result.data.length === 0}
-					<p class="w-full font-['Geist:Regular'] text-[16px] leading-[24px] text-muted-foreground">
-						{m.storefront_listing_empty()}
-					</p>
-				{:else if result}
-					<div
-						class="grid w-full shrink-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-						data-name="Flex Horizontal"
-					>
-						{#each result.data as product (product.id)}
-							<div
-								class="relative flex flex-col content-stretch items-start"
-								data-name="Product Card"
-							>
-								<StorefrontProductCard {product} />
-							</div>
-						{/each}
-					</div>
-					<Pagination class="relative flex shrink-0 content-stretch items-start">
-						<button
-							type="button"
-							disabled={page <= 1}
-							onclick={() => selectPage(page - 1)}
-							class="relative flex h-[32px] shrink-0 cursor-pointer content-stretch items-center justify-center gap-[6px] rounded-[10px] pr-[10px] pl-[6px] disabled:cursor-default disabled:opacity-40"
-							data-name="Ghost Button"
-						>
-							<div class="relative size-[16px] shrink-0" data-name="Left icon">
-								<span
-									aria-hidden="true"
-									class="absolute inset-0 block size-full max-w-none bg-foreground mask-no-repeat"
-									style="mask-image: url('{imgLeftIcon}')"
-								></span>
-							</div>
-							<p
-								class="font-['Geist:Medium'] text-[14px] leading-[20px] font-medium text-foreground"
-							>
-								{m.common_previous()}
-							</p>
-						</button>
-						{#each pageNumbers as number (number)}
-							<button
-								type="button"
-								onclick={() => selectPage(number)}
-								class={`relative flex size-[32px] shrink-0 cursor-pointer content-stretch items-center justify-center rounded-[10px] ${
-									number === page ? 'border border-solid border-border bg-card' : ''
-								}`}
-								data-name={number === page ? 'Outline Button' : 'Ghost Button'}
-							>
-								<p
-									class="font-['Geist:Medium'] text-[14px] leading-[20px] font-medium text-foreground"
-								>
-									{number}
-								</p>
-							</button>
-						{/each}
-						<button
-							type="button"
-							disabled={page >= totalPages}
-							onclick={() => selectPage(page + 1)}
-							class="relative flex h-[32px] shrink-0 cursor-pointer content-stretch items-center justify-center gap-[6px] rounded-[10px] pr-[6px] pl-[10px] disabled:cursor-default disabled:opacity-40"
-							data-name="Ghost Button"
-						>
-							<p
-								class="font-['Geist:Medium'] text-[14px] leading-[20px] font-medium text-foreground"
-							>
-								{m.common_next()}
-							</p>
-							<div class="relative size-[16px] shrink-0" data-name="Left icon">
-								<span
-									aria-hidden="true"
-									class="absolute inset-0 block size-full max-w-none bg-foreground mask-no-repeat"
-									style="mask-image: url('{imgLeftIcon1}')"
-								></span>
-							</div>
-						</button>
-					</Pagination>
+						class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent"
+						aria-hidden="true"
+					></div>
+				{:else}
+					<ImagePlaceholder class="absolute inset-0" label={banner.title} />
 				{/if}
+				<div
+					class="relative my-auto flex max-w-[65%] flex-col items-start gap-2 p-5 md:max-w-xl md:gap-3 md:p-10"
+				>
+					<p class="text-xl leading-tight font-bold tracking-tight md:text-4xl">{banner.title}</p>
+					{#if banner.subtitle}
+						<p
+							class="line-clamp-2 text-xs md:text-base {banner.imageUrl
+								? 'text-white/80'
+								: 'text-muted-foreground'}"
+						>
+							{banner.subtitle}
+						</p>
+					{/if}
+					{#if banner.ctaLabel && banner.ctaUrl}
+						<Button
+							href={banner.ctaUrl}
+							variant={banner.imageUrl ? 'secondary' : 'default'}
+							class="mt-1 px-3 md:h-9 md:px-4"
+						>
+							{banner.ctaLabel}
+							<ArrowRight data-icon="inline-end" />
+						</Button>
+					{/if}
+				</div>
+			</Card.Root>
+		</section>
+	{/if}
+
+	<div
+		class="flex w-full max-w-[1280px] flex-col gap-4 px-4 pt-4 pb-12 md:px-8 md:pt-8 md:pb-16 lg:flex-row lg:items-start lg:gap-8"
+	>
+		<aside class="hidden lg:sticky lg:top-24 lg:block lg:w-64 lg:shrink-0">
+			<Card.Root class="px-5 py-5">
+				{@render filterPanel()}
+			</Card.Root>
+		</aside>
+
+		<div class="flex min-w-0 flex-1 flex-col gap-4 md:gap-6">
+			<div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+				<div class="flex min-w-0 flex-col gap-1">
+					{#if !lockedCategoryId}
+						<h1 class="text-xl leading-tight font-bold tracking-tight text-foreground md:text-3xl">
+							{heading}
+						</h1>
+					{/if}
+					<p class="text-sm text-muted-foreground">{countLabel}</p>
+				</div>
+				<div class="hidden shrink-0 items-center gap-2 md:flex">
+					<Sheet.Root>
+						<Sheet.Trigger>
+							{#snippet child({ props })}
+								<Button variant="outline" class="h-9 gap-2 px-3 lg:hidden" {...props}>
+									<SlidersHorizontal />
+									{m.common_filters()}
+								</Button>
+							{/snippet}
+						</Sheet.Trigger>
+						<Sheet.Content side="left" class="w-full overflow-y-auto p-5 sm:max-w-sm">
+							<Sheet.Header class="sr-only">
+								<Sheet.Title>{m.common_filters()}</Sheet.Title>
+							</Sheet.Header>
+							{@render filterPanel()}
+						</Sheet.Content>
+					</Sheet.Root>
+
+					<div class="ms-auto flex items-center gap-2">
+						<div class="flex h-9 items-center gap-0.5 rounded-lg border bg-background p-0.5">
+							<a
+								href={viewHref(false)}
+								aria-label={m.storefront_listing_view_grid()}
+								aria-current="page"
+								class="flex size-8 items-center justify-center rounded-md bg-muted"
+							>
+								<LayoutGrid class="size-4" aria-hidden="true" />
+							</a>
+							<a
+								href={viewHref(true)}
+								aria-label={m.storefront_listing_view_list()}
+								class="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+							>
+								<List class="size-4" aria-hidden="true" />
+							</a>
+						</div>
+						<Select.Root
+							type="single"
+							value={sort}
+							onValueChange={(value) => changeSort(value as SortValue)}
+						>
+							<Select.Trigger class="h-9 w-56" aria-label={m.common_sort()}>
+								{sortLabel}
+							</Select.Trigger>
+							<Select.Content align="end">
+								{#each SORT_OPTIONS as option (option.value)}
+									<Select.Item value={option.value} label={option.label()}>
+										{option.label()}
+									</Select.Item>
+								{/each}
+							</Select.Content>
+						</Select.Root>
+					</div>
+				</div>
 			</div>
+
+			<ProductListingToolbar
+				{sort}
+				isList={false}
+				gridHref={viewHref(false)}
+				listHref={viewHref(true)}
+				onSort={changeSort}
+				filters={filterPanel}
+			/>
+
+			{#if hasActiveFilters}
+				<div
+					class="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden"
+				>
+					{#if !lockedCategoryId && filters.categoryId && categoryName}
+						{@render activeChip(categoryName, () => selectCategory(filters.categoryId ?? ''))}
+					{/if}
+					{#if filters.brandId && brandName}
+						{@render activeChip(brandName, () => selectBrand(filters.brandId ?? ''))}
+					{/if}
+					{#if priceLabel}
+						{@render activeChip(priceLabel, clearPrice)}
+					{/if}
+					{#if filters.color}
+						{@render activeChip(filters.color, () => selectColor(filters.color ?? ''))}
+					{/if}
+				</div>
+			{/if}
+
+			{#if loading}
+				<div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+					{#each [0, 1, 2, 3, 4, 5] as skeleton (skeleton)}
+						<Skeleton class="h-[300px] w-full rounded-xl md:h-[420px]" />
+					{/each}
+				</div>
+			{:else if error}
+				<Card.Root class="items-center gap-3 py-12 text-center">
+					<p class="text-sm text-destructive">{error}</p>
+					<Button variant="outline" onclick={() => void loadProducts()}>{m.common_retry()}</Button>
+				</Card.Root>
+			{:else if result && result.data.length === 0}
+				<Card.Root class="items-center gap-3 py-12 text-center">
+					<p class="text-sm text-muted-foreground">{m.storefront_listing_empty()}</p>
+					{#if hasActiveFilters}
+						<Button variant="outline" onclick={clearAll}>{m.common_clear()}</Button>
+					{/if}
+				</Card.Root>
+			{:else if result}
+				<div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+					{#each result.data as product (product.id)}
+						<StorefrontProductCard {product} />
+					{/each}
+				</div>
+				{#if result.total > result.pageSize}
+					<Pagination.Root
+						count={result.total}
+						perPage={result.pageSize}
+						{page}
+						onPageChange={selectPage}
+						class="pt-2"
+					>
+						{#snippet children({ pages, currentPage })}
+							<Pagination.Content>
+								<Pagination.Item>
+									<Pagination.Previous />
+								</Pagination.Item>
+								{#each pages as entry (entry.key)}
+									{#if entry.type === 'ellipsis'}
+										<Pagination.Item>
+											<Pagination.Ellipsis />
+										</Pagination.Item>
+									{:else}
+										<Pagination.Item>
+											<Pagination.Link page={entry} isActive={currentPage === entry.value}>
+												{entry.value}
+											</Pagination.Link>
+										</Pagination.Item>
+									{/if}
+								{/each}
+								<Pagination.Item>
+									<Pagination.Next />
+								</Pagination.Item>
+							</Pagination.Content>
+						{/snippet}
+					</Pagination.Root>
+				{/if}
+			{/if}
 		</div>
 	</div>
 	<SiteFooter />

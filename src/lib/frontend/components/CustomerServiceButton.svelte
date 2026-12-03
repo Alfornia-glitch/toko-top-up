@@ -10,9 +10,10 @@
 
 <Button
 	{href}
-	class="fixed bottom-0 left-4 z-50 h-10 rounded-t-xl rounded-b-none text-xs"
+	class="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 size-12 rounded-full p-0 shadow-lg md:right-auto md:bottom-0 md:left-4 md:h-10 md:w-auto md:rounded-t-xl md:rounded-b-none md:px-4 md:text-xs md:shadow-none"
+	aria-label={m.components_customer_service()}
 	data-name="Customer Service"
 >
-	<Headset />
-	{m.components_customer_service()}
+	<Headset class="size-5 md:size-4" />
+	<span class="sr-only md:not-sr-only">{m.components_customer_service()}</span>
 </Button>

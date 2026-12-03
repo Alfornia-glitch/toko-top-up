@@ -43,7 +43,9 @@
 
 <div class="space-y-6">
 	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">{m.admin_super_integrations_title()}</h1>
+		<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+			{m.admin_super_integrations_title()}
+		</h1>
 		<p class="text-sm text-muted-foreground">
 			{m.admin_super_integrations_subtitle()}
 		</p>
@@ -56,15 +58,15 @@
 	{/if}
 
 	{#if loading}
-		<div class="grid gap-4 sm:grid-cols-2">
+		<div class="grid gap-3 sm:grid-cols-2 md:gap-4">
 			{#each Array(4) as _, index (index)}
 				<Skeleton class="h-40 w-full rounded-xl" />
 			{/each}
 		</div>
 	{:else if integrations}
-		<div class="grid gap-4 sm:grid-cols-2">
+		<div class="grid gap-3 sm:grid-cols-2 md:gap-4">
 			<Card.Root>
-				<Card.Header class="flex flex-row items-center justify-between gap-2 space-y-0">
+				<Card.Header class="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
 					<div class="flex items-center gap-2">
 						<Database class="size-4 text-muted-foreground" />
 						<Card.Title class="text-base">{m.admin_super_integrations_database()}</Card.Title>
@@ -82,7 +84,7 @@
 			</Card.Root>
 
 			<Card.Root>
-				<Card.Header class="flex flex-row items-center justify-between gap-2 space-y-0">
+				<Card.Header class="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
 					<div class="flex items-center gap-2">
 						<HardDrive class="size-4 text-muted-foreground" />
 						<Card.Title class="text-base">{m.admin_super_storage_title()}</Card.Title>
@@ -100,7 +102,7 @@
 			</Card.Root>
 
 			<Card.Root>
-				<Card.Header class="flex flex-row items-center justify-between gap-2 space-y-0">
+				<Card.Header class="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
 					<div class="flex items-center gap-2">
 						<KeyRound class="size-4 text-muted-foreground" />
 						<Card.Title class="text-base">{m.admin_super_integrations_google()}</Card.Title>
@@ -117,7 +119,7 @@
 			</Card.Root>
 
 			<Card.Root>
-				<Card.Header class="flex flex-row items-center justify-between gap-2 space-y-0">
+				<Card.Header class="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
 					<div class="flex items-center gap-2">
 						<CreditCard class="size-4 text-muted-foreground" />
 						<Card.Title class="text-base">{m.admin_super_integrations_payment_gateway()}</Card.Title

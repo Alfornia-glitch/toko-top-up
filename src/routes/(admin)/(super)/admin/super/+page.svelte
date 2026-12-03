@@ -3,7 +3,9 @@
 	import {
 		AlertTriangle,
 		ClipboardList,
+		CreditCard,
 		Database,
+		LifeBuoy,
 		Package,
 		Plug,
 		ScrollText,
@@ -60,6 +62,18 @@
 			title: m.admin_super_forms_title(),
 			description: m.admin_super_link_forms_desc(),
 			icon: ClipboardList
+		},
+		{
+			href: '/admin/super/help',
+			title: m.admin_super_help_title(),
+			description: m.admin_super_link_help_desc(),
+			icon: LifeBuoy
+		},
+		{
+			href: '/admin/super/payment-options',
+			title: m.admin_super_payment_options_title(),
+			description: m.admin_super_link_payment_options_desc(),
+			icon: CreditCard
 		},
 		{
 			href: '/admin/super/integrations',
@@ -123,7 +137,9 @@
 
 <div class="space-y-6">
 	<div>
-		<h1 class="text-2xl font-semibold tracking-tight">{m.admin_super_overview_title()}</h1>
+		<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+			{m.admin_super_overview_title()}
+		</h1>
 		<p class="text-sm text-muted-foreground">{m.admin_super_overview_subtitle()}</p>
 	</div>
 
@@ -134,14 +150,14 @@
 	{/if}
 
 	{#if loading}
-		<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+		<div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 xl:grid-cols-6">
 			{#each Array(6) as _, index (index)}
 				<Skeleton class="h-28 w-full rounded-xl" />
 			{/each}
 		</div>
 		<Skeleton class="h-64 w-full rounded-xl" />
 	{:else if stats}
-		<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+		<div class="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3 xl:grid-cols-6">
 			<StatCard
 				title={m.admin_super_stat_users()}
 				value={stats.users}
@@ -181,7 +197,7 @@
 		</div>
 
 		<Card.Root>
-			<Card.Header class="flex flex-row items-start justify-between gap-3 space-y-0">
+			<Card.Header class="flex flex-row flex-wrap items-start justify-between gap-3 space-y-0">
 				<div>
 					<Card.Title>{m.admin_super_overview_recent_title()}</Card.Title>
 					<Card.Description>{m.admin_super_overview_recent_desc()}</Card.Description>
@@ -191,46 +207,78 @@
 				</a>
 			</Card.Header>
 			<Card.Content>
-				<Table.Root>
-					<Table.Header>
-						<Table.Row>
-							<Table.Head>{m.admin_super_col_action()}</Table.Head>
-							<Table.Head>{m.admin_super_col_entity()}</Table.Head>
-							<Table.Head>{m.admin_super_col_entity_id()}</Table.Head>
-							<Table.Head>{m.admin_super_col_actor()}</Table.Head>
-							<Table.Head>{m.admin_super_col_when()}</Table.Head>
-						</Table.Row>
-					</Table.Header>
-					<Table.Body>
-						{#if logs.length === 0}
+				<ul class="space-y-2 md:hidden">
+					{#if logs.length === 0}
+						<li class="py-6 text-center text-sm text-muted-foreground">
+							{m.admin_super_overview_no_activity()}
+						</li>
+					{:else}
+						{#each logs as log (log.id)}
+							<li class="flex gap-3 rounded-xl border bg-card p-3 text-sm">
+								<span class="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-hidden="true"
+								></span>
+								<div class="min-w-0 flex-1 space-y-1">
+									<div class="flex items-start justify-between gap-2">
+										<code class="min-w-0 truncate text-xs font-medium"
+											>{auditActionLabel(log.action)}</code
+										>
+										<span class="shrink-0 text-[11px] text-muted-foreground"
+											>{formatDateTime(log.createdAt) || m.common_dash()}</span
+										>
+									</div>
+									<p class="truncate text-xs text-muted-foreground">
+										{entityLabel(log.entityType)} · {log.entityId ?? m.common_dash()}
+									</p>
+									<p class="truncate text-[11px] text-muted-foreground">
+										{log.actorUserId ?? m.admin_super_actor_system()}
+									</p>
+								</div>
+							</li>
+						{/each}
+					{/if}
+				</ul>
+				<div class="hidden md:block">
+					<Table.Root>
+						<Table.Header>
 							<Table.Row>
-								<Table.Cell colspan={5} class="h-24 text-center text-muted-foreground">
-									{m.admin_super_overview_no_activity()}
-								</Table.Cell>
+								<Table.Head>{m.admin_super_col_action()}</Table.Head>
+								<Table.Head>{m.admin_super_col_entity()}</Table.Head>
+								<Table.Head>{m.admin_super_col_entity_id()}</Table.Head>
+								<Table.Head>{m.admin_super_col_actor()}</Table.Head>
+								<Table.Head>{m.admin_super_col_when()}</Table.Head>
 							</Table.Row>
-						{:else}
-							{#each logs as log (log.id)}
+						</Table.Header>
+						<Table.Body>
+							{#if logs.length === 0}
 								<Table.Row>
-									<Table.Cell>
-										<code class="text-xs font-medium">{auditActionLabel(log.action)}</code>
+									<Table.Cell colspan={5} class="h-24 text-center text-muted-foreground">
+										{m.admin_super_overview_no_activity()}
 									</Table.Cell>
-									<Table.Cell class="text-muted-foreground"
-										>{entityLabel(log.entityType)}</Table.Cell
-									>
-									<Table.Cell class="text-muted-foreground"
-										>{log.entityId ?? m.common_dash()}</Table.Cell
-									>
-									<Table.Cell class="text-muted-foreground"
-										>{log.actorUserId ?? m.admin_super_actor_system()}</Table.Cell
-									>
-									<Table.Cell class="text-muted-foreground"
-										>{formatDateTime(log.createdAt) || m.common_dash()}</Table.Cell
-									>
 								</Table.Row>
-							{/each}
-						{/if}
-					</Table.Body>
-				</Table.Root>
+							{:else}
+								{#each logs as log (log.id)}
+									<Table.Row>
+										<Table.Cell>
+											<code class="text-xs font-medium">{auditActionLabel(log.action)}</code>
+										</Table.Cell>
+										<Table.Cell class="text-muted-foreground"
+											>{entityLabel(log.entityType)}</Table.Cell
+										>
+										<Table.Cell class="text-muted-foreground"
+											>{log.entityId ?? m.common_dash()}</Table.Cell
+										>
+										<Table.Cell class="text-muted-foreground"
+											>{log.actorUserId ?? m.admin_super_actor_system()}</Table.Cell
+										>
+										<Table.Cell class="text-muted-foreground"
+											>{formatDateTime(log.createdAt) || m.common_dash()}</Table.Cell
+										>
+									</Table.Row>
+								{/each}
+							{/if}
+						</Table.Body>
+					</Table.Root>
+				</div>
 			</Card.Content>
 		</Card.Root>
 

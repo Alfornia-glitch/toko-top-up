@@ -19,6 +19,7 @@ import type { Address } from '#modules/customers/index.ts';
 import type { CustomersServices } from '#modules/customers/server.ts';
 import type { MarketingServices } from '#modules/marketing/server.ts';
 import type { OrdersServices, ShippingSnapshot } from '#modules/orders/server.ts';
+import { resolvePaymentOffers } from '#shared/payment-methods.ts';
 import {
 	validateAccountDetails,
 	type AccountDetail,
@@ -89,7 +90,10 @@ export interface CheckoutService {
 		addressId: string,
 		actor: Actor | null
 	): Promise<Result<ShippingOptions, AppError>>;
-	/** Which payment methods the storefront can offer right now. */
+	/**
+	 * Which payment methods the buyer may pick right now (enabled by the superadmin and available).
+	 * `placeOrder` enforces the same list.
+	 */
 	getPaymentOptions(): Promise<Result<PaymentOptions, AppError>>;
 }
 
@@ -273,6 +277,13 @@ export function createCheckoutService(dependencies: CheckoutDependencies): Check
 	const { cart, catalog, customers, marketing, orders, settings, gateway, shipping } = dependencies;
 	const publicBaseUrl = dependencies.publicBaseUrl.replace(/\/$/, '');
 
+	/** The offered methods for an order in `currency`: the superadmin's toggles and the gateway's availability. */
+	async function paymentOptionsFor(currency: string): Promise<PaymentOptions> {
+		const availability = { ipaymu: gateway.isAvailable(currency) };
+		const offers = resolvePaymentOffers(await settings.getPaymentMethods(), availability);
+		return { ...offers, availability };
+	}
+
 	function callbackUrls(orderNumber: string) {
 		const order = encodeURIComponent(orderNumber);
 		return {
@@ -310,8 +321,7 @@ export function createCheckoutService(dependencies: CheckoutDependencies): Check
 	return {
 		async getPaymentOptions() {
 			try {
-				const currency = await settings.getCurrency();
-				return ok({ ipaymuAvailable: gateway.isAvailable(currency) });
+				return ok(await paymentOptionsFor(await settings.getCurrency()));
 			} catch (error) {
 				return err(toAppError(error));
 			}
@@ -411,9 +421,24 @@ export function createCheckoutService(dependencies: CheckoutDependencies): Check
 				const grandTotal = subtotal - discount + shippingCost;
 				const currency = current.currency ?? (await settings.getCurrency());
 
+				// Checked on the resolved payment (after the manual default), before anything is reserved.
 				const payment: CheckoutPaymentInput = input.payment ?? { method: 'manual' };
-				if (payment.method === 'ipaymu' && !gateway.isAvailable(currency)) {
-					throw new UnprocessableError('iPaymu is not available for this store');
+				const offers = await paymentOptionsFor(currency);
+				if (!offers.methods.includes(payment.method)) {
+					throw new UnprocessableError('This payment method is not available', {
+						messageKey: 'payment_method_unavailable',
+						details: { method: payment.method }
+					});
+				}
+				if (
+					payment.method === 'manual' &&
+					payment.manualMethod &&
+					!offers.manualOptions.includes(payment.manualMethod)
+				) {
+					throw new UnprocessableError('This manual payment option is not available', {
+						messageKey: 'payment_method_unavailable',
+						details: { method: payment.method, manualMethod: payment.manualMethod }
+					});
 				}
 
 				let couponId: string | null = null;

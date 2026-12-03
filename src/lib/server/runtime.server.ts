@@ -25,6 +25,7 @@ import {
 	type PaymentsServices
 } from '#modules/payments/server.ts';
 import { createReportingServices, type ReportingServices } from '#modules/reporting/server.ts';
+import { createAccountingServices, type AccountingServices } from '#modules/accounting/server.ts';
 import { createCheckoutSettings } from './adapters/checkout-settings.ts';
 import { createOrderStock } from './adapters/order-stock.ts';
 import { createPaymentGateway } from './adapters/payment-gateway.ts';
@@ -53,6 +54,7 @@ export interface RuntimeServices {
 	readonly payments: PaymentsServices;
 	readonly storefront: StorefrontServices;
 	readonly audit: AuditServices;
+	readonly accounting: AccountingServices;
 }
 
 export interface Runtime {
@@ -101,6 +103,7 @@ export function createRuntime(
 	let payments: PaymentsServices | undefined;
 	let storefront: StorefrontServices | undefined;
 	let audit: AuditServices | undefined;
+	let accounting: AccountingServices | undefined;
 	const registry = createModuleRegistry();
 
 	registry.register({
@@ -243,7 +246,13 @@ export function createRuntime(
 				orders,
 				storage: createLocalProofStorage(proofDirectory),
 				config: paymentsConfig,
-				hooks: createPaymentsHooks(orders, catalog)
+				hooks: createPaymentsHooks(orders, catalog),
+				// Same offers as the buyer's payment page; read at call time because checkout registers first.
+				isMethodOffered: async (method) => {
+					if (!checkout) return false;
+					const options = await checkout.checkout.getPaymentOptions();
+					return options.ok && options.value.methods.includes(method);
+				}
 			});
 		}
 	});
@@ -252,6 +261,21 @@ export function createRuntime(
 		name: 'audit',
 		initialize() {
 			audit = createAuditServices(serviceOptions());
+		}
+	});
+
+	registry.register({
+		name: 'accounting',
+		dependencies: ['orders', 'catalog'],
+		initialize() {
+			if (!orders || !catalog) throw new Error('Orders and catalog are required by accounting');
+			accounting = createAccountingServices({
+				...serviceOptions(),
+				orders,
+				catalog,
+				eventBus,
+				clock
+			});
 		}
 	});
 
@@ -269,7 +293,8 @@ export function createRuntime(
 		!checkout ||
 		!payments ||
 		!storefront ||
-		!audit
+		!audit ||
+		!accounting
 	)
 		throw new Error('Modules failed to initialize');
 
@@ -289,7 +314,8 @@ export function createRuntime(
 			checkout,
 			payments,
 			storefront,
-			audit
+			audit,
+			accounting
 		}
 	};
 }

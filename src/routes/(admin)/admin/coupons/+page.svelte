@@ -6,7 +6,7 @@
 	} from '#lib/frontend/modules/commerce/format.ts';
 	import { onDestroy, onMount } from 'svelte';
 	import { Pencil, Plus, Trash2 } from '@lucide/svelte';
-	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
+	import DataTable, { type DataTableColumn } from '#lib/frontend/components/admin/DataTable.svelte';
 	import StatusBadge from '#lib/frontend/components/admin/StatusBadge.svelte';
 	import ConfirmDialog from '#lib/frontend/components/admin/ConfirmDialog.svelte';
 	import CouponDialog from '#lib/frontend/components/admin/marketing/CouponDialog.svelte';
@@ -35,19 +35,40 @@
 		updatedAt: string;
 	};
 
-	const columns = $derived([
-		{ key: 'code', label: m.admin_catalog_coupons_col_code() },
-		{ key: 'type', label: m.admin_catalog_coupons_col_type() },
-		{ key: 'value', label: m.admin_catalog_coupons_col_value(), class: 'text-right' },
+	const columns = $derived<DataTableColumn[]>([
+		{ key: 'code', label: m.admin_catalog_coupons_col_code(), mobile: 'title' },
+		{
+			key: 'type',
+			label: m.admin_catalog_coupons_col_type(),
+			class: 'hidden md:table-cell',
+			mobile: 'meta'
+		},
+		{
+			key: 'value',
+			label: m.admin_catalog_coupons_col_value(),
+			class: 'text-right',
+			mobile: 'subtitle'
+		},
 		{
 			key: 'minSubtotal',
 			label: m.admin_catalog_coupons_col_min_subtotal(),
-			class: 'text-right'
+			mobile: 'meta',
+			class: 'text-right hidden md:table-cell'
 		},
-		{ key: 'usage', label: m.admin_catalog_coupons_col_usage(), class: 'text-right' },
-		{ key: 'status', label: m.common_status() },
-		{ key: 'endsAt', label: m.admin_catalog_coupons_col_ends() },
-		{ key: 'actions', label: '', class: 'text-right' }
+		{
+			key: 'usage',
+			label: m.admin_catalog_coupons_col_usage(),
+			class: 'text-right',
+			mobile: 'meta'
+		},
+		{ key: 'status', label: m.common_status(), mobile: 'badge' },
+		{
+			key: 'endsAt',
+			label: m.admin_catalog_coupons_col_ends(),
+			class: 'hidden md:table-cell',
+			mobile: 'meta'
+		},
+		{ key: 'actions', label: '', class: 'text-right', mobile: 'actions' }
 	]);
 
 	const pageSize = 25;
@@ -170,10 +191,12 @@
 <div class="space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_catalog_coupons_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+				{m.admin_catalog_coupons_title()}
+			</h1>
 			<p class="text-sm text-muted-foreground">{m.admin_catalog_coupons_subtitle()}</p>
 		</div>
-		<Button onclick={openCreate}>
+		<Button onclick={openCreate} class="max-md:w-full">
 			<Plus class="size-4" />
 			{m.admin_catalog_coupons_new()}
 		</Button>
@@ -194,6 +217,7 @@
 				<Label for="coupon-search">{m.common_search()}</Label>
 				<Input
 					id="coupon-search"
+					class="max-md:h-10"
 					bind:value={q}
 					oninput={handleSearch}
 					placeholder={m.admin_catalog_coupons_search_placeholder()}
@@ -203,7 +227,7 @@
 			<div class="space-y-1.5">
 				<Label for="coupon-status-filter">{m.common_status()}</Label>
 				<Select.Root type="single" value={statusFilter} onValueChange={handleStatusChange}>
-					<Select.Trigger id="coupon-status-filter" class="w-full">
+					<Select.Trigger id="coupon-status-filter" class="w-full max-md:h-10">
 						<Select.Value placeholder={m.common_all_statuses()} />
 					</Select.Trigger>
 					<Select.Content>
@@ -259,6 +283,7 @@
 					<Button
 						variant="ghost"
 						size="icon-sm"
+						class="max-md:h-10 max-md:w-10"
 						aria-label={m.admin_catalog_coupons_edit_aria()}
 						onclick={() => openEdit(row)}
 					>
@@ -267,7 +292,7 @@
 					<Button
 						variant="ghost"
 						size="icon-sm"
-						class="text-destructive hover:bg-destructive/10"
+						class="text-destructive hover:bg-destructive/10 max-md:h-10 max-md:w-10"
 						aria-label={m.admin_catalog_coupons_delete_aria()}
 						onclick={() => openDelete(row)}
 					>

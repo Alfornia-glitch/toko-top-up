@@ -31,6 +31,7 @@
 	"components_admin_sidebar_newsletter": "Newsletter",
 	"components_admin_sidebar_content": "Content",
 	"components_admin_sidebar_media": "Media",
+	"components_admin_sidebar_accounting": "Accounting",
 	"components_admin_sidebar_reports": "Reports",
 	"components_admin_sidebar_overview": "Overview",
 	"components_admin_sidebar_users": "Users",
@@ -49,6 +50,8 @@
 	"components_confirm_dialog_description": "This action cannot be undone.",
 	"components_data_table_empty": "No records found.",
 	"components_data_table_range": "{from}–{to} of {total}",
+	"components_data_table_sort_by": "Sort by",
+	"components_data_table_sort_direction": "Toggle sort direction",
 	"components_require_role_denied_title": "Access denied",
 	"components_require_role_denied_description": "Your account does not have permission to view this area.",
 	"components_media_picker_load_failed": "Could not load media",
@@ -456,5 +459,8 @@
 	"components_product_forms_add_custom": "Custom form",
 	"components_product_forms_max": "Up to {max} forms per product.",
 	"components_product_forms_load_failed": "Could not load form templates",
-	"components_product_forms_attach_failed": "Could not attach the template"
+	"components_product_forms_attach_failed": "Could not attach the template",
+	"components_admin_sidebar_payment_methods": "Payment methods",
+	"components_admin_sidebar_seo": "SEO",
+	"components_admin_sidebar_help": "Help content"
 }

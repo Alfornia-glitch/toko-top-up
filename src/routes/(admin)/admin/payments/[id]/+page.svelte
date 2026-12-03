@@ -166,13 +166,13 @@
 	}
 </script>
 
-<div class="space-y-6">
-	<div class="flex items-center gap-3">
+<div class="space-y-4 md:space-y-6">
+	<div class="flex flex-wrap items-center gap-3">
 		<Button variant="outline" size="sm" href="/admin/payments">
 			<ArrowLeft class="size-4" />
 			{m.admin_ops_payment_queue()}
 		</Button>
-		<h1 class="text-2xl font-semibold tracking-tight">{m.admin_ops_payment_review()}</h1>
+		<h1 class="text-xl font-semibold tracking-tight md:text-2xl">{m.admin_ops_payment_review()}</h1>
 	</div>
 
 	{#if loading}
@@ -183,8 +183,8 @@
 			<Button class="mt-3" variant="outline" onclick={load}>{m.common_retry()}</Button>
 		</div>
 	{:else if detail}
-		<div class="grid gap-6 lg:grid-cols-2">
-			<Card.Root>
+		<div class="grid gap-4 lg:grid-cols-2 lg:gap-6">
+			<Card.Root class="max-lg:order-2">
 				<Card.Header>
 					<Card.Title class="flex items-center gap-2">
 						{m.admin_ops_payment_proof()}
@@ -209,8 +209,8 @@
 				</Card.Content>
 			</Card.Root>
 
-			<div class="space-y-6">
-				<Card.Root>
+			<div class="contents lg:block lg:space-y-6">
+				<Card.Root class="max-lg:order-1">
 					<Card.Header><Card.Title>{m.common_order()}</Card.Title></Card.Header>
 					<Card.Content class="space-y-2 text-sm">
 						<p class="text-3xl font-bold tracking-tight">
@@ -243,7 +243,7 @@
 				</Card.Root>
 
 				{#if awaiting}
-					<Card.Root>
+					<Card.Root class="max-lg:order-3">
 						<Card.Header><Card.Title>{m.admin_ops_payment_decision()}</Card.Title></Card.Header>
 						<Card.Content class="space-y-5">
 							<div class="flex items-start gap-2">
@@ -254,7 +254,11 @@
 									})}
 								</Label>
 							</div>
-							<Button disabled={!checked || busy} onclick={() => decide('approve')}>
+							<Button
+								class="w-full sm:w-auto"
+								disabled={!checked || busy}
+								onclick={() => decide('approve')}
+							>
 								{#if busy}<LoaderCircle class="size-4 animate-spin" />{/if}
 								{m.admin_ops_payment_approve()}
 							</Button>
@@ -264,7 +268,7 @@
 							<div class="space-y-1.5">
 								<Label for="reject-reason">{m.admin_ops_payment_reject_reason()}</Label>
 								<Select.Root type="single" bind:value={reason}>
-									<Select.Trigger id="reject-reason" class="w-full">
+									<Select.Trigger id="reject-reason" class="w-full max-md:h-10">
 										{REASONS.find((r) => r.value === reason)?.label ??
 											m.admin_ops_payment_choose_reason()}
 									</Select.Trigger>
@@ -281,7 +285,12 @@
 								<Label for="reject-note">{m.admin_ops_payment_reject_note()}</Label>
 								<Textarea id="reject-note" bind:value={note} maxlength={500} />
 							</div>
-							<Button variant="destructive" disabled={busy} onclick={() => decide('reject')}>
+							<Button
+								variant="destructive"
+								class="w-full sm:w-auto"
+								disabled={busy}
+								onclick={() => decide('reject')}
+							>
 								{m.admin_ops_payment_reject()}
 							</Button>
 
@@ -292,7 +301,7 @@
 					</Card.Root>
 				{/if}
 
-				<Card.Root>
+				<Card.Root class="max-lg:order-4">
 					<Card.Header><Card.Title>{m.admin_ops_payment_audit_log()}</Card.Title></Card.Header>
 					<Card.Content>
 						{#if detail.audit.length === 0}

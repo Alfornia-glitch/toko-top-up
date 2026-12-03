@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { Image as ImageIcon, Pencil, Plus, Trash2 } from '@lucide/svelte';
-	import DataTable from '#lib/frontend/components/admin/DataTable.svelte';
+	import DataTable, { type DataTableColumn } from '#lib/frontend/components/admin/DataTable.svelte';
 	import StatusBadge from '#lib/frontend/components/admin/StatusBadge.svelte';
 	import ConfirmDialog from '#lib/frontend/components/admin/ConfirmDialog.svelte';
 	import ContentDialog from '#lib/frontend/components/admin/content/ContentDialog.svelte';
@@ -50,37 +50,72 @@
 	const activeLoading = $derived(loading[activeTab]);
 	const activeError = $derived(errors[activeTab]);
 
-	const columns = $derived.by(() => {
+	const columns = $derived.by((): DataTableColumn[] => {
 		if (activeTab === 'banners') {
 			return [
-				{ key: 'imageUrl', label: m.admin_catalog_content_col_image() },
-				{ key: 'title', label: m.admin_catalog_content_col_title() },
-				{ key: 'key', label: m.admin_catalog_content_col_placement() },
-				{ key: 'position', label: m.admin_catalog_content_col_position(), class: 'text-right' },
-				{ key: 'active', label: m.common_active() },
-				{ key: 'startsAt', label: m.admin_catalog_content_col_starts() },
-				{ key: 'endsAt', label: m.admin_catalog_content_col_ends() },
-				{ key: 'actions', label: '', class: 'text-right' }
+				{ key: 'imageUrl', label: m.admin_catalog_content_col_image(), mobile: 'meta' },
+				{ key: 'title', label: m.admin_catalog_content_col_title(), mobile: 'title' },
+				{ key: 'key', label: m.admin_catalog_content_col_placement(), mobile: 'subtitle' },
+				{
+					key: 'position',
+					label: m.admin_catalog_content_col_position(),
+					class: 'text-right hidden md:table-cell',
+					mobile: 'meta'
+				},
+				{ key: 'active', label: m.common_active(), mobile: 'badge' },
+				{
+					key: 'startsAt',
+					label: m.admin_catalog_content_col_starts(),
+					mobile: 'meta',
+					class: 'hidden md:table-cell'
+				},
+				{
+					key: 'endsAt',
+					label: m.admin_catalog_content_col_ends(),
+					class: 'hidden md:table-cell',
+					mobile: 'meta'
+				},
+				{ key: 'actions', label: '', class: 'text-right', mobile: 'actions' }
 			];
 		}
 
 		if (activeTab === 'announcements') {
 			return [
-				{ key: 'text', label: m.admin_catalog_content_col_text() },
-				{ key: 'position', label: m.admin_catalog_content_col_position(), class: 'text-right' },
-				{ key: 'active', label: m.common_active() },
-				{ key: 'startsAt', label: m.admin_catalog_content_col_starts() },
-				{ key: 'endsAt', label: m.admin_catalog_content_col_ends() },
-				{ key: 'actions', label: '', class: 'text-right' }
+				{ key: 'text', label: m.admin_catalog_content_col_text(), mobile: 'title' },
+				{
+					key: 'position',
+					label: m.admin_catalog_content_col_position(),
+					class: 'text-right hidden md:table-cell',
+					mobile: 'meta'
+				},
+				{ key: 'active', label: m.common_active(), mobile: 'badge' },
+				{
+					key: 'startsAt',
+					label: m.admin_catalog_content_col_starts(),
+					mobile: 'meta',
+					class: 'hidden md:table-cell'
+				},
+				{
+					key: 'endsAt',
+					label: m.admin_catalog_content_col_ends(),
+					class: 'hidden md:table-cell',
+					mobile: 'meta'
+				},
+				{ key: 'actions', label: '', class: 'text-right', mobile: 'actions' }
 			];
 		}
 
 		return [
-			{ key: 'imageUrl', label: m.admin_catalog_content_col_image() },
-			{ key: 'caption', label: m.admin_catalog_content_col_caption() },
-			{ key: 'position', label: m.admin_catalog_content_col_position(), class: 'text-right' },
-			{ key: 'active', label: m.common_active() },
-			{ key: 'actions', label: '', class: 'text-right' }
+			{ key: 'imageUrl', label: m.admin_catalog_content_col_image(), mobile: 'meta' },
+			{ key: 'caption', label: m.admin_catalog_content_col_caption(), mobile: 'title' },
+			{
+				key: 'position',
+				label: m.admin_catalog_content_col_position(),
+				class: 'text-right hidden md:table-cell',
+				mobile: 'meta'
+			},
+			{ key: 'active', label: m.common_active(), mobile: 'badge' },
+			{ key: 'actions', label: '', class: 'text-right', mobile: 'actions' }
 		];
 	});
 
@@ -189,12 +224,14 @@
 <div class="space-y-6">
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">{m.admin_catalog_content_title()}</h1>
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
+				{m.admin_catalog_content_title()}
+			</h1>
 			<p class="text-sm text-muted-foreground">
 				{m.admin_catalog_content_subtitle()}
 			</p>
 		</div>
-		<Button onclick={openCreate}>
+		<Button onclick={openCreate} class="max-md:w-full">
 			<Plus class="size-4" />
 			{activeTab === 'banners'
 				? m.admin_catalog_content_new_banner()
@@ -214,7 +251,7 @@
 	{/if}
 
 	<Tabs.Root value={activeTab} onValueChange={(value) => (activeTab = value as Kind)}>
-		<Tabs.List>
+		<Tabs.List class="max-md:grid max-md:w-full max-md:grid-cols-3">
 			{#each kinds as kind (kind.value)}
 				<Tabs.Trigger value={kind.value}>{kind.label}</Tabs.Trigger>
 			{/each}
@@ -281,6 +318,7 @@
 								<Button
 									variant="ghost"
 									size="icon-sm"
+									class="max-md:h-10 max-md:w-10"
 									aria-label={m.admin_catalog_content_edit_aria()}
 									onclick={() => openEdit(row)}
 								>
@@ -289,7 +327,7 @@
 								<Button
 									variant="ghost"
 									size="icon-sm"
-									class="text-destructive hover:bg-destructive/10"
+									class="text-destructive hover:bg-destructive/10 max-md:h-10 max-md:w-10"
 									aria-label={m.admin_catalog_content_delete_aria()}
 									onclick={() => openDelete(row)}
 								>

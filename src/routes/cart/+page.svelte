@@ -2,7 +2,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { ArrowRight, Minus, Plus, ShoppingCart, Tag, Trash2 } from '@lucide/svelte';
+	import { ArrowRight, ChevronDown, Minus, Plus, ShoppingCart, Tag, Trash2 } from '@lucide/svelte';
 	import SiteHeader from '#lib/frontend/components/SiteHeader.svelte';
 	import SiteFooter from '#lib/frontend/components/SiteFooter.svelte';
 	import ImagePlaceholder from '#lib/frontend/components/ui/ImagePlaceholder.svelte';
@@ -22,6 +22,10 @@
 
 	let couponCode = $state('');
 	let couponError = $state('');
+	// Mobile only: the coupon field and the summary details fold away. Desktop always shows both.
+	let couponOpen = $state(false);
+	let summaryOpen = $state(false);
+	const couponExpanded = $derived(couponOpen || couponError !== '' || !!cart.cart?.coupon);
 
 	// Product forms follow the cart lines, so reload them whenever the products change.
 	const productKey = $derived(cart.items.map((item) => item.productId).join('|'));
@@ -77,10 +81,10 @@
 	data-name="Shopix - Cart"
 >
 	<SiteHeader />
-	<div class="flex w-full flex-col items-center bg-card py-10 sm:py-14">
+	<div class="flex w-full flex-col items-center bg-card pb-28 md:py-14">
 		<main class="mx-auto w-full max-w-[1280px] px-4 sm:px-8">
-			<div class="flex flex-col gap-1">
-				<h1 class="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+			<div class="flex flex-col gap-1 pt-4 pb-3 md:p-0">
+				<h1 class="text-xl font-bold tracking-tight text-foreground md:text-3xl md:font-semibold">
 					{m.cart_title()}
 				</h1>
 				<p class="text-sm text-muted-foreground" aria-live="polite">
@@ -92,29 +96,31 @@
 
 			{#if cart.loading && !cart.cart}
 				<div
-					class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
+					class="mt-5 grid grid-cols-1 gap-6 md:mt-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
 					aria-busy="true"
 					aria-live="polite"
 				>
-					<div class="flex flex-col gap-4">
+					<div class="flex flex-col gap-3 md:gap-4">
 						<Skeleton class="h-11 w-full rounded-lg" />
-						<Skeleton class="h-40 w-full rounded-xl" />
-						<Skeleton class="h-40 w-full rounded-xl" />
+						<Skeleton class="h-28 w-full rounded-xl md:h-40" />
+						<Skeleton class="h-28 w-full rounded-xl md:h-40" />
 					</div>
 					<Skeleton class="h-96 w-full rounded-xl" />
 				</div>
 			{:else}
 				{#if cart.error}
 					<div
-						class="mt-6 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+						class="mt-4 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive md:mt-6"
 						role="alert"
 					>
 						{cart.error}
 					</div>
 				{/if}
 
-				<div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
-					<div class="flex min-w-0 flex-col gap-4">
+				<div
+					class="mt-5 grid grid-cols-1 gap-6 md:mt-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
+				>
+					<div class="flex min-w-0 flex-col gap-3 md:gap-4">
 						<Button
 							variant="outline"
 							href="/products"
@@ -126,7 +132,7 @@
 
 						{#if cart.items.length === 0}
 							<Card.Root>
-								<Card.Content class="flex flex-col items-center gap-4 py-12 text-center">
+								<Card.Content class="flex flex-col items-center gap-4 py-8 text-center md:py-12">
 									<div class="flex size-14 items-center justify-center rounded-full bg-muted">
 										<ShoppingCart class="size-7 text-muted-foreground" />
 									</div>
@@ -136,19 +142,25 @@
 											{m.cart_empty_description()}
 										</Card.Description>
 									</div>
-									<div class="flex flex-wrap items-center justify-center gap-2">
-										<Button href="/products">{m.common_browse_products()}</Button>
-										<Button variant="outline" href="/cart/empty">{m.cart_view_empty()}</Button>
+									<div
+										class="flex w-full flex-col items-stretch gap-2 md:w-auto md:flex-row md:flex-wrap md:items-center md:justify-center"
+									>
+										<Button href="/products" class="w-full md:w-auto"
+											>{m.common_browse_products()}</Button
+										>
+										<Button variant="outline" href="/cart/empty" class="w-full md:w-auto"
+											>{m.cart_view_empty()}</Button
+										>
 									</div>
 								</Card.Content>
 							</Card.Root>
 						{:else}
-							<div class="flex flex-col gap-4">
+							<div class="flex flex-col gap-3 md:gap-4">
 								{#each cart.items as item (item.id)}
-									<Card.Root>
-										<Card.Content class="flex gap-4 sm:gap-5">
+									<Card.Root class="[--card-spacing:--spacing(3)] md:[--card-spacing:--spacing(4)]">
+										<Card.Content class="flex gap-3 md:gap-5">
 											<div
-												class="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-muted sm:h-32 sm:w-32"
+												class="relative size-18 shrink-0 overflow-hidden rounded-lg bg-muted md:size-32"
 											>
 												{#if item.imageUrl}
 													<img
@@ -162,17 +174,19 @@
 												{/if}
 											</div>
 
-											<div class="flex min-w-0 flex-1 flex-col gap-2">
-												<div class="flex items-start justify-between gap-3">
+											<div class="flex min-w-0 flex-1 flex-col gap-1.5 md:gap-2">
+												<div class="flex items-start justify-between gap-2 md:gap-3">
 													<div class="flex min-w-0 flex-col gap-0.5">
 														{#if item.brandName}
 															<span
-																class="text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
+																class="hidden text-[11px] font-medium tracking-wide text-muted-foreground uppercase md:block"
 															>
 																{item.brandName}
 															</span>
 														{/if}
-														<p class="truncate text-sm font-semibold text-foreground sm:text-base">
+														<p
+															class="line-clamp-2 text-sm leading-snug font-medium text-foreground md:line-clamp-none md:truncate md:text-base md:leading-normal md:font-semibold"
+														>
 															{item.productName}
 														</p>
 														<p class="truncate text-xs text-muted-foreground">
@@ -182,7 +196,7 @@
 													<Button
 														variant="ghost"
 														size="icon-sm"
-														class="text-muted-foreground hover:text-destructive"
+														class="-mt-2 -mr-2 size-10 text-muted-foreground hover:text-destructive md:mt-0 md:mr-0 md:size-8"
 														aria-label={m.cart_remove_item({ name: item.productName })}
 														onclick={() => void cart.remove(item.id)}
 														disabled={cart.loading}
@@ -191,9 +205,11 @@
 													</Button>
 												</div>
 
-												<div class="mt-auto flex flex-wrap items-end justify-between gap-3 pt-2">
+												<div
+													class="mt-auto flex items-end justify-between gap-3 pt-1 md:flex-wrap md:pt-2"
+												>
 													<div class="flex flex-col">
-														<span class="text-sm font-semibold text-foreground sm:text-base">
+														<span class="text-sm font-semibold text-foreground md:text-base">
 															{formatMoney(item.unitPrice, cart.currency)}
 														</span>
 														{#if item.compareAtPrice && item.compareAtPrice > item.unitPrice}
@@ -208,7 +224,7 @@
 															<Button
 																variant="ghost"
 																size="icon-sm"
-																class="rounded-r-none"
+																class="size-10 rounded-r-none md:size-8"
 																aria-label={m.cart_decrease_item({ name: item.productName })}
 																onclick={() => void cart.update(item.id, item.quantity - 1)}
 																disabled={cart.loading || item.quantity <= 1}
@@ -216,7 +232,7 @@
 																<Minus class="size-3.5" />
 															</Button>
 															<span
-																class="min-w-8 text-center text-sm font-medium text-foreground"
+																class="min-w-9 text-center text-sm font-medium text-foreground md:min-w-8"
 																aria-live="polite"
 															>
 																{item.quantity}
@@ -224,7 +240,7 @@
 															<Button
 																variant="ghost"
 																size="icon-sm"
-																class="rounded-l-none"
+																class="size-10 rounded-l-none md:size-8"
 																aria-label={m.cart_increase_item({ name: item.productName })}
 																onclick={() => void cart.update(item.id, item.quantity + 1)}
 																disabled={cart.loading || item.quantity >= item.stock}
@@ -233,7 +249,7 @@
 															</Button>
 														</div>
 
-														<div class="flex flex-col items-end">
+														<div class="hidden flex-col items-end md:flex">
 															<span
 																class="text-[11px] tracking-wide text-muted-foreground uppercase"
 															>
@@ -253,7 +269,7 @@
 						{/if}
 					</div>
 
-					<Card.Root class="lg:sticky lg:top-24">
+					<Card.Root class="w-full min-w-0 lg:sticky lg:top-24">
 						<Card.Header>
 							<Card.Title>{m.cart_order_summary()}</Card.Title>
 							{#if cart.loading}
@@ -266,61 +282,94 @@
 									{m.cart_items_in_cart({ count: cart.count })}
 								</Card.Description>
 							{/if}
+							<Card.Action class="md:hidden">
+								<Button
+									variant="ghost"
+									size="icon"
+									class="size-10 text-muted-foreground"
+									aria-label={m.cart_order_summary()}
+									aria-expanded={summaryOpen}
+									onclick={() => (summaryOpen = !summaryOpen)}
+								>
+									<ChevronDown
+										class="size-4 transition-transform {summaryOpen ? 'rotate-180' : ''}"
+									/>
+								</Button>
+							</Card.Action>
 						</Card.Header>
 
-						<Card.Content class="flex flex-col gap-4">
+						<Card.Content class="flex flex-col gap-4 {summaryOpen ? '' : 'max-md:hidden'}">
 							<div class="rounded-lg border bg-muted/40 p-3">
-								<div class="mb-2 flex items-center gap-1.5 text-sm font-medium text-foreground">
-									<Tag class="size-4 text-muted-foreground" />
-									{m.cart_coupon()}
+								<button
+									type="button"
+									class="flex w-full items-center justify-between gap-2 text-left text-sm font-medium text-foreground md:mb-2 md:cursor-default {couponExpanded
+										? 'mb-2'
+										: ''}"
+									aria-expanded={couponExpanded}
+									aria-controls="cart-coupon-body"
+									disabled={!!cart.cart?.coupon}
+									onclick={() => (couponOpen = !couponOpen)}
+								>
+									<span class="flex min-h-10 items-center gap-1.5 md:min-h-0">
+										<Tag class="size-4 text-muted-foreground" />
+										{m.cart_coupon()}
+									</span>
+									<ChevronDown
+										class="size-4 text-muted-foreground transition-transform md:hidden {couponExpanded
+											? 'rotate-180'
+											: ''}"
+										aria-hidden="true"
+									/>
+								</button>
+
+								<div id="cart-coupon-body" class={couponExpanded ? '' : 'max-md:hidden'}>
+									{#if cart.cart?.coupon}
+										<div class="flex items-center justify-between gap-2">
+											<Badge variant="secondary" class="font-mono">
+												{cart.cart?.coupon?.code}
+											</Badge>
+											<Button
+												variant="ghost"
+												size="sm"
+												class="h-10 text-muted-foreground hover:text-foreground md:h-7"
+												onclick={() => void cart.removeCoupon()}
+												disabled={cart.loading}
+											>
+												{m.common_remove()}
+											</Button>
+										</div>
+									{:else}
+										<form
+											class="flex items-center gap-2"
+											onsubmit={(event) => {
+												event.preventDefault();
+												void applyCoupon();
+											}}
+										>
+											<Input
+												bind:value={couponCode}
+												placeholder={m.cart_coupon_placeholder()}
+												aria-label={m.cart_coupon()}
+												autocomplete="off"
+												class="h-10 min-w-0 flex-1 bg-background sm:h-9"
+												disabled={cart.loading}
+												oninput={() => (couponError = '')}
+											/>
+											<Button
+												type="submit"
+												size="sm"
+												class="h-10 shrink-0 px-4 sm:h-9"
+												disabled={cart.loading || couponCode.trim().length === 0}
+											>
+												{m.common_apply()}
+											</Button>
+										</form>
+									{/if}
+
+									{#if couponError}
+										<p class="mt-2 text-xs text-destructive" role="alert">{couponError}</p>
+									{/if}
 								</div>
-
-								{#if cart.cart?.coupon}
-									<div class="flex items-center justify-between gap-2">
-										<Badge variant="secondary" class="font-mono">
-											{cart.cart?.coupon?.code}
-										</Badge>
-										<Button
-											variant="ghost"
-											size="sm"
-											class="text-muted-foreground hover:text-foreground"
-											onclick={() => void cart.removeCoupon()}
-											disabled={cart.loading}
-										>
-											{m.common_remove()}
-										</Button>
-									</div>
-								{:else}
-									<form
-										class="flex items-center gap-2"
-										onsubmit={(event) => {
-											event.preventDefault();
-											void applyCoupon();
-										}}
-									>
-										<Input
-											bind:value={couponCode}
-											placeholder={m.cart_coupon_placeholder()}
-											aria-label={m.cart_coupon()}
-											autocomplete="off"
-											class="h-9 bg-background"
-											disabled={cart.loading}
-											oninput={() => (couponError = '')}
-										/>
-										<Button
-											type="submit"
-											size="sm"
-											class="h-9 shrink-0 px-4"
-											disabled={cart.loading || couponCode.trim().length === 0}
-										>
-											{m.common_apply()}
-										</Button>
-									</form>
-								{/if}
-
-								{#if couponError}
-									<p class="mt-2 text-xs text-destructive" role="alert">{couponError}</p>
-								{/if}
 							</div>
 
 							<dl class="flex flex-col gap-2.5 text-sm">
@@ -352,10 +401,10 @@
 							</div>
 						</Card.Content>
 
-						<Card.Footer class="flex-col items-stretch gap-2">
+						<Card.Footer class="flex-col items-stretch gap-2 {summaryOpen ? '' : 'max-md:hidden'}">
 							<Button
 								size="lg"
-								class="h-10 w-full"
+								class="h-10 w-full max-md:hidden"
 								onclick={() => goto(nextStep)}
 								disabled={cart.items.length === 0 || cart.loading}
 							>
@@ -371,5 +420,23 @@
 			{/if}
 		</main>
 	</div>
+
+	{#if cart.items.length > 0 && !(cart.loading && !cart.cart)}
+		<div
+			class="fixed inset-x-0 bottom-0 z-40 flex flex-col gap-2 border-t bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+		>
+			<div class="flex items-center justify-between gap-3 text-sm">
+				<span class="text-muted-foreground">{m.cart_total_payable()}</span>
+				<span class="text-base font-bold text-foreground">
+					{formatMoney(cart.total, cart.currency)}
+				</span>
+			</div>
+			<Button size="lg" class="h-11 w-full" onclick={() => goto(nextStep)} disabled={cart.loading}>
+				{m.cart_continue()}
+				<ArrowRight class="size-4" />
+			</Button>
+		</div>
+	{/if}
+
 	<SiteFooter />
 </div>

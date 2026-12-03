@@ -19,3 +19,23 @@ describe('timelineMessage', () => {
 		expect(timelineMessage({ message: null })).toBeNull();
 	});
 });
+
+describe('timelineMessage shipment updates', () => {
+	it('translates manual and courier shipment sentences', () => {
+		setLocale('id', { reload: false });
+		expect(timelineMessage({ message: 'Packed with Kurir toko' })).toBe(
+			'Dikemas, akan dikirim dengan Kurir toko'
+		);
+		expect(timelineMessage({ message: 'Shipped with Kurir toko' })).toBe(
+			'Dikirim dengan Kurir toko'
+		);
+		expect(
+			timelineMessage({ message: 'Shipment update: in transit (Jakarta, Paket di hub)' })
+		).toBe('Pengiriman: Dalam perjalanan (Jakarta, Paket di hub)');
+		expect(timelineMessage({ message: 'Courier update: reported a problem' })).toBe(
+			'Update kurir: Bermasalah'
+		);
+		setLocale('en', { reload: false });
+		expect(timelineMessage({ message: 'Shipment update: delivered' })).toBe('Shipment: Delivered');
+	});
+});

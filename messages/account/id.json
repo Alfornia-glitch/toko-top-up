@@ -406,5 +406,7 @@
 	"account_order_tracking_no_history": "Belum ada riwayat dari kurir.",
 	"account_order_tracking_live_unavailable": "Status langsung dari kurir belum tersedia. Menampilkan data pengiriman terakhir.",
 	"account_order_tracking_awb_pending": "Nomor resi belum diterbitkan kurir",
-	"account_order_tracking_shipment_dates": "Dikirim {shipped} · Diterima {delivered}"
+	"account_order_tracking_shipment_dates": "Dikirim {shipped} · Diterima {delivered}",
+	"account_order_tracking_location": "Lokasi: {location}",
+	"checkout_payment_none_available": "Saat ini tidak ada metode pembayaran yang tersedia. Coba lagi nanti atau hubungi kami."
 }

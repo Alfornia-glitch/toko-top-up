@@ -3,6 +3,7 @@ import {
 	UnprocessableError,
 	assertActor,
 	assertPermission,
+	createEvent,
 	err,
 	newId,
 	ok,
@@ -11,8 +12,10 @@ import {
 	type Actor,
 	type AppError,
 	type Clock,
+	type EventBus,
 	type Result
 } from '#shared';
+import { ORDER_EVENTS } from '../contracts.ts';
 import type { OrdersUserDirectory } from '../domain/orders.ts';
 import {
 	RESOLVED_RETURN_STATUSES,
@@ -53,7 +56,8 @@ export interface ReturnsService {
 export function createReturnsService(
 	repository: ReturnsRepository,
 	users: OrdersUserDirectory,
-	clock: Clock = systemClock
+	clock: Clock = systemClock,
+	eventBus?: EventBus
 ): ReturnsService {
 	async function run<T>(action: () => Promise<T>): Outcome<T> {
 		try {
@@ -218,6 +222,17 @@ export function createReturnsService(
 						actorUserId: admin.id,
 						createdAt: now
 					}
+				);
+
+				await eventBus?.publish(
+					createEvent(ORDER_EVENTS.returnUpdated, {
+						returnId: id,
+						orderId: existing.orderId,
+						status: nextStatus,
+						refundAmount:
+							input.refundAmount !== undefined ? input.refundAmount : existing.refundAmount,
+						resolution: input.resolution !== undefined ? input.resolution : existing.resolution
+					})
 				);
 
 				return adminDetail(await requireRow(id));

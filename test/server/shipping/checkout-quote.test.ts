@@ -2,6 +2,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { ok, unwrap, type Actor } from '#shared';
 import { createCheckoutService, type CheckoutDependencies } from '#modules/checkout/server.ts';
+import { defaultPaymentMethods } from '#shared/payment-methods.ts';
 import type {
 	ShippingDestination,
 	ShippingQuotes,
@@ -135,7 +136,8 @@ function build(fixture: Fixture, shipping?: ShippingQuotes) {
 		settings: {
 			getShippingMethod: async () => null,
 			getCurrency: async () => 'IDR',
-			getStorefrontLayout: async () => 'regular'
+			getStorefrontLayout: async () => 'regular',
+			getPaymentMethods: async () => defaultPaymentMethods()
 		},
 		gateway: {
 			isAvailable: () => false,

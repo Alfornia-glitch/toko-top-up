@@ -59,10 +59,10 @@
 	onmouseleave={close}
 >
 	<div
-		class="mx-auto grid max-h-[80vh] max-w-7xl gap-8 overflow-y-auto px-8 py-6 md:grid-cols-[2fr_1fr]"
+		class="mx-auto grid max-h-[80vh] max-w-7xl gap-6 overflow-y-auto px-4 py-6 sm:px-8 md:grid-cols-[2fr_1fr] md:gap-8"
 	>
 		{#if columns.length > 0}
-			<div class="grid grid-cols-2 gap-x-8 gap-y-6 lg:grid-cols-3">
+			<div class="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
 				{#each columns as column (column.root.href)}
 					<div class="flex flex-col gap-2 text-sm">
 						<a

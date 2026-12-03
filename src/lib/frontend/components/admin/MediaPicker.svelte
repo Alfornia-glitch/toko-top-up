@@ -91,7 +91,9 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="sm:max-w-2xl">
+	<Dialog.Content
+		class="max-h-[calc(100svh-2rem)] overflow-y-auto max-md:max-w-[calc(100%-1rem)] sm:max-w-2xl"
+	>
 		<Dialog.Header>
 			<Dialog.Title>{m.components_media_picker_title()}</Dialog.Title>
 			<Dialog.Description>
@@ -142,12 +144,12 @@
 			</Tabs.Content>
 
 			<Tabs.Content value="upload" class="mt-3 space-y-3">
-				<Input bind:ref={fileInput} type="file" accept="image/*" />
+				<Input bind:ref={fileInput} type="file" accept="image/*" class="h-11 md:h-8" />
 				<p class="text-xs text-muted-foreground">{m.components_media_picker_hint()}</p>
 				{#if error}
 					<p class="text-sm text-destructive">{error}</p>
 				{/if}
-				<Button onclick={handleUpload} disabled={uploading}>
+				<Button onclick={handleUpload} disabled={uploading} class="h-10 w-full sm:w-auto md:h-8">
 					<Upload class="size-4" />
 					{uploading
 						? m.components_media_picker_uploading()

@@ -51,12 +51,14 @@
 	{/snippet}
 
 	<div class="grid gap-6">
-		<Button type="button" class="w-full" onclick={() => goto('/')}>{m.auth_verify_skip()}</Button>
+		<Button type="button" class="h-11 w-full md:h-8" onclick={() => goto('/')}
+			>{m.auth_verify_skip()}</Button
+		>
 		<p class="text-center text-sm text-muted-foreground">
 			{m.auth_no_mail()}
 			<button
 				type="button"
-				class="font-medium text-foreground underline-offset-4 hover:underline disabled:opacity-50"
+				class="inline-flex min-h-10 items-center px-2 font-medium text-foreground underline-offset-4 hover:underline disabled:opacity-50"
 				disabled={!email || loading}
 				onclick={handleResend}
 			>

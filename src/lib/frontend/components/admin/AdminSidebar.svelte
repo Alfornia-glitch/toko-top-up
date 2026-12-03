@@ -3,8 +3,10 @@
 	import type { Component } from 'svelte';
 	import { page } from '$app/state';
 	import {
+		CreditCard,
 		AlertTriangle,
 		BarChart3,
+		Calculator,
 		Boxes,
 		ClipboardList,
 		Database,
@@ -21,6 +23,7 @@
 		RotateCcw,
 		ScrollText,
 		Server,
+		Search,
 		Settings,
 		Shield,
 		QrCode,
@@ -58,6 +61,11 @@
 		{ label: () => m.components_admin_sidebar_newsletter(), href: '/admin/newsletter', icon: Mail },
 		{ label: () => m.components_admin_sidebar_content(), href: '/admin/content', icon: ImageIcon },
 		{ label: () => m.components_admin_sidebar_media(), href: '/admin/media', icon: ImageIcon },
+		{
+			label: () => m.components_admin_sidebar_accounting(),
+			href: '/admin/accounting',
+			icon: Calculator
+		},
 		{ label: () => m.components_admin_sidebar_reports(), href: '/admin/reports', icon: BarChart3 }
 	];
 
@@ -82,6 +90,13 @@
 			icon: ClipboardList
 		},
 		{ label: () => m.components_admin_sidebar_theme(), href: '/admin/super/theme', icon: Palette },
+		{ label: () => m.components_admin_sidebar_seo(), href: '/admin/super/seo', icon: Search },
+		{ label: () => m.components_admin_sidebar_help(), href: '/admin/super/help', icon: LifeBuoy },
+		{
+			label: () => m.components_admin_sidebar_payment_methods(),
+			href: '/admin/super/payment-options',
+			icon: CreditCard
+		},
 		{
 			label: () => m.components_admin_sidebar_integrations(),
 			href: '/admin/super/integrations',
@@ -151,7 +166,11 @@
 					{#each mainNav as item (item.href)}
 						{@const Icon = item.icon}
 						<Sidebar.MenuItem>
-							<Sidebar.MenuButton isActive={isActive(item.href)} tooltipContent={item.label()}>
+							<Sidebar.MenuButton
+								isActive={isActive(item.href)}
+								tooltipContent={item.label()}
+								class="max-md:h-11 max-md:text-[15px]"
+							>
 								{#snippet child({ props })}
 									<a href={item.href} {...props}>
 										<Icon />
@@ -166,14 +185,18 @@
 		</Sidebar.Group>
 
 		{#if isSuperadmin}
-			<Sidebar.Group>
+			<Sidebar.Group class="max-md:pt-4">
 				<Sidebar.GroupLabel>{m.components_admin_sidebar_superadmin()}</Sidebar.GroupLabel>
 				<Sidebar.GroupContent>
 					<Sidebar.Menu>
 						{#each superNav as item (item.href)}
 							{@const Icon = item.icon}
 							<Sidebar.MenuItem>
-								<Sidebar.MenuButton isActive={isActive(item.href)} tooltipContent={item.label()}>
+								<Sidebar.MenuButton
+									isActive={isActive(item.href)}
+									tooltipContent={item.label()}
+									class="max-md:h-11 max-md:text-[15px]"
+								>
 									{#snippet child({ props })}
 										<a href={item.href} {...props}>
 											<Icon />
@@ -192,7 +215,10 @@
 	<Sidebar.Footer>
 		<Sidebar.Menu>
 			<Sidebar.MenuItem>
-				<Sidebar.MenuButton tooltipContent={m.components_admin_sidebar_back_to_store()}>
+				<Sidebar.MenuButton
+					tooltipContent={m.components_admin_sidebar_back_to_store()}
+					class="max-md:h-11"
+				>
 					{#snippet child({ props })}
 						<a href="/" {...props}>
 							<ShoppingCart />

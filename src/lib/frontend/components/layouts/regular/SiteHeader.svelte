@@ -100,17 +100,18 @@
 
 <header class="sticky top-0 z-40 w-full bg-background">
 	{#if announcement}
-		<div class="bg-foreground px-4 py-2 text-center text-sm font-medium text-background">
+		<div
+			class="bg-foreground px-4 py-1.5 text-center text-xs font-medium text-background sm:py-2 sm:text-sm"
+		>
 			{#if announcement.link}
-				<a href={announcement.link} class="hover:underline">{announcement.text}</a>
-			{:else}
-				{announcement.text}
+				<a href={announcement.link} class="block truncate hover:underline">{announcement.text}</a>
+			{:else}<span class="block truncate">{announcement.text}</span>
 			{/if}
 		</div>
 	{/if}
 
 	<div class="relative border-b">
-		<div class="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-8">
+		<div class="mx-auto flex h-14 max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-8 md:h-16">
 			<Sheet.Root bind:open={drawerOpen}>
 				<Sheet.Trigger>
 					{#snippet child({ props })}
@@ -118,7 +119,7 @@
 							{...props}
 							variant="outline"
 							size="icon"
-							class="md:hidden"
+							class="size-10 md:hidden"
 							aria-label={m.components_regular_header_open_menu()}
 						>
 							<Menu />
@@ -136,21 +137,25 @@
 					<nav aria-label={m.components_regular_header_mobile_nav()} class="flex flex-col gap-1">
 						<a
 							href="/products?deal=true"
-							class="rounded-lg px-3 py-2 font-medium text-destructive hover:bg-muted"
+							class="flex h-12 items-center rounded-lg px-3 font-medium text-destructive hover:bg-muted"
 						>
 							{m.components_regular_nav_deals()}
 						</a>
 						<a
 							href="/products?newArrival=true"
-							class="rounded-lg px-3 py-2 font-medium hover:bg-muted"
+							class="flex h-12 items-center rounded-lg px-3 font-medium hover:bg-muted"
 						>
 							{m.components_regular_nav_new()}
 						</a>
-						<a href="/products" class="rounded-lg px-3 py-2 font-medium hover:bg-muted">
+						<a
+							href="/products"
+							class="flex h-12 items-center rounded-lg px-3 font-medium hover:bg-muted"
+						>
 							{m.components_regular_nav_all_products()}
 						</a>
+						<div role="separator" class="my-2 border-t"></div>
 						<p
-							class="px-3 pt-3 text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+							class="px-3 pt-4 pb-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase"
 						>
 							{m.common_categories()}
 						</p>
@@ -159,7 +164,7 @@
 							{#if children.length > 0}
 								<details class="group rounded-lg">
 									<summary
-										class="flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 hover:bg-muted"
+										class="flex h-12 cursor-pointer list-none items-center justify-between rounded-lg px-3 hover:bg-muted"
 									>
 										{root.name}
 										<ChevronDown class="size-4 transition-transform group-open:rotate-180" />
@@ -167,14 +172,14 @@
 									<div class="flex flex-col pl-6">
 										<a
 											href={categoryHref(root.id)}
-											class="rounded-lg px-3 py-1.5 text-sm hover:bg-muted"
+											class="flex min-h-10 items-center rounded-lg px-3 text-sm hover:bg-muted"
 										>
 											{m.components_regular_nav_all_category({ name: root.name })}
 										</a>
 										{#each children as child (child.id)}
 											<a
 												href={categoryHref(child.id)}
-												class="rounded-lg px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted"
+												class="flex min-h-10 items-center rounded-lg px-3 text-sm text-muted-foreground hover:bg-muted"
 											>
 												{child.name}
 											</a>
@@ -182,33 +187,59 @@
 									</div>
 								</details>
 							{:else}
-								<a href={categoryHref(root.id)} class="rounded-lg px-3 py-2 hover:bg-muted">
+								<a
+									href={categoryHref(root.id)}
+									class="flex h-12 items-center rounded-lg px-3 hover:bg-muted"
+								>
 									{root.name}
 								</a>
 							{/if}
 						{/each}
 					</nav>
 					<div class="mt-auto flex flex-col gap-1 border-t pt-3">
+						<div class="flex items-center gap-2 px-3 pb-2">
+							<LanguageSwitcher />
+							<ThemeToggle />
+						</div>
+						<a
+							href="/cart"
+							class="flex h-12 items-center gap-2 rounded-lg px-3 font-medium hover:bg-muted"
+						>
+							<ShoppingCart class="size-4" />
+							{m.components_site_header_cart()}
+							{#if cart.count > 0}
+								<span
+									class="ml-auto rounded-full bg-destructive px-2 text-xs leading-5 font-medium text-white"
+								>
+									{cart.count}
+								</span>
+							{/if}
+						</a>
 						{#if user}
-							<a href="/account" class="rounded-lg px-3 py-2 hover:bg-muted"
+							<a href="/account" class="flex h-12 items-center rounded-lg px-3 hover:bg-muted"
 								>{m.components_site_header_my_account()}</a
 							>
-							<a href="/account/orders" class="rounded-lg px-3 py-2 hover:bg-muted"
+							<a
+								href="/account/orders"
+								class="flex h-12 items-center rounded-lg px-3 hover:bg-muted"
 								>{m.components_site_header_my_orders()}</a
 							>
-							<a href="/account/wishlist" class="rounded-lg px-3 py-2 hover:bg-muted"
+							<a
+								href="/account/wishlist"
+								class="flex h-12 items-center rounded-lg px-3 hover:bg-muted"
 								>{m.components_regular_my_wishlist()}</a
 							>
 							<button
 								type="button"
 								onclick={() => void signOutUser('/login')}
-								class="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-destructive hover:bg-muted"
+								class="flex h-12 items-center gap-2 rounded-lg px-3 text-left text-destructive hover:bg-muted"
 							>
 								<LogOut class="size-4" />
 								{m.common_logout()}
 							</button>
 						{:else}
-							<Button href="/login" variant="outline">{m.common_login()}</Button>
+							<Button href="/login" variant="outline" class="h-10 w-full">{m.common_login()}</Button
+							>
 						{/if}
 					</div>
 				</Sheet.Content>
@@ -228,7 +259,7 @@
 						<Store class="size-4" />
 					</span>
 				{/if}
-				<span class="text-lg font-semibold sm:text-xl">{site.storeName}</span>
+				<span class="hidden text-lg font-semibold sm:inline sm:text-xl">{site.storeName}</span>
 			</a>
 
 			<div class="mx-auto hidden w-full max-w-xl md:block">
@@ -236,13 +267,15 @@
 			</div>
 
 			<div class="ml-auto flex items-center gap-1 sm:gap-2">
-				<LanguageSwitcher />
-				<ThemeToggle />
+				<div class="hidden sm:contents">
+					<LanguageSwitcher />
+					<ThemeToggle />
+				</div>
 				<Button
 					href="/products"
 					variant="ghost"
 					size="icon"
-					class="md:hidden"
+					class="size-10 md:hidden"
 					aria-label={m.components_regular_search_label()}
 				>
 					<Search />
@@ -251,7 +284,7 @@
 					href="/account/wishlist"
 					variant="ghost"
 					size="icon"
-					class="hidden sm:inline-flex"
+					class="hidden size-10 sm:inline-flex"
 					aria-label={m.common_wishlist()}
 				>
 					<Heart />
@@ -260,7 +293,7 @@
 					href="/cart"
 					variant="ghost"
 					size="icon"
-					class="relative"
+					class="relative size-10"
 					aria-label={m.components_regular_cart_label({ count: cart.count })}
 				>
 					<ShoppingCart />

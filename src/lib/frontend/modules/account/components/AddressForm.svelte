@@ -155,10 +155,11 @@
 </script>
 
 <form class="flex flex-col gap-4" onsubmit={handleSubmit} oninput={() => (error = '')} novalidate>
-	<div class="grid gap-4 sm:grid-cols-2">
+	<div class="grid gap-4 md:grid-cols-2">
 		<Field.Field>
 			<Field.Label for="address-account-label">{m.components_address_form_label()}</Field.Label>
 			<Input
+				class="max-md:h-11"
 				id="address-account-label"
 				bind:value={form.label}
 				autocomplete="organization"
@@ -170,6 +171,7 @@
 				>{m.components_address_form_recipient()}</Field.Label
 			>
 			<Input
+				class="max-md:h-11"
 				id="address-account-recipient"
 				bind:value={form.recipientName}
 				autocomplete="name"
@@ -178,37 +180,50 @@
 		</Field.Field>
 		<Field.Field>
 			<Field.Label for="address-account-phone">{m.common_phone()}</Field.Label>
-			<Input id="address-account-phone" bind:value={form.phone} autocomplete="tel" />
+			<Input
+				class="max-md:h-11"
+				id="address-account-phone"
+				bind:value={form.phone}
+				autocomplete="tel"
+			/>
 		</Field.Field>
 		<Field.Field>
 			<Field.Label for="address-account-country">{m.components_address_form_country()}</Field.Label>
 			<Input
+				class="max-md:h-11"
 				id="address-account-country"
 				bind:value={form.country}
 				autocomplete="country-name"
 				required
 			/>
 		</Field.Field>
-		<Field.Field class="sm:col-span-2">
+		<Field.Field class="md:col-span-2">
 			<Field.Label for="address-account-area">{m.components_shipping_area_label()}</Field.Label>
 			<ShippingAreaSearch id="address-account-area" value={area} onchange={selectArea} />
 		</Field.Field>
-		<Field.Field class="sm:col-span-2">
+		<Field.Field class="md:col-span-2">
 			<Field.Label for="address-account-line1">{m.components_address_form_line1()}</Field.Label>
 			<Input
+				class="max-md:h-11"
 				id="address-account-line1"
 				bind:value={form.line1}
 				autocomplete="address-line1"
 				required
 			/>
 		</Field.Field>
-		<Field.Field class="sm:col-span-2">
+		<Field.Field class="md:col-span-2">
 			<Field.Label for="address-account-line2">{m.components_address_form_line2()}</Field.Label>
-			<Input id="address-account-line2" bind:value={form.line2} autocomplete="address-line2" />
+			<Input
+				class="max-md:h-11"
+				id="address-account-line2"
+				bind:value={form.line2}
+				autocomplete="address-line2"
+			/>
 		</Field.Field>
 		<Field.Field>
 			<Field.Label for="address-account-city">{m.components_address_form_city()}</Field.Label>
 			<Input
+				class="max-md:h-11"
 				id="address-account-city"
 				bind:value={form.city}
 				autocomplete="address-level2"
@@ -217,11 +232,21 @@
 		</Field.Field>
 		<Field.Field>
 			<Field.Label for="address-account-region">{m.components_address_form_region()}</Field.Label>
-			<Input id="address-account-region" bind:value={form.region} autocomplete="address-level1" />
+			<Input
+				class="max-md:h-11"
+				id="address-account-region"
+				bind:value={form.region}
+				autocomplete="address-level1"
+			/>
 		</Field.Field>
 		<Field.Field>
 			<Field.Label for="address-account-postal">{m.components_address_form_postal()}</Field.Label>
-			<Input id="address-account-postal" bind:value={form.postalCode} autocomplete="postal-code" />
+			<Input
+				class="max-md:h-11"
+				id="address-account-postal"
+				bind:value={form.postalCode}
+				autocomplete="postal-code"
+			/>
 		</Field.Field>
 	</div>
 
@@ -244,15 +269,20 @@
 		<Field.Error>{error}</Field.Error>
 	{/if}
 
-	<div class="flex flex-wrap items-center gap-2">
-		<Button type="submit" disabled={submitting}>
+	<div class="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center">
+		<Button type="submit" class="w-full max-md:h-11 md:w-auto" disabled={submitting}>
 			{#if submitting}
 				<Spinner />
 			{/if}
 			{submitting ? m.common_saving() : submitLabel}
 		</Button>
 		{#if oncancel}
-			<Button type="button" variant="outline" onclick={oncancel}>{m.common_cancel()}</Button>
+			<Button
+				type="button"
+				variant="outline"
+				class="w-full max-md:h-11 md:w-auto"
+				onclick={oncancel}>{m.common_cancel()}</Button
+			>
 		{/if}
 	</div>
 </form>

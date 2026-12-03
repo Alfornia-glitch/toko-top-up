@@ -5,6 +5,7 @@ import {
 	UnprocessableError,
 	assertActor,
 	assertPermission,
+	createEvent,
 	err,
 	hasPermission,
 	newId,
@@ -14,13 +15,19 @@ import {
 	type Actor,
 	type AppError,
 	type Clock,
+	type EventBus,
 	type Result
 } from '#shared';
+import { ORDER_EVENTS } from '../contracts.ts';
 import {
+	FINAL_SHIPMENT_STATUSES,
+	MANUAL_PROVIDER,
+	SHIPPED_SHIPMENT_STATUSES,
 	assertTransitionAllowed,
 	generateOrderNumber,
 	progressedOrderStatus,
 	readShipmentDestination,
+	readShipmentEvents,
 	readShippingSnapshot,
 	toAdminListItem,
 	type AdminOrderDetail,
@@ -31,6 +38,7 @@ import {
 	type CustomerOrderDetail,
 	type CustomerOrderSummary,
 	type FailPaymentInput,
+	type ManualShipmentUpdateInput,
 	type Order,
 	type OrderEvent,
 	type OrderStatus,
@@ -62,6 +70,8 @@ const ORDER_STEP_FOR_SHIPMENT: Partial<
 > = {
 	processing: 'processing',
 	shipped: 'shipped',
+	in_transit: 'shipped',
+	out_for_delivery: 'shipped',
 	delivered: 'delivered'
 };
 
@@ -69,6 +79,8 @@ const SHIPMENT_LABEL: Record<ShipmentStatus, string> = {
 	pending: 'pending',
 	processing: 'processing',
 	shipped: 'shipped',
+	in_transit: 'in transit',
+	out_for_delivery: 'out for delivery',
 	delivered: 'delivered',
 	returned: 'returned',
 	problem: 'reported a problem',
@@ -129,6 +141,17 @@ export interface OrdersService {
 		input: ShipmentCreateInput,
 		actor: Actor | null
 	): Outcome<{ shipmentId: string; order: AdminOrderDetail }>;
+	/**
+	 * Admin: moves a manual shipment to its next status and records the event. Courier shipments are
+	 * refused (the webhook owns them), as are final shipments. Repeating the current status with no
+	 * new note, location or tracking number changes nothing.
+	 */
+	updateManualShipment(
+		orderId: string,
+		shipmentId: string,
+		input: ManualShipmentUpdateInput,
+		actor: Actor | null
+	): Outcome<AdminOrderDetail>;
 	/** Admin: books a pickup with the courier for an order that chose a live rate at checkout. */
 	bookKiriminAjaShipment(
 		id: string,
@@ -204,7 +227,8 @@ export function createOrdersService(
 	users: OrdersUserDirectory,
 	clock: Clock = systemClock,
 	shipping?: ShipmentProvider,
-	stock?: OrderStock
+	stock?: OrderStock,
+	eventBus?: EventBus
 ): OrdersService {
 	async function run<T>(action: () => Promise<T>): Outcome<T> {
 		try {
@@ -274,11 +298,14 @@ export function createOrdersService(
 
 	interface ShipmentInsert {
 		carrier: string;
+		/** Empty for a manual shipment without a tracking number. */
 		trackingNumber: string;
 		status: 'pending' | 'processing' | 'shipped';
 		provider: string;
 		externalId: string | null;
 		eventsJson?: unknown[];
+		/** Order event text. Defaults to the courier pickup or handover wording. */
+		message?: string;
 	}
 
 	/** Creates a shipment row and moves the order along with it. Shared by manual and provider shipments. */
@@ -310,7 +337,7 @@ export function createOrdersService(
 					status: order.status === 'delivered' ? 'delivered' : 'shipped',
 					fulfillmentStatus: 'fulfilled',
 					carrier: input.carrier,
-					trackingNumber: input.trackingNumber,
+					trackingNumber: input.trackingNumber || null,
 					updatedAt: now
 				}
 			: {
@@ -319,9 +346,11 @@ export function createOrdersService(
 					updatedAt: now
 				};
 
-		const message = shipped
-			? `Shipped with ${input.carrier} (${input.trackingNumber})`
-			: `Pickup requested with ${input.carrier}`;
+		const message =
+			input.message ??
+			(shipped
+				? `Shipped with ${input.carrier}${input.trackingNumber ? ` (${input.trackingNumber})` : ''}`
+				: `Pickup requested with ${input.carrier}`);
 
 		await repository.insertShipment(
 			shipment,
@@ -337,6 +366,77 @@ export function createOrdersService(
 			shipment.status !== 'cancelled' &&
 			shipment.externalId !== null
 		);
+	}
+
+	interface StatusReport {
+		status: ShipmentStatus;
+		at: Date;
+		awb: string | null;
+		note: string | null;
+		location: string | null;
+		actorId: string | null;
+		source: 'courier' | 'manual';
+	}
+
+	/**
+	 * Moves a shipment to the reported status, appends the event, stamps the dates and moves the order
+	 * forward. Shared by the courier webhook and manual updates. Courier events read "Courier update: …",
+	 * manual ones "Shipment update: …".
+	 */
+	async function applyStatus(
+		order: Order,
+		shipment: Shipment,
+		report: StatusReport,
+		now: Date
+	): Promise<void> {
+		const { status, at, awb, note, location, actorId, source } = report;
+
+		const entry: Record<string, unknown> = { at, status, awb, note };
+		if (location) entry.location = location;
+		if (actorId) entry.actorUserId = actorId;
+
+		const shipmentPatch: Partial<Shipment> = {
+			status,
+			eventsJson: [...(shipment.eventsJson ?? []), entry],
+			updatedAt: now
+		};
+		if (awb) shipmentPatch.trackingNumber = awb;
+		if (SHIPPED_SHIPMENT_STATUSES.includes(status) && !shipment.shippedAt) {
+			shipmentPatch.shippedAt = at;
+		}
+		if (status === 'delivered') shipmentPatch.deliveredAt = at;
+
+		const orderPatch: Partial<Order> = { updatedAt: now };
+		const step = ORDER_STEP_FOR_SHIPMENT[status];
+		const nextStatus: OrderStatus = step ? progressedOrderStatus(order.status, step) : order.status;
+		if (nextStatus !== order.status) orderPatch.status = nextStatus;
+		if (step === 'shipped' || step === 'delivered') orderPatch.fulfillmentStatus = 'fulfilled';
+		if (awb) orderPatch.trackingNumber = awb;
+
+		const detail = [awb ? `AWB ${awb}` : null, location, note].filter(Boolean).join(', ');
+		const prefix = source === 'courier' ? 'Courier update' : 'Shipment update';
+		const events = [
+			event(
+				order.id,
+				'shipment',
+				`${prefix}: ${SHIPMENT_LABEL[status]}${detail ? ` (${detail})` : ''}`,
+				actorId,
+				now
+			)
+		];
+		if (nextStatus !== order.status) {
+			events.push(
+				event(
+					order.id,
+					'status_change',
+					`Status changed from ${order.status} to ${nextStatus}`,
+					actorId,
+					now
+				)
+			);
+		}
+
+		await repository.updateShipment(order.id, shipment.id, shipmentPatch, orderPatch, events);
 	}
 
 	async function requirePayment(id: string): Promise<Payment> {
@@ -392,7 +492,7 @@ export function createOrdersService(
 			)
 		);
 
-		return repository.settlePayment(
+		const settled = await repository.settlePayment(
 			payment.id,
 			order.id,
 			{
@@ -411,6 +511,15 @@ export function createOrdersService(
 			},
 			events
 		);
+		if (settled) {
+			await eventBus?.publish(
+				createEvent(ORDER_EVENTS.paymentSettled, {
+					orderId: order.id,
+					paidAt: (input.paidAt ?? now).toISOString()
+				})
+			);
+		}
+		return settled;
 	}
 
 	/** Cancels the order and records the reason on its payments: paid money is refunded, unpaid attempts fail. */
@@ -443,6 +552,9 @@ export function createOrdersService(
 			},
 			[event(order.id, 'status_change', `Order cancelled: ${reason}`, actorUserId, now)],
 			paymentPatches
+		);
+		await eventBus?.publish(
+			createEvent(ORDER_EVENTS.orderCancelled, { orderId: order.id, wasPaid: paidMoney })
 		);
 	}
 
@@ -564,6 +676,9 @@ export function createOrdersService(
 				if (events.length || Object.keys(patch).length > 1) {
 					await repository.updateOrder(id, patch, events);
 				}
+				if (input.status === 'refunded' && existing.status !== 'refunded') {
+					await eventBus?.publish(createEvent(ORDER_EVENTS.orderRefunded, { orderId: id }));
+				}
 				return adminDetail(await requireOrder(id));
 			}),
 
@@ -573,20 +688,88 @@ export function createOrdersService(
 				const existing = await requireOrder(id);
 				assertShippable(existing);
 
+				const status = input.status ?? 'shipped';
+				const trackingNumber = input.trackingNumber?.trim() ?? '';
+				const carrier = input.carrier;
+				const provider = input.provider ?? MANUAL_PROVIDER;
+
 				const shipmentId = await insertShipment(
 					id,
 					existing,
 					{
-						carrier: input.carrier,
-						trackingNumber: input.trackingNumber,
-						status: input.status ?? 'shipped',
-						provider: input.provider ?? 'manual',
-						externalId: input.externalId ?? null
+						carrier,
+						trackingNumber,
+						status,
+						provider,
+						externalId: input.externalId ?? null,
+						eventsJson: [
+							{
+								at: clock.now(),
+								status,
+								awb: trackingNumber || null,
+								note: null
+							}
+						],
+						...(provider === MANUAL_PROVIDER && status === 'processing'
+							? { message: `Packed with ${carrier}` }
+							: {})
 					},
 					admin.id
 				);
 
 				return { shipmentId, order: await adminDetail(await requireOrder(id)) };
+			}),
+
+		updateManualShipment: (orderId, shipmentId, input, actor) =>
+			run(async () => {
+				const admin = assertPermission(actor, 'admin:access');
+				const order = await requireOrder(orderId);
+				const shipment = (await repository.listShipments(orderId)).find(
+					(candidate) => candidate.id === shipmentId
+				);
+				if (!shipment) {
+					throw new NotFoundError('Shipment not found on this order', {
+						messageKey: 'shipment_not_on_order'
+					});
+				}
+				if (shipment.provider !== MANUAL_PROVIDER) {
+					throw new ConflictError('Courier shipments are updated by the courier', {
+						messageKey: 'shipment_not_manual'
+					});
+				}
+				if (FINAL_SHIPMENT_STATUSES.includes(shipment.status as ShipmentStatus)) {
+					throw new ConflictError('This shipment is already final', {
+						messageKey: 'shipment_final'
+					});
+				}
+				assertShippable(order);
+
+				const awb = input.trackingNumber?.trim() || null;
+				const note = input.note?.trim() || null;
+				const location = input.location?.trim() || null;
+				const awbChanged = awb !== null && awb !== shipment.trackingNumber;
+
+				if (shipment.status === input.status && !note && !location && !awbChanged) {
+					return adminDetail(order);
+				}
+
+				const now = clock.now();
+				await applyStatus(
+					order,
+					shipment,
+					{
+						status: input.status,
+						at: input.at ?? now,
+						awb,
+						note,
+						location,
+						actorId: admin.id,
+						source: 'manual'
+					},
+					now
+				);
+
+				return adminDetail(await requireOrder(orderId));
 			}),
 
 		bookKiriminAjaShipment: (id, input, actor) =>
@@ -760,6 +943,25 @@ export function createOrdersService(
 					}
 				}
 
+				// Manual shipments have no courier to query: show the newest one's own history.
+				const manual = shipments
+					.filter(
+						(shipment) => shipment.provider === MANUAL_PROVIDER && shipment.status !== 'cancelled'
+					)
+					.sort((first, second) => second.createdAt.getTime() - first.createdAt.getTime())[0];
+
+				if (manual) {
+					return {
+						live: false,
+						awb: manual.trackingNumber || null,
+						courier: manual.carrier,
+						status: manual.status,
+						statusCode: null,
+						histories: readShipmentEvents(manual.eventsJson),
+						shipments: stored
+					};
+				}
+
 				return {
 					live: false,
 					awb: null,
@@ -787,51 +989,20 @@ export function createOrdersService(
 				}
 
 				const now = clock.now();
-				const at = input.at ?? now;
-				const shipmentPatch: Partial<Shipment> = {
-					status: input.status,
-					eventsJson: [
-						...(shipment.eventsJson ?? []),
-						{ at, status: input.status, awb, note: input.note ?? null }
-					],
-					updatedAt: now
-				};
-				if (awb) shipmentPatch.trackingNumber = awb;
-				if (input.status === 'shipped' && !shipment.shippedAt) shipmentPatch.shippedAt = at;
-				if (input.status === 'delivered') shipmentPatch.deliveredAt = at;
-
-				const orderPatch: Partial<Order> = { updatedAt: now };
-				const step = ORDER_STEP_FOR_SHIPMENT[input.status];
-				const nextStatus: OrderStatus = step
-					? progressedOrderStatus(order.status, step)
-					: order.status;
-				if (nextStatus !== order.status) orderPatch.status = nextStatus;
-				if (step === 'shipped' || step === 'delivered') orderPatch.fulfillmentStatus = 'fulfilled';
-				if (awb) orderPatch.trackingNumber = awb;
-
-				const detail = [awb ? `AWB ${awb}` : null, input.note ?? null].filter(Boolean).join(', ');
-				const events = [
-					event(
-						order.id,
-						'shipment',
-						`Courier update: ${SHIPMENT_LABEL[input.status]}${detail ? ` (${detail})` : ''}`,
-						null,
-						now
-					)
-				];
-				if (nextStatus !== order.status) {
-					events.push(
-						event(
-							order.id,
-							'status_change',
-							`Status changed from ${order.status} to ${nextStatus}`,
-							null,
-							now
-						)
-					);
-				}
-
-				await repository.updateShipment(order.id, shipment.id, shipmentPatch, orderPatch, events);
+				await applyStatus(
+					order,
+					shipment,
+					{
+						status: input.status,
+						at: input.at ?? now,
+						awb,
+						note: input.note ?? null,
+						location: null,
+						actorId: null,
+						source: 'courier'
+					},
+					now
+				);
 				return { applied: true, orderId: order.id };
 			}),
 
@@ -864,11 +1035,13 @@ export function createOrdersService(
 				const order = await repository.findOrderForUser(userId, numberOrId);
 				if (!order) throw new NotFoundError('Order not found', { messageKey: 'order_not_found' });
 
-				const [items, events, shipments] = await Promise.all([
+				const [items, events, shipments, payments] = await Promise.all([
 					repository.listItems(order.id),
 					repository.listEvents(order.id),
-					repository.listShipments(order.id)
+					repository.listShipments(order.id),
+					repository.listPayments(order.id)
 				]);
+				const payment = payments[0] ?? null;
 
 				return {
 					id: order.id,
@@ -888,6 +1061,8 @@ export function createOrdersService(
 					trackingNumber: order.trackingNumber ?? null,
 					carrier: order.carrier ?? null,
 					estimatedDeliveryAt: order.estimatedDeliveryAt ?? null,
+					paymentProvider: payment?.provider ?? null,
+					paymentUrl: payment?.checkoutUrl ?? null,
 					items: items.map((item) => ({
 						id: item.id,
 						productId: item.productId,

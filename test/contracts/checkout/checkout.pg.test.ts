@@ -23,6 +23,7 @@ import {
 	returnRequests,
 	shipments
 } from '#modules/orders/infra/pg/schema.ts';
+import type { PaymentMethodsSettings } from '#shared/payment-methods.ts';
 import { runCheckoutContract } from './checkout.contract.ts';
 import { createFakeCheckoutSettings } from './settings.ts';
 import { createFakePaymentGateway } from './gateway.ts';
@@ -61,6 +62,7 @@ if (testDatabaseUrl) {
 					marketing?: Partial<MarketingService>;
 					layout?: CheckoutStorefrontLayout;
 					gateway?: PaymentGateway;
+					paymentMethods?: PaymentMethodsSettings;
 				} = {}
 			) =>
 				createCheckoutServices({
@@ -69,7 +71,7 @@ if (testDatabaseUrl) {
 					customers,
 					marketing: { marketing: { ...marketing.marketing, ...overrides.marketing } },
 					orders: { orders: { ...orders.orders, ...overrides.orders } },
-					settings: createFakeCheckoutSettings(overrides.layout),
+					settings: createFakeCheckoutSettings(overrides.layout, overrides.paymentMethods),
 					gateway: overrides.gateway ?? createFakePaymentGateway(),
 					publicBaseUrl: 'https://shop.test'
 				}).checkout,

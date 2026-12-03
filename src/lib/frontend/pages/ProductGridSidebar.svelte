@@ -1,6 +1,10 @@
 <script lang="ts">
+	import * as Sheet from '#lib/frontend/components/ui/sheet/index.ts';
+	import { Button } from '#lib/frontend/components/ui/button/index.ts';
+	import { SlidersHorizontal } from '@lucide/svelte';
 	import { Separator } from '#lib/frontend/components/ui/separator/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import ProductListingToolbar from '#lib/frontend/pages/ProductListingToolbar.svelte';
 	import { onMount, untrack, type Snippet } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { page as appPage } from '$app/state';
@@ -227,6 +231,171 @@
 	const imgLeftIcon1 = '/assets/6b5ef.svg';
 </script>
 
+{#snippet filterPanel()}
+	<div
+		class="relative flex w-full flex-col content-stretch items-start gap-[16px] overflow-clip rounded-[14px] bg-card py-[16px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] max-md:max-w-full"
+		data-name="Card"
+	>
+		<div
+			class="relative flex w-full shrink-0 flex-col content-stretch items-start px-[16px]"
+			data-name="card-header"
+		>
+			<div
+				class="relative flex w-full shrink-0 content-stretch items-center justify-center gap-[10px] [word-break:break-word]"
+				data-name="Flex Horizontal"
+			>
+				<p
+					class="relative min-w-px flex-[1_0_0] font-['Geist:SemiBold'] text-[24px] leading-[32px] font-semibold text-foreground"
+				>
+					{m.common_filter()}
+				</p>
+				<button
+					type="button"
+					class="relative min-w-px flex-[1_0_0] cursor-pointer text-right font-['Geist:Regular'] text-[16px] leading-[24px] font-normal text-destructive"
+					onclick={clearAll}
+				>
+					{m.common_clear()}
+				</button>
+			</div>
+		</div>
+		<div
+			class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[24px] px-[16px]"
+			data-name="card-body"
+		>
+			<Separator />
+			<div
+				class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px]"
+				data-name="Flex Vertical"
+			>
+				<div
+					class="relative flex w-full shrink-0 content-stretch items-center justify-between"
+					data-name="Flex Horizontal"
+				>
+					<p
+						class="relative shrink-0 font-['Geist:Medium'] text-[20px] leading-[28px] font-medium [word-break:break-word] whitespace-nowrap text-foreground"
+					>
+						{m.common_brand()}
+					</p>
+				</div>
+				{#each result?.facets.brands ?? [] as brand (brand.id)}
+					<button
+						type="button"
+						class="relative flex h-[20px] w-full shrink-0 cursor-pointer content-stretch items-start gap-[8px]"
+						data-name="Check box"
+						onclick={() => selectBrand(brand.id)}
+					>
+						<div
+							class={`relative flex size-[20px] shrink-0 content-stretch items-center justify-center rounded-[4px] border border-solid ${
+								filters.brandId === brand.id ? 'border-primary bg-primary' : 'border-border bg-card'
+							}`}
+							data-name="Checkbox"
+						>
+							{#if filters.brandId === brand.id}
+								<div class="relative size-[16px] shrink-0" data-name="check">
+									<img
+										loading="lazy"
+										decoding="async"
+										alt=""
+										class="absolute inset-0 block size-full max-w-none"
+										src={imgCheck}
+									/>
+								</div>
+							{/if}
+						</div>
+						<div
+							class="relative flex h-full shrink-0 flex-col content-stretch items-start justify-center gap-[8px]"
+							data-name="Text"
+						>
+							<p
+								class="font-['Geist:Regular'] text-[14px] leading-[20px] font-normal text-foreground"
+							>
+								{brand.name}
+							</p>
+						</div>
+					</button>
+				{/each}
+			</div>
+			<Separator />
+			<div
+				class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px]"
+				data-name="Advance slider"
+			>
+				<p
+					class="relative w-[min-content] min-w-full shrink-0 font-['Geist:Medium'] text-[20px] leading-[28px] font-medium [word-break:break-word] text-foreground"
+				>
+					{m.common_price()}
+				</p>
+				<div
+					class="relative flex w-full shrink-0 content-stretch items-center gap-[8px]"
+					data-name="slider content"
+				>
+					<input
+						type="number"
+						min="0"
+						placeholder={m.storefront_listing_min()}
+						value={minInput}
+						onchange={applyPrice}
+						class="min-w-0 flex-1 rounded-[10px] border border-solid border-border bg-card px-[10px] py-[6px] font-['Geist:Regular'] text-[14px] text-foreground outline-none"
+					/>
+					<input
+						type="number"
+						min="0"
+						placeholder={m.storefront_listing_max()}
+						value={maxInput}
+						onchange={applyPrice}
+						class="min-w-0 flex-1 rounded-[10px] border border-solid border-border bg-card px-[10px] py-[6px] font-['Geist:Regular'] text-[14px] text-foreground outline-none"
+					/>
+				</div>
+				{#each priceRanges as range, index (index)}
+					<button
+						type="button"
+						class="w-full cursor-pointer text-left font-['Geist:Regular'] text-[14px] leading-[20px] font-normal text-muted-foreground hover:text-foreground"
+						onclick={() => applyRange(range.min, range.max)}
+					>
+						{formatMoney(range.min)} – {formatMoney(range.max)}
+					</button>
+				{/each}
+			</div>
+			<Separator />
+			<div
+				class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px]"
+				data-name="Flex Vertical"
+			>
+				<div
+					class="relative flex w-full shrink-0 content-stretch items-center justify-between"
+					data-name="Flex Horizontal"
+				>
+					<p
+						class="relative shrink-0 font-['Geist:Medium'] text-[20px] leading-[28px] font-medium [word-break:break-word] whitespace-nowrap text-foreground"
+					>
+						{m.storefront_listing_color()}
+					</p>
+				</div>
+				<div
+					class="relative flex shrink-0 flex-wrap content-start items-center gap-[6.913px]"
+					data-name="Flex Horizontal"
+				>
+					{#each result?.facets.colors ?? [] as color (color)}
+						<button
+							type="button"
+							class={`relative flex size-[30px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid text-[10px] ${
+								filters.color === color
+									? 'border-primary bg-primary text-primary-foreground'
+									: 'border-border bg-card text-foreground'
+							}`}
+							data-name="Color"
+							title={color}
+							onclick={() => selectColor(color)}
+						>
+							{color.slice(0, 1)}
+						</button>
+					{/each}
+				</div>
+			</div>
+		</div>
+	</div>
+{/snippet}
+
 <div
 	class="relative flex size-full flex-col content-stretch items-center bg-card"
 	data-name="Shopix - Product Listing Grid View With Sidebar"
@@ -234,15 +403,15 @@
 	<SiteHeader />
 	{@render before?.()}
 	<div
-		class="relative flex w-full max-w-[1440px] shrink-0 flex-col content-stretch items-center justify-center gap-[14px] bg-card py-[56px] max-[480px]:py-9"
+		class="relative flex w-full max-w-[1440px] shrink-0 flex-col content-stretch items-center justify-center gap-[14px] bg-card py-0 md:py-[56px]"
 		data-name="Category filter"
 	>
 		<div
-			class="relative flex w-full max-w-[1280px] shrink-0 content-stretch items-center px-[32px] max-[480px]:px-3.5"
+			class="relative flex w-full max-w-[1280px] shrink-0 content-stretch items-center px-4 max-md:hidden md:px-[32px]"
 			data-name="Breadcrumbs"
 		>
 			<div
-				class="relative flex max-h-[28px] shrink-0 content-stretch items-center gap-[6px]"
+				class="relative flex max-w-full shrink-0 flex-wrap content-stretch items-center gap-[6px]"
 				data-name="Items"
 			>
 				<a
@@ -301,188 +470,66 @@
 			</div>
 		</div>
 		<div
-			class="relative flex w-full max-w-[1280px] min-w-[328px] shrink-0 content-stretch items-start gap-[16px] px-[32px] max-[480px]:px-3.5"
+			class="relative flex w-full max-w-[1280px] min-w-0 shrink-0 flex-col content-stretch items-start gap-[16px] px-4 md:px-[32px] lg:min-w-[328px] lg:flex-row"
 			data-name="Flex Horizontal"
 		>
+			<aside class="hidden lg:block lg:w-[299px] lg:max-w-[323px] lg:shrink-0">
+				{@render filterPanel()}
+			</aside>
 			<div
-				class="relative flex max-w-[323px] min-w-[299px] flex-[1_0_0] flex-col content-stretch items-start gap-[16px] overflow-clip rounded-[14px] bg-card py-[16px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] max-md:max-w-full"
-				data-name="Card"
-			>
-				<div
-					class="relative flex w-full shrink-0 flex-col content-stretch items-start px-[16px]"
-					data-name="card-header"
-				>
-					<div
-						class="relative flex w-full shrink-0 content-stretch items-center justify-center gap-[10px] [word-break:break-word]"
-						data-name="Flex Horizontal"
-					>
-						<p
-							class="relative min-w-px flex-[1_0_0] font-['Geist:SemiBold'] text-[24px] leading-[32px] font-semibold text-foreground"
-						>
-							{m.common_filter()}
-						</p>
-						<button
-							type="button"
-							class="relative min-w-px flex-[1_0_0] cursor-pointer text-right font-['Geist:Regular'] text-[16px] leading-[24px] font-normal text-destructive"
-							onclick={clearAll}
-						>
-							{m.common_clear()}
-						</button>
-					</div>
-				</div>
-				<div
-					class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[24px] px-[16px]"
-					data-name="card-body"
-				>
-					<Separator />
-					<div
-						class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px]"
-						data-name="Flex Vertical"
-					>
-						<div
-							class="relative flex w-full shrink-0 content-stretch items-center justify-between"
-							data-name="Flex Horizontal"
-						>
-							<p
-								class="relative shrink-0 font-['Geist:Medium'] text-[20px] leading-[28px] font-medium [word-break:break-word] whitespace-nowrap text-foreground"
-							>
-								{m.common_brand()}
-							</p>
-						</div>
-						{#each result?.facets.brands ?? [] as brand (brand.id)}
-							<button
-								type="button"
-								class="relative flex h-[20px] w-full shrink-0 cursor-pointer content-stretch items-start gap-[8px]"
-								data-name="Check box"
-								onclick={() => selectBrand(brand.id)}
-							>
-								<div
-									class={`relative flex size-[20px] shrink-0 content-stretch items-center justify-center rounded-[4px] border border-solid ${
-										filters.brandId === brand.id
-											? 'border-primary bg-primary'
-											: 'border-border bg-card'
-									}`}
-									data-name="Checkbox"
-								>
-									{#if filters.brandId === brand.id}
-										<div class="relative size-[16px] shrink-0" data-name="check">
-											<img
-												loading="lazy"
-												decoding="async"
-												alt=""
-												class="absolute inset-0 block size-full max-w-none"
-												src={imgCheck}
-											/>
-										</div>
-									{/if}
-								</div>
-								<div
-									class="relative flex h-full shrink-0 flex-col content-stretch items-start justify-center gap-[8px]"
-									data-name="Text"
-								>
-									<p
-										class="font-['Geist:Regular'] text-[14px] leading-[20px] font-normal text-foreground"
-									>
-										{brand.name}
-									</p>
-								</div>
-							</button>
-						{/each}
-					</div>
-					<Separator />
-					<div
-						class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px]"
-						data-name="Advance slider"
-					>
-						<p
-							class="relative w-[min-content] min-w-full shrink-0 font-['Geist:Medium'] text-[20px] leading-[28px] font-medium [word-break:break-word] text-foreground"
-						>
-							{m.common_price()}
-						</p>
-						<div
-							class="relative flex w-full shrink-0 content-stretch items-center gap-[8px]"
-							data-name="slider content"
-						>
-							<input
-								type="number"
-								min="0"
-								placeholder={m.storefront_listing_min()}
-								value={minInput}
-								onchange={applyPrice}
-								class="min-w-0 flex-1 rounded-[10px] border border-solid border-border bg-card px-[10px] py-[6px] font-['Geist:Regular'] text-[14px] text-foreground outline-none"
-							/>
-							<input
-								type="number"
-								min="0"
-								placeholder={m.storefront_listing_max()}
-								value={maxInput}
-								onchange={applyPrice}
-								class="min-w-0 flex-1 rounded-[10px] border border-solid border-border bg-card px-[10px] py-[6px] font-['Geist:Regular'] text-[14px] text-foreground outline-none"
-							/>
-						</div>
-						{#each priceRanges as range, index (index)}
-							<button
-								type="button"
-								class="w-full cursor-pointer text-left font-['Geist:Regular'] text-[14px] leading-[20px] font-normal text-muted-foreground hover:text-foreground"
-								onclick={() => applyRange(range.min, range.max)}
-							>
-								{formatMoney(range.min)} – {formatMoney(range.max)}
-							</button>
-						{/each}
-					</div>
-					<Separator />
-					<div
-						class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[16px]"
-						data-name="Flex Vertical"
-					>
-						<div
-							class="relative flex w-full shrink-0 content-stretch items-center justify-between"
-							data-name="Flex Horizontal"
-						>
-							<p
-								class="relative shrink-0 font-['Geist:Medium'] text-[20px] leading-[28px] font-medium [word-break:break-word] whitespace-nowrap text-foreground"
-							>
-								{m.storefront_listing_color()}
-							</p>
-						</div>
-						<div
-							class="relative flex shrink-0 flex-wrap content-start items-center gap-[6.913px]"
-							data-name="Flex Horizontal"
-						>
-							{#each result?.facets.colors ?? [] as color (color)}
-								<button
-									type="button"
-									class={`relative flex size-[30px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-solid text-[10px] ${
-										filters.color === color
-											? 'border-primary bg-primary text-primary-foreground'
-											: 'border-border bg-card text-foreground'
-									}`}
-									data-name="Color"
-									title={color}
-									onclick={() => selectColor(color)}
-								>
-									{color.slice(0, 1)}
-								</button>
-							{/each}
-						</div>
-					</div>
-				</div>
-			</div>
-			<div
-				class="relative flex min-w-0 flex-1 flex-col content-stretch items-center justify-center gap-[32px]"
+				class="relative flex w-full min-w-0 flex-1 flex-col content-stretch items-center justify-center gap-3 md:gap-[32px] lg:w-auto"
 				data-name="Flex Vertical"
 			>
+				<div
+					class="flex w-full items-baseline justify-between gap-3 pt-4 pb-3 md:hidden"
+					data-name="Mobile title"
+				>
+					<h1 class="min-w-0 truncate text-xl leading-tight font-bold text-foreground">
+						{selectedCategory}
+					</h1>
+					<p class="shrink-0 text-sm text-muted-foreground">
+						{loading
+							? m.storefront_listing_loading()
+							: m.storefront_listing_total({ count: result?.total ?? 0 })}
+					</p>
+				</div>
+				<ProductListingToolbar
+					sort={filters.sort ?? 'recommended'}
+					isList={false}
+					gridHref={viewHref(false)}
+					listHref={viewHref(true)}
+					onSort={changeSort}
+					filters={filterPanel}
+				/>
+				<Sheet.Root>
+					<div class="hidden w-full md:flex lg:hidden">
+						<Sheet.Trigger>
+							{#snippet child({ props })}
+								<Button variant="outline" class="h-10 gap-2 px-4" {...props}>
+									<SlidersHorizontal class="size-4" />
+									{m.common_filters()}
+								</Button>
+							{/snippet}
+						</Sheet.Trigger>
+					</div>
+					<Sheet.Content side="left" class="w-full overflow-y-auto p-4 sm:max-w-sm">
+						<Sheet.Header class="pr-10">
+							<Sheet.Title>{m.common_filters()}</Sheet.Title>
+						</Sheet.Header>
+						{@render filterPanel()}
+					</Sheet.Content>
+				</Sheet.Root>
 				<div
 					class="relative flex w-full shrink-0 flex-col content-stretch items-start justify-center gap-[8px]"
 					data-name="Flex Vertical"
 				>
 					<div
-						class="relative flex w-full shrink-0 content-stretch items-center"
+						class="relative hidden w-full shrink-0 flex-wrap content-stretch items-center gap-3 md:flex md:flex-nowrap"
 						data-name="Flex Horizontal"
 					>
 						{#if !lockedCategoryId}
 							<div
-								class="relative flex w-[468px] shrink-0 content-stretch items-center gap-[12px]"
+								class="relative flex w-full min-w-0 flex-wrap content-stretch items-center gap-[12px] md:w-[468px] md:shrink-0 md:flex-nowrap"
 								data-name="Flex Horizontal"
 							>
 								{#each result?.facets.categories ?? [] as category (category.id)}
@@ -515,7 +562,7 @@
 							</div>
 						{/if}
 						<div
-							class="relative flex min-w-px flex-[1_0_0] content-stretch items-center justify-end gap-[16px]"
+							class="relative flex w-full min-w-0 flex-auto flex-wrap content-stretch items-center justify-start gap-[16px] md:flex-[1_0_0] md:justify-end"
 							data-name="Flex Horizontal"
 						>
 							<div
@@ -527,7 +574,7 @@
 									data-name="Advance Tabs"
 								>
 									<div
-										class="relative z-[1] flex w-[358px] shrink-0 content-stretch items-center"
+										class="relative z-[1] flex shrink-0 content-stretch items-center"
 										data-name="Items"
 									>
 										<a
@@ -575,7 +622,7 @@
 							</div>
 							<div class="flex flex-row items-center self-stretch">
 								<div
-									class="relative flex h-full w-[160px] shrink-0 flex-col content-stretch items-start gap-[8px]"
+									class="relative flex h-full min-h-10 w-[180px] shrink-0 flex-col content-stretch items-start gap-[8px]"
 									data-name="Default Select"
 								>
 									<div
@@ -608,13 +655,13 @@
 						</div>
 					</div>
 					<div
-						class="relative flex shrink-0 flex-wrap content-stretch items-start gap-[12px]"
+						class="relative -mx-4 flex w-[calc(100%+2rem)] shrink-0 [scrollbar-width:none] flex-nowrap content-stretch items-start gap-2 overflow-x-auto px-4 pb-1 empty:hidden md:mx-0 md:w-auto md:flex-wrap md:gap-[12px] md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden"
 						data-name="Flex Horizontal"
 					>
 						{#if !lockedCategoryId && filters.categoryId}
 							<button
 								type="button"
-								class="relative flex h-[26px] shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-[12px] py-[4px]"
+								class="relative flex h-8 shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-3 py-[4px] max-md:bg-muted max-md:![background-image:none] md:h-[26px] md:px-[12px]"
 								style="background-image: linear-gradient(90deg, color-mix(in oklab, var(--foreground) 10%, transparent) 0%, color-mix(in oklab, var(--foreground) 10%, transparent) 100%), linear-gradient(90deg, var(--background) 0%, var(--background) 100%)"
 								data-name="Soft Badge"
 								onclick={() => selectCategory(filters.categoryId ?? '')}
@@ -638,7 +685,7 @@
 						{#if filters.brandId && selectedBrand}
 							<button
 								type="button"
-								class="relative flex h-[26px] shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-[12px] py-[4px]"
+								class="relative flex h-8 shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-3 py-[4px] max-md:bg-muted max-md:![background-image:none] md:h-[26px] md:px-[12px]"
 								style="background-image: linear-gradient(90deg, color-mix(in oklab, var(--foreground) 10%, transparent) 0%, color-mix(in oklab, var(--foreground) 10%, transparent) 100%), linear-gradient(90deg, var(--background) 0%, var(--background) 100%)"
 								data-name="Soft Badge"
 								onclick={() => selectBrand(filters.brandId ?? '')}
@@ -662,7 +709,7 @@
 						{#if filters.minPrice != null || filters.maxPrice != null}
 							<button
 								type="button"
-								class="relative flex h-[26px] shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-[12px] py-[4px]"
+								class="relative flex h-8 shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-3 py-[4px] max-md:bg-muted max-md:![background-image:none] md:h-[26px] md:px-[12px]"
 								style="background-image: linear-gradient(90deg, color-mix(in oklab, var(--foreground) 10%, transparent) 0%, color-mix(in oklab, var(--foreground) 10%, transparent) 100%), linear-gradient(90deg, var(--background) 0%, var(--background) 100%)"
 								data-name="Soft Badge"
 								onclick={() => {
@@ -699,7 +746,7 @@
 						{#if filters.color}
 							<button
 								type="button"
-								class="relative flex h-[26px] shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-[12px] py-[4px]"
+								class="relative flex h-8 shrink-0 cursor-pointer content-stretch items-center justify-center gap-[4px] rounded-[9999px] px-3 py-[4px] max-md:bg-muted max-md:![background-image:none] md:h-[26px] md:px-[12px]"
 								style="background-image: linear-gradient(90deg, color-mix(in oklab, var(--foreground) 10%, transparent) 0%, color-mix(in oklab, var(--foreground) 10%, transparent) 100%), linear-gradient(90deg, var(--background) 0%, var(--background) 100%)"
 								data-name="Soft Badge"
 								onclick={() => selectColor(filters.color ?? '')}
@@ -722,7 +769,10 @@
 						{/if}
 					</div>
 				</div>
-				<div class="flex w-full items-center justify-between" data-name="Flex Horizontal">
+				<div
+					class="flex w-full items-center justify-between max-md:hidden"
+					data-name="Flex Horizontal"
+				>
 					<p class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground">
 						{loading
 							? m.storefront_listing_loading()
@@ -731,7 +781,7 @@
 				</div>
 				{#if loading}
 					<div
-						class="grid w-full shrink-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+						class="grid w-full shrink-0 grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3"
 						data-name="Flex Horizontal"
 					>
 						{#each [0, 1, 2, 3, 4, 5, 6, 7] as skeleton (skeleton)}
@@ -740,7 +790,7 @@
 								data-name="Product Card"
 							>
 								<div
-									class="h-[448px] w-full shrink-0 animate-pulse rounded-[14px] bg-muted"
+									class="h-[300px] w-full shrink-0 animate-pulse rounded-[12px] bg-muted md:h-[448px] md:rounded-[14px]"
 									data-name="Card"
 								></div>
 							</div>
@@ -756,7 +806,7 @@
 					</p>
 				{:else if result}
 					<div
-						class="grid w-full shrink-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+						class="grid w-full shrink-0 grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3"
 						data-name="Flex Horizontal"
 					>
 						{#each result.data as product (product.id)}
@@ -768,7 +818,9 @@
 							</div>
 						{/each}
 					</div>
-					<Pagination class="relative flex shrink-0 content-stretch items-start">
+					<Pagination
+						class="relative flex max-w-full shrink-0 flex-wrap content-stretch items-center justify-center gap-1"
+					>
 						<button
 							type="button"
 							disabled={page <= 1}

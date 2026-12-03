@@ -15,7 +15,8 @@
 			"./messages/labels/{locale}.json",
 			"./messages/admin-ops/{locale}.json",
 			"./messages/admin-catalog/{locale}.json",
-			"./messages/admin-super/{locale}.json"
+			"./messages/admin-super/{locale}.json",
+			"./messages/admin-accounting/{locale}.json"
 		]
 	}
 }

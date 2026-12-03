@@ -16,12 +16,41 @@
 		'static size-10 translate-y-0 bg-background hover:bg-accent disabled:opacity-40';
 </script>
 
+{#snippet card(testimonial: Testimonial)}
+	<svelte:element
+		this={testimonial.link ? 'a' : 'div'}
+		href={testimonial.link ?? undefined}
+		class="flex w-[260px] shrink-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+		data-name="Testimonial card"
+	>
+		{#if testimonial.caption}
+			<p class="line-clamp-4 text-sm leading-5 text-foreground">{testimonial.caption}</p>
+		{/if}
+		<div class="mt-auto flex items-center gap-2">
+			<div class="relative size-8 shrink-0 overflow-hidden rounded-full bg-muted">
+				{#if testimonial.imageUrl}
+					<img
+						src={testimonial.imageUrl}
+						alt=""
+						loading="lazy"
+						class="absolute inset-0 size-full object-cover"
+						onerror={(event) => ((event.currentTarget as HTMLImageElement).hidden = true)}
+					/>
+				{/if}
+			</div>
+			<p class="text-xs font-medium text-muted-foreground">
+				{m.components_landing_testimonials_photo()}
+			</p>
+		</div>
+	</svelte:element>
+{/snippet}
+
 {#snippet tile(testimonial: Testimonial)}
 	{@const label = testimonial.caption ?? m.components_landing_testimonials_photo()}
 	<svelte:element
 		this={testimonial.link ? 'a' : 'div'}
 		href={testimonial.link ?? undefined}
-		class="group relative block aspect-square overflow-hidden rounded-lg bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring"
+		class="group relative hidden aspect-square overflow-hidden rounded-lg bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring md:block"
 		data-name="Image"
 	>
 		{#if testimonial.imageUrl}
@@ -47,28 +76,33 @@
 
 {#if testimonials.length > 0}
 	<div
-		class="relative flex w-full shrink-0 flex-col items-center justify-center gap-[32px] py-[64px]"
+		class="relative flex w-full shrink-0 flex-col items-center justify-center gap-5 py-5 md:gap-8 md:py-[64px]"
 		data-name="Testimonials"
 	>
 		<Carousel.Root
 			opts={{ align: 'start', slidesToScroll: 'auto' }}
-			class="flex w-full flex-col px-8"
+			class="flex w-full flex-col px-0 md:px-8"
 		>
-			<div class="flex w-full items-center gap-[16px]">
-				<p class="min-w-px flex-1 font-['Geist:Bold'] text-xl font-bold">
+			<div
+				class="flex w-full items-end justify-between gap-3 px-4 md:items-center md:gap-[16px] md:px-0"
+			>
+				<p
+					class="min-w-px flex-1 font-['Geist:Bold'] text-lg leading-tight font-bold md:text-xl md:leading-7"
+				>
 					{m.components_landing_testimonials_title()}
 				</p>
-				{#if home.testimonials.length}
-					<div class="flex items-center gap-[8px]">
+				{#if testimonials.length}
+					<div class="hidden items-center gap-[8px] md:flex">
 						<Carousel.Previous variant="outline" size="icon" class={controlClass} />
 						<Carousel.Next variant="outline" size="icon" class={controlClass} />
 					</div>
 				{/if}
 			</div>
-			{#if home.testimonials.length}
-				<Carousel.Content class="-ms-[16px]">
-					{#each home.testimonials as testimonial (testimonial.id)}
-						<Carousel.Item class="basis-1/2 ps-[16px] sm:basis-1/3 lg:basis-1/5">
+			{#if testimonials.length}
+				<Carousel.Content class="-ms-3 ps-4 pe-4 md:-ms-4 md:ps-0 md:pe-0">
+					{#each testimonials as testimonial (testimonial.id)}
+						<Carousel.Item class="basis-auto ps-3 md:basis-1/3 md:ps-4 lg:basis-1/5">
+							{@render card(testimonial)}
 							{@render tile(testimonial)}
 						</Carousel.Item>
 					{/each}
@@ -76,7 +110,13 @@
 			{/if}
 		</Carousel.Root>
 		{#if instagram}
-			<Button variant="outline" href={instagram} target="_blank" rel="noreferrer" class="h-9 px-4">
+			<Button
+				variant="outline"
+				href={instagram}
+				target="_blank"
+				rel="noreferrer"
+				class="h-10 w-full px-4 md:h-9 md:w-auto"
+			>
 				<img loading="lazy" decoding="async" alt="" class="size-4" src={imgLeftIcon5} />
 				{m.components_landing_testimonials_instagram()}
 			</Button>

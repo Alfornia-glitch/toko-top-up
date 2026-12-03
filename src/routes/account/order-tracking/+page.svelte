@@ -3,6 +3,10 @@
 	import { enumLabel, errorMessage } from '#lib/frontend/i18n/index.ts';
 	import { timelineMessage } from '#lib/frontend/i18n/events.ts';
 	import {
+		trackingEntryDetail,
+		trackingEntryTitle
+	} from '#lib/frontend/modules/account/tracking.ts';
+	import {
 		listOrders,
 		getOrder,
 		getOrderTracking,
@@ -51,7 +55,7 @@
 				date: event.createdAt
 			})),
 			...order.shipments.map((shipment) => {
-				const label = statusLabel(ORDER_STATUS_LABELS, shipment.status);
+				const label = statusLabel('fulfillment', shipment.status);
 				const detail = [shipment.carrier, shipment.trackingNumber].filter(Boolean).join(' · ');
 
 				return {
@@ -170,22 +174,22 @@
 >
 	<SiteHeader />
 	<div
-		class="relative flex w-full max-w-[1440px] shrink-0 flex-col content-stretch items-center justify-center bg-card py-[56px] max-[480px]:py-9"
+		class="relative flex w-full max-w-[1440px] shrink-0 flex-col content-stretch items-center justify-center bg-card py-9 sm:py-14"
 		data-name="Timeline"
 	>
 		<div
-			class="relative flex w-full max-w-[1280px] min-w-[328px] shrink-0 content-stretch items-start gap-[24px] px-[32px] max-[480px]:px-3.5"
+			class="relative flex w-full max-w-[1280px] min-w-0 shrink-0 flex-col content-stretch items-start gap-6 px-4 sm:px-8 lg:flex-row"
 			data-name="Flex Horizontal"
 		>
 			<AccountSidebar />
 
 			<div
-				class="relative flex min-w-px flex-[1_0_0] flex-col content-stretch items-start gap-[24px]"
+				class="relative flex w-full min-w-0 flex-col content-stretch items-start gap-[24px] lg:min-w-px lg:flex-[1_0_0]"
 				data-name="Flex Vertical"
 			>
 				{#if loading}
 					<div
-						class="relative flex w-full items-center justify-center gap-3 rounded-[14px] bg-card px-[24px] py-[64px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]"
+						class="relative flex w-full items-center justify-center gap-3 rounded-[14px] bg-card px-4 py-10 shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] sm:px-6 sm:py-16"
 						data-name="Card"
 					>
 						<Spinner class="size-5" aria-label={m.account_shared_loading_order()} />
@@ -195,7 +199,7 @@
 					</div>
 				{:else if error}
 					<div
-						class="relative flex w-full rounded-[14px] border border-destructive/30 bg-destructive/10 px-[24px] py-[16px] text-destructive"
+						class="relative flex w-full rounded-[14px] border border-destructive/30 bg-destructive/10 px-4 py-[16px] text-destructive sm:px-6"
 						data-name="Card"
 						role="alert"
 					>
@@ -203,7 +207,7 @@
 					</div>
 				{:else if orders.length === 0}
 					<div
-						class="relative flex w-full flex-col items-start gap-[12px] rounded-[14px] bg-card px-[24px] py-[32px] shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)]"
+						class="relative flex w-full flex-col items-start gap-[12px] rounded-[14px] bg-card px-4 py-6 shadow-[0px_0px_0px_1px_color-mix(in_oklab,var(--foreground)_10%,transparent)] sm:px-6 sm:py-8"
 						data-name="Card"
 					>
 						<p
@@ -227,7 +231,7 @@
 						data-name="Card"
 					>
 						<div
-							class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[24px] px-[24px]"
+							class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[24px] px-4 sm:px-6"
 							data-name="card-body"
 						>
 							{#if orders.length > 1}
@@ -249,7 +253,7 @@
 							{/if}
 
 							<div
-								class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[12px] rounded-[8px] bg-muted p-[24px]"
+								class="relative flex w-full shrink-0 flex-col content-stretch items-start gap-[12px] rounded-[8px] bg-muted p-4 sm:p-6"
 								data-name="user detail"
 							>
 								<div
@@ -257,7 +261,7 @@
 									data-name="Flex Horizontal"
 								>
 									<div
-										class="relative flex min-w-px flex-[1_0_0] flex-col content-stretch items-start gap-[6px]"
+										class="relative flex w-full min-w-0 flex-col content-stretch items-start gap-[6px] lg:min-w-px lg:flex-[1_0_0]"
 										data-name="Flex Vertical"
 									>
 										<p
@@ -284,7 +288,7 @@
 									</div>
 								</div>
 
-								<div class="grid w-full gap-[12px] sm:grid-cols-2">
+								<div class="grid w-full gap-[12px] md:grid-cols-2">
 									<div>
 										<p
 											class="font-['Geist:Regular'] text-[14px] leading-[20px] text-muted-foreground"
@@ -469,9 +473,9 @@
 								>
 									{m.account_order_tracking_courier_title()}
 								</p>
-								{#if tracking?.live}
+								{#if tracking && (tracking.live || trackingHistory.length > 0)}
 									<div
-										class="grid w-full gap-[12px] rounded-[8px] bg-[#f5f5f5] p-[16px] sm:grid-cols-3"
+										class="grid w-full gap-[12px] rounded-[8px] bg-[#f5f5f5] p-[16px] md:grid-cols-3"
 									>
 										<div>
 											<p class="font-['Geist:Regular'] text-[14px] leading-[20px] text-[#737373]">
@@ -500,7 +504,7 @@
 											<p
 												class="font-['Geist:Medium'] text-[16px] leading-[24px] font-medium text-[#0a0a0a]"
 											>
-												{tracking.status ?? '—'}
+												{tracking.status ? enumLabel('fulfillment', tracking.status) : '—'}
 											</p>
 										</div>
 									</div>
@@ -519,13 +523,20 @@
 														class="mt-[7px] size-[10px] shrink-0 rounded-full bg-[#171717]"
 													></div>
 													<div
-														class="relative flex min-w-px flex-[1_0_0] flex-col content-stretch items-start gap-[4px] border-l border-[#e5e5e5] pb-[20px] pl-[16px]"
+														class="relative flex w-full min-w-0 flex-col content-stretch items-start gap-[4px] border-l border-[#e5e5e5] pb-[20px] pl-[16px] lg:min-w-px lg:flex-[1_0_0]"
 													>
 														<p
 															class="font-['Geist:Medium'] text-[16px] leading-[24px] font-medium [word-break:break-word] text-[#0a0a0a]"
 														>
-															{entry.status}
+															{trackingEntryTitle(entry)}
 														</p>
+														{#if trackingEntryDetail(entry)}
+															<p
+																class="font-['Geist:Regular'] text-[14px] leading-[20px] text-[#737373]"
+															>
+																{trackingEntryDetail(entry)}
+															</p>
+														{/if}
 														<p
 															class="font-['Geist:Regular'] text-[14px] leading-[20px] text-[#737373]"
 														>
@@ -602,7 +613,7 @@
 													data-name="TimelineDot"
 												></div>
 												<div
-													class="relative flex min-w-px flex-[1_0_0] flex-col content-stretch items-start gap-[4px] pb-[20px] pl-[16px]"
+													class="relative flex w-full min-w-0 flex-col content-stretch items-start gap-[4px] pb-[20px] pl-[16px] lg:min-w-px lg:flex-[1_0_0]"
 													data-name="Data"
 												>
 													<p

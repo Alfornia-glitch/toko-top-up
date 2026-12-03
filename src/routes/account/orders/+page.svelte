@@ -123,7 +123,7 @@
 			</Card.Root>
 		</div>
 
-		<div class="space-y-3 md:hidden">
+		<div class="flex flex-col gap-3 md:hidden">
 			{#each Array(3) as _, index (index)}
 				<Card.Root>
 					<Card.Header class="gap-3">
@@ -193,7 +193,7 @@
 									<Table.Cell class="pr-6 text-right">
 										<a
 											href={`/account/orders/${order.orderNumber}`}
-											class="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+											class="inline-flex size-10 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:size-8"
 											aria-label={m.account_orders_view_order_label({
 												orderNumber: order.orderNumber
 											})}
@@ -209,36 +209,31 @@
 			</Card.Root>
 		</div>
 
-		<div class="space-y-3 md:hidden">
+		<div class="flex flex-col gap-3 md:hidden">
 			{#each orders as order (order.id)}
-				<Card.Root>
-					<Card.Header class="gap-3">
-						<div class="flex items-start justify-between gap-3">
-							<div class="min-w-0 space-y-1">
-								<Card.Title class="truncate">{order.orderNumber}</Card.Title>
-								<Card.Description>
-									{formatDate(order.placedAt) || '—'}
-								</Card.Description>
-							</div>
-							<p class="shrink-0 text-base font-semibold text-foreground">
-								{formatMoney(order.grandTotal, order.currency)}
-							</p>
+				<Card.Root class="gap-3 rounded-xl p-4">
+					<div class="flex items-start justify-between gap-3">
+						<div class="min-w-0 space-y-0.5">
+							<p class="truncate text-sm font-semibold text-foreground">{order.orderNumber}</p>
+							<p class="text-xs text-muted-foreground">{formatDate(order.placedAt) || '—'}</p>
 						</div>
-					</Card.Header>
-					<Card.Content class="space-y-3">
-						<div class="flex flex-wrap items-center gap-2">
-							<OrderStatusBadge status={order.status} kind="order" />
-							<OrderStatusBadge status={order.paymentStatus} kind="payment" />
-						</div>
-						<p class="text-sm text-muted-foreground">
+						<OrderStatusBadge status={order.status} kind="order" />
+					</div>
+					<div class="flex flex-wrap items-center gap-2">
+						<OrderStatusBadge status={order.paymentStatus} kind="payment" />
+						<span class="text-xs text-muted-foreground">
 							{m.common_items_count({ count: order.itemCount ?? 0 })}
+						</span>
+					</div>
+					<div class="flex items-center justify-between gap-3 border-t border-border pt-3">
+						<p class="text-xs text-muted-foreground">{m.common_total()}</p>
+						<p class="text-base font-bold text-foreground tabular-nums">
+							{formatMoney(order.grandTotal, order.currency)}
 						</p>
-					</Card.Content>
-					<Card.Footer>
-						<Button href={`/account/orders/${order.orderNumber}`} class="w-full"
-							>{m.account_orders_view_order()}</Button
-						>
-					</Card.Footer>
+					</div>
+					<Button href={`/account/orders/${order.orderNumber}`} class="h-10 w-full"
+						>{m.account_orders_view_order()}</Button
+					>
 				</Card.Root>
 			{/each}
 		</div>

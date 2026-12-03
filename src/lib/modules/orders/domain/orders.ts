@@ -65,9 +65,37 @@ export interface OrderEvent {
 	createdAt: Date;
 }
 
-/** Shipment statuses. Courier webhooks drive them once a provider booking exists. */
+/**
+ * Shipment statuses. Courier webhooks drive provider shipments; admins move manual shipments
+ * through the same statuses by hand.
+ */
 export type ShipmentStatus =
-	'pending' | 'processing' | 'shipped' | 'delivered' | 'returned' | 'problem' | 'cancelled';
+	| 'pending'
+	| 'processing'
+	| 'shipped'
+	| 'in_transit'
+	| 'out_for_delivery'
+	| 'delivered'
+	| 'returned'
+	| 'problem'
+	| 'cancelled';
+
+/** Provider value for shipments the store handles itself (own courier, pickup at the store, any other courier). */
+export const MANUAL_PROVIDER = 'manual';
+
+/** A shipment in one of these statuses takes no more updates. */
+export const FINAL_SHIPMENT_STATUSES: readonly ShipmentStatus[] = [
+	'delivered',
+	'returned',
+	'cancelled'
+];
+
+/** Statuses that mean the parcel has left the store. */
+export const SHIPPED_SHIPMENT_STATUSES: readonly ShipmentStatus[] = [
+	'shipped',
+	'in_transit',
+	'out_for_delivery'
+];
 
 export interface Shipment {
 	id: string;
@@ -173,6 +201,10 @@ export interface CustomerOrderDetail {
 	trackingNumber: string | null;
 	carrier: string | null;
 	estimatedDeliveryAt: Date | null;
+	/** Provider of the order's payment (`manual`, `qris`, `ipaymu`), or null when none was recorded. */
+	paymentProvider: string | null;
+	/** Gateway page for a pending gateway payment (iPaymu). Null for other payments. */
+	paymentUrl: string | null;
 	items: Array<{
 		id: string;
 		productId: string | null;
@@ -218,12 +250,27 @@ export interface OrderUpdateInput {
 
 export interface ShipmentCreateInput {
 	carrier: string;
-	trackingNumber: string;
-	/** Defaults to `shipped`. A provider booking starts as `processing`, without marking the order shipped. */
+	/** Optional for self delivery, which has no tracking number. Stored as an empty string. */
+	trackingNumber?: string | null | undefined;
+	/**
+	 * Defaults to `shipped`. `processing` records a parcel that is packed but not handed over yet. A
+	 * provider booking starts as `processing`, without marking the order shipped.
+	 */
 	status?: 'pending' | 'processing' | 'shipped' | undefined;
 	/** Defaults to `manual`. */
 	provider?: string | undefined;
 	externalId?: string | null | undefined;
+}
+
+/** Admin update to a manual shipment: its next status, plus optional details recorded with it. */
+export interface ManualShipmentUpdateInput {
+	status: ShipmentStatus;
+	/** When it happened. Defaults to now. */
+	at?: Date | null | undefined;
+	location?: string | null | undefined;
+	note?: string | null | undefined;
+	/** Tracking number issued after hand over, when it was not known at creation. */
+	trackingNumber?: string | null | undefined;
 }
 
 export interface ShipmentUpdateInput {
@@ -238,6 +285,41 @@ export interface ShipmentUpdateInput {
 }
 
 export const KIRIMINAJA_PROVIDER = 'kiriminaja';
+
+/**
+ * Reads a shipment's stored events (`events_json`, oldest first) into history rows.
+ * Entries without a status are skipped. Unknown or malformed fields fall back to null.
+ */
+export function readShipmentEvents(
+	eventsJson: unknown[] | null | undefined
+): ShipmentTrackingEntry[] {
+	if (!Array.isArray(eventsJson)) return [];
+
+	const text = (value: unknown) =>
+		typeof value === 'string' && value.trim() ? value.trim() : null;
+
+	return eventsJson.filter(isRecord).flatMap((entry) => {
+		const status = text(entry.status);
+		if (!status) return [];
+
+		const at =
+			entry.at instanceof Date
+				? entry.at.toISOString()
+				: typeof entry.at === 'string' && !Number.isNaN(Date.parse(entry.at))
+					? entry.at
+					: null;
+
+		return [
+			{
+				at,
+				status,
+				code: null,
+				note: text(entry.note),
+				location: text(entry.location)
+			}
+		];
+	});
+}
 
 /** What checkout froze onto the order when a live courier rate was chosen (stored at `shippingAddressJson.shipping`). */
 export interface ShippingSnapshot {
@@ -284,6 +366,9 @@ export interface ShipmentTrackingEntry {
 	at: string | null;
 	status: string;
 	code: string | null;
+	/** Set on manual shipment history entries. */
+	note?: string | null;
+	location?: string | null;
 }
 
 export interface ShipmentTracking {

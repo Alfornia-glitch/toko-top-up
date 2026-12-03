@@ -31,13 +31,13 @@
 				{#snippet children({ cells })}
 					<InputOTP.Group>
 						{#each cells.slice(0, 3) as cell, i (i)}
-							<InputOTP.Slot {cell} />
+							<InputOTP.Slot {cell} class="size-11 text-base md:size-8" />
 						{/each}
 					</InputOTP.Group>
 					<InputOTP.Separator />
 					<InputOTP.Group>
 						{#each cells.slice(3) as cell, i (i + 3)}
-							<InputOTP.Slot {cell} />
+							<InputOTP.Slot {cell} class="size-11 text-base md:size-8" />
 						{/each}
 					</InputOTP.Group>
 				{/snippet}
@@ -46,13 +46,13 @@
 		{#if error}
 			<Field.Error>{error}</Field.Error>
 		{/if}
-		<Button type="submit" class="w-full">{m.auth_2fa_submit()}</Button>
+		<Button type="submit" class="h-11 w-full md:h-8">{m.auth_2fa_submit()}</Button>
 	</form>
 	<div class="mt-4 text-center text-sm text-muted-foreground">
 		{m.auth_no_mail()}
 		<button
 			type="button"
-			class="font-medium text-foreground underline-offset-4 hover:underline"
+			class="inline-flex min-h-10 items-center px-2 font-medium text-foreground underline-offset-4 hover:underline"
 			onclick={() => (resent = !resent)}
 		>
 			{resent ? m.auth_2fa_code_sent() : m.auth_resend()}

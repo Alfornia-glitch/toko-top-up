@@ -399,17 +399,17 @@
 	}
 </script>
 
-<form class="space-y-5" onsubmit={handleSubmit}>
+<form class="space-y-5 pb-24 md:pb-0" onsubmit={handleSubmit}>
 	<div class="flex flex-wrap items-start justify-between gap-3">
 		<div>
-			<h1 class="text-2xl font-semibold tracking-tight">
+			<h1 class="text-xl font-semibold tracking-tight md:text-2xl">
 				{editing ? m.components_product_form_edit_title() : m.components_product_form_new_title()}
 			</h1>
 			<p class="text-sm text-muted-foreground">
 				{editing ? product?.name : m.components_product_form_new_description()}
 			</p>
 		</div>
-		<div class="flex items-center gap-2">
+		<div class="flex items-center gap-2 max-md:hidden">
 			<Button type="button" variant="outline" href="/admin/products">{m.common_cancel()}</Button>
 			<Button type="submit" disabled={saving}>
 				{#if saving}
@@ -430,34 +430,40 @@
 	{/if}
 
 	<Tabs.Root bind:value={activeTab}>
-		<Tabs.List>
-			<Tabs.Trigger value="general">{m.components_product_form_tab_general()}</Tabs.Trigger>
-			<Tabs.Trigger value="images">
+		<Tabs.List
+			class="max-md:w-full max-md:[scrollbar-width:none] max-md:justify-start max-md:overflow-x-auto [&::-webkit-scrollbar]:hidden"
+		>
+			<Tabs.Trigger value="general" class="max-md:shrink-0"
+				>{m.components_product_form_tab_general()}</Tabs.Trigger
+			>
+			<Tabs.Trigger value="images" class="max-md:shrink-0">
 				{m.components_product_images_title()}{images.length ? ` (${images.length})` : ''}
 			</Tabs.Trigger>
-			<Tabs.Trigger value="options">
+			<Tabs.Trigger value="options" class="max-md:shrink-0">
 				{m.components_options_title()}{options.length ? ` (${options.length})` : ''}
 			</Tabs.Trigger>
-			<Tabs.Trigger value="variants">
+			<Tabs.Trigger value="variants" class="max-md:shrink-0">
 				{m.components_variants_title()}{variants.length ? ` (${variants.length})` : ''}
 			</Tabs.Trigger>
-			<Tabs.Trigger value="forms">
+			<Tabs.Trigger value="forms" class="max-md:shrink-0">
 				{m.components_product_forms_title()}{forms.length ? ` (${forms.length})` : ''}
 			</Tabs.Trigger>
 			{#if editing && product}
-				<Tabs.Trigger value="stock">{m.components_form_stock()}</Tabs.Trigger>
+				<Tabs.Trigger value="stock" class="max-md:shrink-0"
+					>{m.components_form_stock()}</Tabs.Trigger
+				>
 			{/if}
 		</Tabs.List>
 
 		<Tabs.Content value="general" class="mt-4">
 			<Card.Root>
-				<Card.Header>
+				<Card.Header class="max-md:px-4 max-md:pt-4">
 					<Card.Title>{m.components_product_form_general_title()}</Card.Title>
 					<Card.Description>
 						{m.components_product_form_general_description()}
 					</Card.Description>
 				</Card.Header>
-				<Card.Content class="space-y-5">
+				<Card.Content class="space-y-5 max-md:p-4">
 					<Field.Group>
 						<Field.Field>
 							<Field.Label for="product-name">{m.common_name()}</Field.Label>
@@ -704,7 +710,7 @@
 
 		<Tabs.Content value="images" class="mt-4">
 			<Card.Root>
-				<Card.Content>
+				<Card.Content class="max-md:p-4">
 					<ProductImagesField bind:images />
 				</Card.Content>
 			</Card.Root>
@@ -712,7 +718,7 @@
 
 		<Tabs.Content value="options" class="mt-4">
 			<Card.Root>
-				<Card.Content>
+				<Card.Content class="max-md:p-4">
 					<ProductOptionsEditor bind:options />
 				</Card.Content>
 			</Card.Root>
@@ -720,7 +726,7 @@
 
 		<Tabs.Content value="variants" class="mt-4">
 			<Card.Root>
-				<Card.Content>
+				<Card.Content class="max-md:p-4">
 					<ProductVariantsEditor bind:variants {options} />
 				</Card.Content>
 			</Card.Root>
@@ -728,7 +734,7 @@
 
 		<Tabs.Content value="forms" class="mt-4">
 			<Card.Root>
-				<Card.Content>
+				<Card.Content class="max-md:p-4">
 					<ProductFormsField bind:forms />
 				</Card.Content>
 			</Card.Root>
@@ -737,7 +743,7 @@
 		{#if editing && product}
 			<Tabs.Content value="stock" class="mt-4">
 				<Card.Root>
-					<Card.Content>
+					<Card.Content class="max-md:p-4">
 						<ProductStockPanel productId={product.id} onstockchange={syncStock} />
 					</Card.Content>
 				</Card.Root>
@@ -745,9 +751,13 @@
 		{/if}
 	</Tabs.Root>
 
-	<div class="flex justify-end gap-2 border-t pt-4">
-		<Button type="button" variant="outline" href="/admin/products">{m.common_cancel()}</Button>
-		<Button type="submit" disabled={saving}>
+	<div
+		class="fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t bg-background p-3 md:static md:z-auto md:justify-end md:p-0 md:pt-4"
+	>
+		<Button type="button" variant="outline" href="/admin/products" class="max-md:h-11 max-md:flex-1"
+			>{m.common_cancel()}</Button
+		>
+		<Button type="submit" disabled={saving} class="max-md:h-11 max-md:flex-1">
 			{saving ? m.common_saving() : m.components_product_form_save()}
 		</Button>
 	</div>

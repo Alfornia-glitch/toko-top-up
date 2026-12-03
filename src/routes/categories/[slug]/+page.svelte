@@ -7,7 +7,7 @@
 	import Seo from '#lib/frontend/components/Seo.svelte';
 	import { categoryMeta } from '#lib/frontend/modules/seo/index.ts';
 	import { site } from '#lib/frontend/modules/commerce/site.svelte.ts';
-	import ProductGridSidebar from '#lib/frontend/pages/ProductGridSidebar.svelte';
+	import ProductGridBanner from '#lib/frontend/pages/ProductGridBanner.svelte';
 	import ImagePlaceholder from '#lib/frontend/components/ui/ImagePlaceholder.svelte';
 	import { Badge } from '#lib/frontend/components/ui/badge/index.ts';
 	import * as Breadcrumb from '#lib/frontend/components/ui/breadcrumb/index.ts';
@@ -26,7 +26,7 @@
 </script>
 
 {#if category}
-	<Seo meta={categoryMeta(category, site.storeName)} />
+	<Seo meta={categoryMeta(category, site.storeName, site.seo)} />
 {/if}
 
 {#if home.loading && !home.data}
@@ -66,14 +66,15 @@
 		<SiteFooter />
 	</div>
 {:else}
-	<ProductGridSidebar
+	<ProductGridBanner
 		query={{ categoryId: category.id }}
 		basePath={`/categories/${category.slug}`}
 		lockedCategoryId={category.id}
+		showBanner={false}
 	>
 		{#snippet before()}
-			<div class="flex w-full flex-col gap-6 pt-8">
-				<div class="mx-auto w-full max-w-[1280px] px-[32px] max-[480px]:px-3.5">
+			<div class="flex w-full flex-col gap-4 pt-4 md:gap-6 md:pt-8">
+				<div class="mx-auto w-full max-w-[1280px] px-4 md:px-[32px]">
 					<Breadcrumb.Root>
 						<Breadcrumb.List>
 							<Breadcrumb.Item>
@@ -90,14 +91,12 @@
 						</Breadcrumb.List>
 					</Breadcrumb.Root>
 				</div>
-				<div class="mx-auto w-full max-w-[1280px] px-[32px] max-[480px]:px-3.5">
+				<div class="mx-auto w-full max-w-[1280px] px-4 md:px-[32px]">
 					<div
-						class="grid gap-6 overflow-hidden rounded-[14px] border bg-muted p-6 sm:p-10 md:grid-cols-[1.2fr_1fr]"
+						class="grid gap-3 overflow-hidden rounded-xl border bg-muted p-4 sm:p-10 md:grid-cols-[1.2fr_1fr] md:gap-6 md:rounded-[14px] md:p-6"
 					>
 						<div class="flex flex-col items-start gap-4">
-							<h1
-								class="text-3xl font-bold text-foreground max-[480px]:text-2xl max-[480px]:leading-8 sm:text-4xl"
-							>
+							<h1 class="text-xl leading-tight font-bold text-foreground sm:text-4xl md:text-3xl">
 								{category.name}
 							</h1>
 							{#if category.description}
@@ -119,7 +118,7 @@
 								>{m.storefront_category_back_all()}</Button
 							>
 						</div>
-						<div class="relative aspect-[4/3] w-full overflow-hidden rounded-lg">
+						<div class="relative aspect-[4/3] w-full overflow-hidden rounded-lg max-md:hidden">
 							{#if category.imageUrl}
 								<img
 									src={category.imageUrl}
@@ -135,5 +134,5 @@
 				</div>
 			</div>
 		{/snippet}
-	</ProductGridSidebar>
+	</ProductGridBanner>
 {/if}

@@ -44,6 +44,31 @@ const PATTERNS: Array<{
 			messages.labels_event_shipped({ carrier: match[1] ?? '', tracking: match[2] ?? '' })
 	},
 	{
+		test: /^Shipped with (.+)$/s,
+		render: (match) => messages.labels_event_shipped_untracked({ carrier: match[1] ?? '' })
+	},
+	{
+		test: /^Packed with (.+)$/s,
+		render: (match) => messages.labels_event_packed({ carrier: match[1] ?? '' })
+	},
+	{
+		test: /^(Shipment|Courier) update: (pending|processing|shipped|in transit|out for delivery|delivered|returned|reported a problem|cancelled)(?: \((.*)\))?$/s,
+		render: (match) => {
+			const key =
+				match[2] === 'reported a problem' ? 'problem' : (match[2] ?? '').replaceAll(' ', '_');
+			const status = statusLabel('fulfillment', key);
+			const detail = match[3];
+			if (match[1] === 'Courier') {
+				return detail
+					? messages.labels_event_courier_update_detail({ status, detail })
+					: messages.labels_event_courier_update({ status });
+			}
+			return detail
+				? messages.labels_event_shipment_update_detail({ status, detail })
+				: messages.labels_event_shipment_update({ status });
+		}
+	},
+	{
 		test: /^Return (\S+) moved from (\S+) to (\S+)$/,
 		render: (match) =>
 			messages.labels_event_return_moved({
