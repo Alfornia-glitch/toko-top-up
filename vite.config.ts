@@ -8,6 +8,8 @@ export default defineConfig({
 	// Inline better-auth and its @better-auth/* packages so the deployed function never resolves
 	// a second, mismatched copy of @better-auth/core at runtime.
 	ssr: { noExternal: ['better-auth', /^@better-auth\//] },
+	// OAuth is tested through an ngrok tunnel to the dev server.
+	server: { allowedHosts: ['.ngrok-free.dev', '.ngrok-free.app'] },
 	plugins: [
 		paraglideVitePlugin({ project: './project.inlang' }),
 		tailwindcss(),

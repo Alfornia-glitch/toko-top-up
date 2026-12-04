@@ -444,5 +444,11 @@
 	"components_product_forms_attach_failed": "Gagal memasang template",
 	"components_admin_sidebar_payment_methods": "Metode pembayaran",
 	"components_admin_sidebar_seo": "SEO",
-	"components_admin_sidebar_help": "Konten bantuan"
+	"components_admin_sidebar_help": "Konten bantuan",
+	"components_auth_link_google_title": "Email ini sudah terdaftar",
+	"components_auth_link_google_description": "Masuk dengan kata sandi Anda untuk menautkan akun Google. Setelah itu Anda bisa masuk dengan keduanya.",
+	"components_auth_link_google_submit": "Masuk dan tautkan Google",
+	"components_auth_link_google_button": "Tautkan Google",
+	"components_auth_link_email_mismatch": "Akun Google tersebut memakai email yang berbeda.",
+	"components_auth_link_failed": "Gagal menautkan akun Google."
 }

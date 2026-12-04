@@ -3,7 +3,7 @@
 	import { Button } from '#lib/frontend/components/ui/button/index.ts';
 	import { Spinner } from '#lib/frontend/components/ui/spinner/index.ts';
 	import { Separator } from '#lib/frontend/components/ui/separator/index.ts';
-	import { authClient, authErrorMessage } from '#frontend/modules/auth/index.ts';
+	import { authClient, authErrorMessage, oauthErrorURL } from '#frontend/modules/auth/index.ts';
 
 	let { callbackURL = '/' }: { callbackURL?: string } = $props();
 
@@ -17,7 +17,8 @@
 		try {
 			const { error: authError } = await authClient.signIn.social({
 				provider: 'google',
-				callbackURL
+				callbackURL,
+				errorCallbackURL: oauthErrorURL(callbackURL)
 			});
 
 			if (authError) {

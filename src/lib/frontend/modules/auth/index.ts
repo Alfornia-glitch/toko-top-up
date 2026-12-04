@@ -24,6 +24,24 @@ function knownErrorMessage(code: string): string | undefined {
 	}
 }
 
+/** Message for the `?error=` code better-auth appends when a Google sign-in or link fails. */
+export function oauthErrorMessage(code: string): string {
+	switch (code) {
+		case 'email_does_not_match':
+			return m.components_auth_link_email_mismatch();
+		case 'unable_to_link_account':
+		case 'account_already_linked_to_different_user':
+			return m.components_auth_link_failed();
+		default:
+			return m.components_auth_google_unavailable();
+	}
+}
+
+/** Where better-auth sends a failed Google sign-in or link, keeping the post-login target. */
+export function oauthErrorURL(redirectTo: string): string {
+	return `/login?redirectTo=${encodeURIComponent(redirectTo)}`;
+}
+
 export function safeRedirect(target: string | null | undefined, fallback = '/'): string {
 	if (target && target.startsWith('/') && !target.startsWith('//')) {
 		return target;

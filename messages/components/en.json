@@ -462,5 +462,11 @@
 	"components_product_forms_attach_failed": "Could not attach the template",
 	"components_admin_sidebar_payment_methods": "Payment methods",
 	"components_admin_sidebar_seo": "SEO",
-	"components_admin_sidebar_help": "Help content"
+	"components_admin_sidebar_help": "Help content",
+	"components_auth_link_google_title": "This email already has an account",
+	"components_auth_link_google_description": "Sign in with your password to link your Google account. After that you can use either.",
+	"components_auth_link_google_submit": "Sign in and link Google",
+	"components_auth_link_google_button": "Link Google",
+	"components_auth_link_email_mismatch": "That Google account uses a different email.",
+	"components_auth_link_failed": "Could not link your Google account."
 }
