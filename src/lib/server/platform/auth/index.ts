@@ -19,6 +19,9 @@ const google =
 		? { google: { clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET } }
 		: undefined;
 
+/** better-auth appends `/api/auth` verbatim, so a trailing slash would break its route matching. */
+const baseURL = new URL(BETTER_AUTH_URL).origin;
+
 /**
  * In dev the app is reached on localhost and through an ngrok tunnel (for OAuth), so the base URL
  * follows the request host. ngrok forwards over plain http, so its `x-forwarded-proto` is trusted.
@@ -32,12 +35,12 @@ const devBaseURL = {
 		new URL(BETTER_AUTH_URL).host
 	],
 	protocol: 'auto' as const,
-	fallback: BETTER_AUTH_URL
+	fallback: baseURL
 };
 
 export const auth = betterAuth({
 	secret: BETTER_AUTH_SECRET,
-	baseURL: dev ? devBaseURL : BETTER_AUTH_URL,
+	baseURL: dev ? devBaseURL : baseURL,
 	...(dev ? { advanced: { trustedProxyHeaders: true } } : {}),
 	database: drizzleAdapter(db, { provider: dbProvider === 'postgres' ? 'pg' : 'sqlite' }),
 	emailAndPassword: { enabled: true },
