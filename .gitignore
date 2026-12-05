@@ -37,3 +37,6 @@ AI_Logs/*
 /src/lib/paraglide
 /project.inlang/cache
 *.swp
+
+# Manual PDF build output
+docs/manual/build/

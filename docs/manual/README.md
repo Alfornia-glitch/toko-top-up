@@ -25,7 +25,7 @@ The screenshots were taken with the English interface and demo data. Your store'
 - **Bold text** is a label exactly as it appears on screen, such as a button, tab or field.
 - **Where:** shows how to reach a page from the sidebar, plus its web address.
 - **Who:** shows which role can use the page.
-- `> Caution:` boxes mark actions that cannot be undone, or that also change stock, money or customer notifications.
+- **Caution:** boxes mark actions that cannot be undone, or that also change stock, money or customer notifications.
 
 ## Quick reference: who can do what
 
