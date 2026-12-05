@@ -21,8 +21,45 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MANUAL_DIR = join(ROOT, 'docs', 'manual');
 const BUILD_DIR = join(MANUAL_DIR, 'build');
 const PRINT_CSS = join(MANUAL_DIR, 'pdf', 'print.css');
-const TITLE = 'Admin & Superadmin Manual';
-const SUBTITLE = 'Running the store admin panel and superadmin tools';
+
+interface Strings {
+	title: string;
+	subtitle: string;
+	contents: string;
+	introduction: string;
+	version: string;
+	built: string;
+	/** Bold label that opens a caution blockquote. */
+	caution: string;
+	/** Footer page counter, written as CSS `content` values. */
+	pageCounter: string;
+}
+
+const STRINGS: Record<string, Strings> = {
+	en: {
+		title: 'Admin & Superadmin Manual',
+		subtitle: 'Running the store admin panel and superadmin tools',
+		contents: 'Contents',
+		introduction: 'Introduction',
+		version: 'Version',
+		built: 'Built',
+		caution: 'Caution:',
+		pageCounter: "'Page ' counter(page) ' of ' counter(pages)"
+	},
+	id: {
+		title: 'Buku Panduan Admin & Superadmin',
+		subtitle: 'Mengelola panel admin toko dan alat superadmin',
+		contents: 'Daftar isi',
+		introduction: 'Pendahuluan',
+		version: 'Versi',
+		built: 'Dibuat',
+		caution: 'Perhatian:',
+		pageCounter: "'Halaman ' counter(page) ' dari ' counter(pages)"
+	}
+};
+
+let T: Strings = STRINGS.en;
+let LANG = 'en';
 
 interface Options {
 	compress: boolean;
@@ -217,7 +254,7 @@ function renderChapter(chapter: Chapter, ctx: Ctx): string {
 			},
 			blockquote({ tokens }: Tokens.Blockquote) {
 				const body = this.parser.parse(tokens);
-				const caution = /^\s*<p><strong>Caution:<\/strong>/.test(body);
+				const caution = body.trimStart().startsWith(`<p><strong>${T.caution}</strong>`);
 				return `<blockquote${caution ? ' class="caution"' : ''}>\n${body}</blockquote>\n`;
 			}
 		}
@@ -232,21 +269,21 @@ function buildToc(chapters: Chapter[]): string {
 			.filter((h) => h.depth === 2)
 			.map((h) => `<li><a href="#${h.id}">${escapeHtml(h.text)}</a></li>`)
 			.join('');
-		const label = ch.num === 0 ? 'Introduction' : ch.title;
+		const label = ch.num === 0 ? T.introduction : ch.title;
 		return `<li class="toc-chapter"><a href="#${ch.id}">${escapeHtml(label)}</a>${
 			subs ? `<ul>${subs}</ul>` : ''
 		}</li>`;
 	});
-	return `<nav class="toc" aria-label="Contents"><h1>Contents</h1><ol>${items.join('')}</ol></nav>`;
+	return `<nav class="toc" aria-label="${escapeHtml(T.contents)}"><h1>${escapeHtml(T.contents)}</h1><ol>${items.join('')}</ol></nav>`;
 }
 
 function buildCover(version: string, date: string): string {
 	return `<section class="cover">
-<h1 class="cover-title">${escapeHtml(TITLE)}</h1>
-<p class="cover-subtitle">${escapeHtml(SUBTITLE)}</p>
+<h1 class="cover-title">${escapeHtml(T.title)}</h1>
+<p class="cover-subtitle">${escapeHtml(T.subtitle)}</p>
 <dl class="cover-meta">
-<dt>Version</dt><dd>${escapeHtml(version)}</dd>
-<dt>Built</dt><dd>${escapeHtml(date)}</dd>
+<dt>${escapeHtml(T.version)}</dt><dd>${escapeHtml(version)}</dd>
+<dt>${escapeHtml(T.built)}</dt><dd>${escapeHtml(date)}</dd>
 </dl>
 </section>`;
 }
@@ -256,13 +293,17 @@ function assembleHtml(bodies: string[], chapters: Chapter[], cover: string, css:
 		(ch, i) => `<section class="${ch.cls}" id="${ch.id}">\n${bodies[i]}</section>`
 	);
 	return `<!doctype html>
-<html lang="en">
+<html lang="${LANG}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(TITLE)}</title>
+<title>${escapeHtml(T.title)}</title>
 <style>
 ${css}
+@page {
+	@bottom-left { content: '${T.title.replace(/'/g, "\\'")}'; }
+	@bottom-right { content: ${T.pageCounter}; }
+}
 </style>
 </head>
 <body>
@@ -352,6 +393,12 @@ function countPdfPages(pdf: Buffer): number {
 
 async function main(): Promise<void> {
 	const opts = parseArgs(process.argv.slice(2));
+	const strings = STRINGS[opts.lang];
+	if (!strings) {
+		throw new Error(`No cover/footer strings for --lang ${opts.lang}; add them to STRINGS`);
+	}
+	T = strings;
+	LANG = opts.lang;
 	const srcDir = opts.lang === 'en' ? MANUAL_DIR : join(MANUAL_DIR, opts.lang);
 	if (!existsSync(srcDir)) throw new Error(`Manual source folder not found: ${srcDir}`);
 
@@ -364,7 +411,7 @@ async function main(): Promise<void> {
 	);
 	const outDir = dirname(outPath);
 	mkdirSync(outDir, { recursive: true });
-	const htmlPath = join(outDir, 'admin-manual.html');
+	const htmlPath = outPath.replace(/\.pdf$/i, '') + '.html';
 
 	const chapters = discoverChapters(srcDir);
 	const ctx: Ctx = {

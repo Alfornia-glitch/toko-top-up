@@ -40,3 +40,8 @@ The screenshots were taken with the English interface and demo data. Your store'
 ## Updating the screenshots
 
 The screenshots in `screenshots/` come from a local copy of the app running on a separate SQLite database filled with `pnpm run seed:demo` and `pnpm run seed`. To retake them, follow the setup steps in chapter 8 against a **separate** database, never the production one.
+
+## Indonesian edition and PDF
+
+- The Indonesian edition (with Indonesian-interface screenshots) is in [`id/`](id/README.md).
+- Build the PDFs with `pnpm run manual:pdf` (English) or `pnpm run manual:pdf -- --lang id` (Indonesian). Add `--compress` for smaller JPEG screenshots. Output goes to `docs/manual/build/`.

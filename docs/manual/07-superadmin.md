@@ -112,7 +112,7 @@ Use this page to find an account. Changes are made on the user's detail page.
 
 #### What you see
 
-- Header with the name, the role, the status (Active or Banned) and a Verified badge, plus the buttons **Impersonate** and **Ban user** (or **Unban user** for a banned account). On a phone these actions sit in a more-options menu (three dots).
+- Header with the name, the role, the status (Active or Banned) and a Verified badge, plus the buttons **Impersonate** and **Ban user** (or **Unban** for a banned account). On a phone these actions sit in a more-options menu (three dots).
 - **Profile** card: **User ID**, **Orders** (count), **Joined**, **Updated** and **Role**. The role is a drop-down.
 - **Moderation** card: **Status**, **Reason**, **Expires** and **Active sessions**.
 - **Sessions** table: session ID, IP address, user agent, created, expires and a **Revoke** button for each session. The text "No active sessions." appears when there are none.
@@ -147,9 +147,9 @@ The dialog says: "All active sessions will be revoked." This happens at once. A 
 
 #### Unban a user
 
-**Where:** User detail > **Unban user**. **Who:** Superadmin.
+**Where:** User detail > **Unban**. **Who:** Superadmin.
 
-1. Open the banned user and select **Unban user**.
+1. Open the banned user and select **Unban**.
 2. The ban is removed at once. There is no confirmation.
 
 #### Sign in as a user (Impersonate)
